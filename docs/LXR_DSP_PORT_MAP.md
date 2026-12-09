@@ -399,3 +399,15 @@ A direct include scan of the pinned source files gives the following compatibili
 5. Keep all platform replacements outside `firmware/lxr`; the pinned upstream submodule must remain unchanged.
 
 No compatibility source files or DSP objects have been created yet. This scan is the basis for the next implementation step, not evidence of a successful compile.
+
+
+### FM-1 compatibility layer — first implementation slice
+
+Added `firmware/lxr_fm1/` without modifying the pinned upstream submodule:
+
+- `include/config.h`: FM-1 DSP build configuration. The effective original LXR render/LFO block remains 16 frames. `USE_SD_CARD=0`; the stock DSP feature switches remain enabled/disabled as in the inspected upstream configuration.
+- `INCCM` is mapped to `.rodata.lxr`, not copied into CCM/RAM. The current FM-1 linker script collects `.rodata*` into XIP `.text`, so these immutable constants remain in Flash.
+- `include/stm32f4xx.h`: a deliberately minimal type-only bridge. It does not define fake peripheral registers or emulate STM32 hardware.
+- `build_tables.sh`: checks the exact upstream submodule SHA and compiles the four immutable source units individually: `wavetable.c`, `transientTables.c`, `squareRootLut.c`, and `Samples.c` (built-in Crash). It accepts `LXR_CC` and `LXR_TARGET` overrides for controlled compiler checks.
+
+**Verification boundary:** the build harness and shims are committed, but no compiler has been run in this environment. Therefore there is no compile-pass claim yet, no linked DSP host, no firmware image, and no FM-1 audio test. Next action is to run this table-only compile with the JieLi toolchain, fix only platform/build issues, then admit pure DSP helpers one translation unit at a time. Do not add a module that touches STM32 peripherals until its FM-1 adapter is explicit.
