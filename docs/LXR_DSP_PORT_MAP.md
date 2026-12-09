@@ -263,3 +263,41 @@ Source: original LXR v1 `MidiParser.c`, `MidiNoteNumbers.h`, and `Sequencer/sequ
 ### Random provider decision still open
 
 The pinned FM-1 BSP snapshot exposes no random-number service in the inspected headers/search results. The original LXR RNG wrapper directly uses STM32 hardware RNG. Before the first build, choose a target-side provider with a documented seed source and a deterministic test mode. The provider must return 32-bit values and preserve the original callers' cast/threshold behavior. Do not replace random calls with constants or a low-quality ad hoc counter.
+
+## User-sample storage and playback audit — original source
+
+Source snapshot: `SonicPotions/LXR` commit `dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`.
+
+### Original on-device sample pipeline
+
+1. `SD_Manager.c` mounts FAT and scans `/samples` for 8.3 filenames whose extension is uppercase `.WAV`. It counts directory entries; it does not sort filenames.
+2. `sd_setActiveSample(i)` reopens the directory and selects the i-th matching WAV in FAT enumeration order. It opens the file and scans byte-by-byte for the literal `data` chunk marker, then reads the following 32-bit data length.
+3. The loader reads PCM data from that data chunk in blocks and writes it into the STM32 sample flash region. The original code does not parse/validate RIFF format, channels, bit depth, sample rate, or byte order. It effectively assumes signed little-endian 16-bit PCM and uses the raw sample values.
+4. `SampleMemory.c` stores a sample count at `SAMPLE_ROM_START_ADDRESS`, then concatenated sample payloads; metadata is stored separately at `SAMPLE_INFO_START_ADDRESS`. Both addresses are STM32-specific and must never be reused on FM-1.
+5. `SampleInfo` fields are `name[3]`, `uint16_t size`, `uint32_t offset`. The source comments claim 7 bytes, but the C struct may have ABI padding before the 32-bit offset. Its actual `sizeof(SampleInfo)` under the original ARM compiler must be measured/confirmed; do not serialize a guessed packed 7-byte layout.
+6. Loader sets `info[i].size = len / 2`, i.e. number of signed 16-bit samples, and `info[i].offset` is a byte address into STM32 flash. The DSP casts that address to `int16_t *`.
+7. User-sample playback is one-shot. Oscillator phase is converted to a sample index with `phase >> 17`; phase advances while the current sample index is below `info.size`, then freezes at end. The sample pitch/phase increment is handled by the original oscillator code.
+
+### Consequences for FM-1 provider
+
+- Keep the original DSP-facing contract `sampleMemory_getNumSamples()` and `sampleMemory_getSampleInfo(index)`, but do not preserve raw STM32 addresses.
+- Replace `SampleInfo.offset` semantics at the platform boundary with a safe FM-1 sample-data accessor or a resolved RAM pointer. A raw integer address cannot be assumed valid on the FM-1 memory map.
+- Preserve signed 16-bit sample data and sample-count units exactly. Keep the six-voice DSP and user-sample one-shot behavior unchanged.
+- A RAM-backed catalog is the simplest first implementation only if the full catalog fits the measured RAM budget. Otherwise use a supported storage/read mechanism and cache/pin sample data before audio rendering; do not perform FAT or blocking storage reads inside the audio ISR.
+- Establish an explicit import format: WAV PCM, mono, signed 16-bit little-endian; validate RIFF/WAVE, fmt and data chunks, channel count, bit depth, and length. Either reject unsupported formats or convert them off the audio thread. The original firmware did not perform these validations, so this is an FM-1 storage-layer requirement, not a DSP algorithm change.
+- Preserve sample enumeration deterministically by sorting names or writing a manifest; the original FAT enumeration order is not stable across card implementations.
+- The original name field retains only the first three filename characters. The FM-1 metadata provider may retain a longer display name separately, but DSP compatibility only requires the existing short field unless UI integration later needs full names.
+- Do not add interpolation guard samples by silently changing the source asset. First establish the required padding/guard strategy and add boundary tests; current interpolation reads the next sample after incrementing its index.
+
+### Confirmed source hazards
+
+1. The oscillator's user-sample bounds check uses `index > sampleCount`, not `index >= sampleCount`. The equality case can request metadata at index `sampleCount`, one past the last valid entry. Treat as a confirmed source defect to fix at the FM-1 sample-provider boundary and cover with tests.
+2. Interpolated playback reads `sampleData[itg++]` and then `sampleData[itg]`; at the final sample this can read beyond the sample. A guard sample or a final-index clamp is required. This must be fixed without changing the audible interpolation curve for in-range samples.
+3. `findDataChunk()` searches for the ASCII bytes `data` without validating the RIFF/WAVE container or `fmt` chunk. A malformed/unsupported WAV can be imported as if it were compatible PCM.
+4. Directory enumeration is unsorted, so waveform sample numbers can refer to different files if FAT order changes.
+5. Sample length and read APIs use mixed units: `sd_getActiveSampleLength()` reports bytes; `sd_readSampleData(data,size)` takes a count of 16-bit words and internally requests `size * 2` bytes; `SampleInfo.size` stores 16-bit sample count. The FM-1 importer must make each unit explicit.
+
+### Crash sample is separate
+
+- The built-in `crashSample[32768]` is a compiled 8-bit unsigned PCM-like table embedded in `DSPAudio/Samples.c`; it is not part of the SD user-sample catalog.
+- The original crash oscillator maps each byte to signed amplitude with `(sample - 127) * 256`, and interpolates using the existing source expression. Keep this table byte-for-byte and keep its playback path separate from signed 16-bit user samples.
