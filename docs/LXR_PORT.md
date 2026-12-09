@@ -202,3 +202,13 @@ Latest DSP map commit before the current audit: `13ebca51032be86fbf86fa3e37a0418
 2. Add pure helper translation units in dependency order, with a compile result recorded for each.
 3. Then implement the narrow RNG, trigger, note lookup, and audio host adapters; keep all changes outside the pinned upstream submodule.
 4. Do not begin sequencer/UI integration or change any LXR sound algorithm in this phase.
+
+
+### Compatibility-layer progress — 2026-12-10
+
+Two incremental compile scripts are now present under `firmware/lxr_fm1/`:
+
+- `build_tables.sh`: four immutable data units, including built-in Crash.
+- `build_helpers.sh`: four platform-independent helper units (Decay, Snap EG, Slope EG2, distortion).
+
+Both verify the exact LXR submodule pin and compile each translation unit separately. The scripts accept `LXR_CC` and `LXR_TARGET` overrides, while defaulting to the JieLi pi32v2 compiler. Neither script has been run yet; the next factual milestone is the first real compiler output, not adding more unverified modules.
