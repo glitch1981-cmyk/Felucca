@@ -301,3 +301,14 @@ Source snapshot: `SonicPotions/LXR` commit `dee49689f3f0cdf8f9b7b5e79628cfdca1b7
 
 - The built-in `crashSample[32768]` is a compiled 8-bit unsigned PCM-like table embedded in `DSPAudio/Samples.c`; it is not part of the SD user-sample catalog.
 - The original crash oscillator maps each byte to signed amplitude with `(sample - 127) * 256`, and interpolates using the existing source expression. Keep this table byte-for-byte and keep its playback path separate from signed 16-bit user samples.
+
+## FM-1 scope decision: user WAV samples excluded
+
+User explicitly confirmed that loading/using personal WAV samples is not needed.
+
+- Do not port the original SD-card WAV import pipeline, FAT directory scan, STM32 SampleMemory flash catalog, or user-sample playback/storage provider.
+- Remove those dependencies from the FM-1 build closure once implementation begins.
+- Preserve all six original LXR voices and their native synthesis algorithms.
+- Preserve the built-in Crash table and its dedicated oscillator playback path; it is part of the original engine, not the optional user-WAV catalog.
+- Keep the original oscillator waveform modes and transient tables. This decision excludes only user-loaded WAV sample support, not synthesis waveforms or built-in sound data.
+- No audio/DSP source has been removed yet; this is a scope decision for the upcoming port. Verify that no remaining required voice path references SampleMemory before finalizing the source list.
