@@ -357,3 +357,7 @@ The original source declarations give these exact raw payload sizes (excluding a
 - Active dither: inactive under stock defines; final link closure pending.
 - DSP RNG: required; FM-1 candidate identified but not device-validated.
 - No DSP implementation, build, flash, or physical audio test has been performed.
+
+## Source provenance
+
+The exact upstream source snapshot is now pinned in the main repository as Git submodule `firmware/lxr` at `dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`. The submodule is source provenance only; the FM-1 build source list and compatibility layer are still to be implemented.
