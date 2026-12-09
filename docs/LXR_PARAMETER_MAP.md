@@ -344,3 +344,15 @@ The `DTYPE_PM63` conversion deliberately does **not** subtract 63 before transmi
 ### Verified limits of this pass
 
 This pass establishes the UI's input-byte conversion and transport rules. It does **not** yet establish every parameter's factory default, every menu's complete entry labels, or all engineering-unit min/max values. Those must be read from the original preset/default initialization, menu tables and individual DSP setter implementations before being marked complete.
+
+## Parameter defaults: three distinct layers (source-verified)
+
+The original source does not define one universal per-ID default table in `parameter_dtypes[]`. There are three different initialization layers:
+
+1. **Front-panel RAM defaults:** `menu_init()` clears the entire `parameter_values[NUM_PARAMS]` array to zero. It then sets sequencer/global UI defaults only: Euclid length 16, Euclid steps 16, Euclid rotation 0, roll 8, BPM 120.
+2. **Loaded kit values:** `preset_loadDrumset()` reads up to `END_OF_SOUND_PARAMETERS = 228` bytes from the selected kit file into the parameter array. If a kit file is shorter, the unread tail is explicitly zero-filled. The LFO/velocity target indices are then normalized and translated to their dedicated target messages.
+3. **DSP C initializer values:** each voice initializer assigns internal starting values (for example, volume 0.8 and FM amounts 0.5). These are not necessarily the active values after the front panel loads a kit, because the loaded 228 parameter bytes are subsequently sent to the DSP.
+
+If kit 0 cannot be loaded, the AVR code calls `preset_sendDrumsetParameters()` and sends the initial all-zero sound parameter array. Therefore do not label the voice C initializer values as the factory-kit defaults.
+
+The inspected source snapshot contains a `firmware image/FIRMWARE.BIN` artifact but no checked-in kit `.snd` preset bank. Exact factory-kit byte values cannot be completed from the source files inspected so far. Keep per-ID defaults marked as **kit-dependent / not verified** until the original factory preset data is available.
