@@ -375,3 +375,27 @@ Audited directly against the pinned LXR source snapshot `dee49689f3f0cdf8f9b7b5e
 - Keep `Samples.c` and its exact 32,768-byte Crash payload in read-only Flash/XIP. Do not remove or rewrite it. Keep the existing oscillator and Crash rendering algorithms unchanged.
 
 This closes the architectural distinction: **built-in Crash stays; external/user WAV sample import, SD access, and STM32 sample-ROM management go out.** No source code has been ported or compiled by this audit.
+
+
+### DSP compile-boundary scan — original include dependencies
+
+A direct include scan of the pinned source files gives the following compatibility boundaries for the first CPU0 host. This is a compile-dependency map, not yet the final object/link manifest.
+
+- `mixer.c`: includes legacy `AudioCodecManager.h` and `Hardware/TriggerOut.h` in addition to the six voice modules, buffer helpers, and pan LUT. Replace the codec/DMA ownership with the FM-1 audio host; keep the mixer and voice DSP order unchanged.
+- `DrumVoice.c`, `Snare.c`, `CymbalVoice.c`, `HiHat.c`: all include `TriggerOut.h`; DrumVoice also includes `ParameterArray.h`. Trigger side effects need a narrow host adapter. Do not remove or rewrite the render calculations.
+- `Oscillator.c`: includes `MidiParser.h`, `MidiNoteNumbers.h`, and `sequencer.h` for detune, note-frequency lookup, and default-note constants. Supply only those small compatibility contracts; do not pull the complete MIDI parser or sequencer into the DSP-only host. The user-sample calls are excluded as documented above.
+- `lfo.c`: depends on the six voice structures and `valueShaper.h`; keep original LFO state and dispatch order.
+- `modulationNode.c`: depends on the six voice structures and sequencer declarations. Identify the exact declarations actually referenced before adding a shim; do not link the sequencer implementation in this milestone.
+- `random.c`: includes the STM32 device header. Replace only the random-number provider boundary with an FM-1 adapter and a deterministic test provider.
+- `1PoleLp.c`: includes `globals.h`, `config.h`, and the STM32 device header. Its active-path requirement and global dependencies still need call-graph confirmation before inclusion.
+- `wavetable.c`, `ResonantFilter.c`, `SlopeEg2.c`, `Decay.c`, `snapEg.c`, `automationNode.c`, `transientGenerator.c`, `transientTables.c`, `distortion.c`, `BufferTools.c`, `squareRootLut.c`, and `Samples.c` have no direct STM32 header include in the scanned translation unit. Their transitive headers, compile defines, and link references still need checking.
+
+### Compatibility implementation order
+
+1. Define FM-1-owned configuration and the exact 16-frame LXR block contract.
+2. Add narrow compatibility headers/adapters for STM32 scalar/intrinsic declarations, trigger I/O, codec/mixer output, RNG, note lookup/detune, and sequencer constants.
+3. Compile the standalone/table/helper translation units first, then filters/envelopes, oscillator, modulation, individual voices, and finally mixer.
+4. For each module, record the exact compiler command, warnings, unresolved symbols, and object size. Do not change an upstream DSP algorithm to make a compile error disappear.
+5. Keep all platform replacements outside `firmware/lxr`; the pinned upstream submodule must remain unchanged.
+
+No compatibility source files or DSP objects have been created yet. This scan is the basis for the next implementation step, not evidence of a successful compile.
