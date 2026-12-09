@@ -312,3 +312,48 @@ User explicitly confirmed that loading/using personal WAV samples is not needed.
 - Preserve the built-in Crash table and its dedicated oscillator playback path; it is part of the original engine, not the optional user-WAV catalog.
 - Keep the original oscillator waveform modes and transient tables. This decision excludes only user-loaded WAV sample support, not synthesis waveforms or built-in sound data.
 - No audio/DSP source has been removed yet; this is a scope decision for the upcoming port. Verify that no remaining required voice path references SampleMemory before finalizing the source list.
+
+## Original DMA block and static-data placement audit — 2026-12-10
+
+### Effective original LXR block size
+
+- `AudioCodecManager.h` defines `DMA_MODE_ACTIVE 1`.
+- `config.h` initially defines `OUTPUT_DMA_SIZE 32`, then overrides it to `16` under `#if DMA_MODE_ACTIVE`.
+- Therefore the active original firmware renders **16 frames per mixer block**, not 32.
+- `LFO_SR = REAL_FS / OUTPUT_DMA_SIZE` is consequently about **2750.17 Hz** using the original `REAL_FS = 44002.7573529412 Hz`. The earlier 32-frame / ~1375-Hz interpretation was incorrect and is superseded.
+- The FM-1 host may batch multiple original 16-frame calls to fill its DMA half, but must preserve the original LFO dispatch cadence and all per-block state updates. The FM-1 half-buffer frame count and actual sample rate still need verification before calculating the deadline.
+
+### Immutable audio assets: measured source sizes
+
+The original source declarations give these exact raw payload sizes (excluding alignment and object overhead):
+
+| Asset | Bytes |
+|---|---:|
+| Sine table, 4097 × int16 | 8,194 |
+| Saw, triangle, rectangle tables, 3 × 11 × 1024 × int16 | 67,584 |
+| Built-in Crash, 32768 × int8 | 32,768 |
+| Transient PCM, 12 × 2205 × int8 | 26,460 |
+| Transient volume table, 69 × float | 276 |
+| Square-root pan LUT, 128 × float | 512 |
+| **Total** | **135,794** |
+
+- These assets are immutable and must not be copied into the FM-1's 96-KiB application RAM.
+- In the STM32 source, the immutable tables use `INCCM`, whose section is `.ccm` and is preloaded from Flash into CCM at startup. That placement is STM32-specific and cannot be carried over literally.
+- On FM-1, place immutable tables/assets in XIP/read-only Flash and read them in place, subject to a real-device audio test. Keep mutable state in RAM: `INCCMZ` objects are zero-initialized state, and `ampSmoothValue` is mutable despite using `INCCM`.
+- Preserve all table bytes and indexing. This is a memory-placement adaptation, not a waveform or DSP change.
+
+### Dither and random-source closure
+
+- `USE_AMP_FILTER` is not defined in the inspected original `config.h`. The default DrumVoice render path therefore uses `bufferTool_addGainInterpolated()`; the dithered amplitude-filter path is conditional and inactive in the stock configuration.
+- `dither.c` is not required by the active stock voice-render path on that configuration. `BufferTools.c` still contains dither helper functions, so final object/link inclusion must be checked rather than assuming the entire helper object can be dropped.
+- The random provider **is** required by active DSP options: oscillator noise and `LFO_NOISE` call `GetRngValue()`. Sequencer/random pattern calls are deferred with the sequencer.
+- The pinned FM-1 BSP exposes `FM1_RNG_LO` / `FM1_RNG_HI` and `fm1_ble_rng32()` in its BLE hardware header. This is a candidate source for the compatibility adapter, not yet an approved production RNG: confirm register accessibility and output behavior on the actual device, and keep a deterministic seeded provider for tests.
+- User WAV sample import/playback is explicitly excluded by project decision. The built-in Crash and oscillator waveforms remain required; no SD/STM32 SampleMemory provider is needed.
+
+### Updated source-closure status
+
+- User WAV/SD/STM32 sample-storage path: excluded by user decision.
+- Immutable table placement: source sizes measured; FM-1 XIP placement specified, not implemented.
+- Active dither: inactive under stock defines; final link closure pending.
+- DSP RNG: required; FM-1 candidate identified but not device-validated.
+- No DSP implementation, build, flash, or physical audio test has been performed.
