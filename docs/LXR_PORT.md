@@ -32,8 +32,9 @@
 ## Clock and block-size adaptation
 
 - The existing Felucca FM-1 audio integration declares TIMER4 ticks per I2S frame as 544 at 24 MHz, i.e. 44,117.647 Hz. This is a host-side reference to verify against the pinned BSP/real hardware before finalizing LXR's sample-rate constant.
-- Original LXR uses `REAL_FS = 44002.7573529412f` and `OUTPUT_DMA_SIZE = 32`.
-- Do not blindly retain either value in the FM-1 port. Establish the actual FM-1 rate and select a bounded block size from the DMA deadline; derive phase increments, LFO update rate, and time constants consistently from that rate.
+- Original LXR uses `REAL_FS = 44002.7573529412f`. Although `config.h` initially defines `OUTPUT_DMA_SIZE = 32`, `AudioCodecManager.h` sets `DMA_MODE_ACTIVE = 1`, so `config.h` overrides the effective block size to **16 frames**.
+- The original LFO dispatch rate is therefore `REAL_FS / 16 ≈ 2750.17 Hz`, not ~1375 Hz. Preserve this 16-frame update cadence when batching calls into the FM-1 DMA buffer.
+- Establish the actual FM-1 rate and half-buffer frame count before calculating the deadline; derive only the FM-1 output boundary from those measured values. Do not silently alter the original DSP update cadence.
 - Do not change the synthesis topology or musical parameter semantics to compensate for hardware timing.
 
 ## Port sequence
@@ -136,7 +137,7 @@ Continue with original source dependency closure and the parameter conversion/de
 
 - Latest DSP integration contract commit: `7c0b46f175d69beec11a9a698ff661b935041130`.
 - The FM-1 ALNK0 API was re-read from the exact pinned BSP header. The host design now records the half-buffer word-count semantics, free-half ISR sequence, 24-bit left-justified output format, and stop-on-fault behavior.
-- Proposed scheduling keeps LXR's original 32-frame render block and fills 256-frame DMA halves with eight original blocks. This is a proposed host design, not yet measured or built.
+- The earlier 32-frame / eight-block scheduling proposal is superseded: the original active LXR build uses 16-frame mixer blocks. The FM-1 batching factor remains undecided until the pinned BSP half-buffer word semantics and actual sample rate are verified.
 - LXR's two internal stereo buses and original default routing were traced. The host plan keeps both buses separate through rendering and saturating-sums them only at the FM-1 single-stereo output boundary.
 - STM32-only jack detection, trigger GPIO, external clock/sequencer phase, APSR overflow access, RNG and sample-ROM dependencies are now listed as explicit platform contracts.
 - Potential original sample-boundary/interpolation issues are documented as golden-test targets; no original DSP code has been changed.
@@ -144,7 +145,7 @@ Continue with original source dependency closure and the parameter conversion/de
 ### Next exact actions
 
 1. Inspect and capture the original `MidiNoteFrequencies[]`, `midiParser_calcDetune()`, `SEQ_DEFAULT_NOTE`, and exact phase-wrap/ARM intrinsic behavior needed to make the DSP core compile without STM32 headers.
-2. Identify a target-side random source and a platform-neutral user-sample memory provider. Do not stub either feature out.
+2. Close the target-side random-source adapter for oscillator noise and LFO noise. User WAV sample support has since been explicitly excluded; preserve the built-in Crash asset and its oscillator path.
 3. Finish source-list closure and memory budget for the six-voice DSP plus embedded crash sample, tables, sample metadata and DMA buffers.
 4. Create the minimal CPU0 audio host and compatibility layer in this branch, then compile with the pinned pi32v2 toolchain.
 5. Only after a clean build, run host/golden tests and measure render time against the FM-1 DMA deadline. Real-device verification remains required.
@@ -166,3 +167,12 @@ Latest DSP map commit: `8275d83b5206eced9116c15f08fd2728e6195a73`.
 2. Inspect all remaining DSP helper/table dependencies and exact static RAM/flash footprint.
 3. Implement the CPU0 host and thin compatibility layer, preserving all six original voices and block DSP paths.
 4. Build with pinned pi32v2 toolchain; then add deterministic tests and measure the 256-frame DMA-half render deadline.
+
+
+## Superseding audit update — 2026-12-10
+
+- User WAV sample import, SD scanning, STM32 SampleMemory and user-sample playback are excluded. The built-in Crash sample remains part of the DSP and must be preserved.
+- Original active mixer block size is 16 frames because `DMA_MODE_ACTIVE=1` overrides the initial 32-frame define. The LFO dispatch rate is approximately 2750.17 Hz at original `REAL_FS`.
+- Immutable original audio assets total 135,794 raw bytes across wavetables, built-in Crash, transient PCM and lookup tables. The STM32 `.ccm` preload placement must not be copied to FM-1 RAM; these immutable assets are planned for XIP/read-only Flash.
+- Stock `USE_AMP_FILTER` is undefined, so the default drum path does not invoke the dithered amplitude-filter code. DSP random values are still needed for oscillator noise and LFO noise. The pinned BSP BLE header has a candidate RNG register accessor, not yet validated on device.
+- All items above are source-audit findings/design constraints only. No DSP source, host, firmware build or device test has been completed.
