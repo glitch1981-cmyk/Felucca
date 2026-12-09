@@ -6,3 +6,7 @@
 [submodule "firmware/bsp"]
 	path = firmware/bsp
 	url = https://github.com/hugelton/felucca-bsp.git
+
+[submodule "firmware/lxr"]
+	path = firmware/lxr
+	url = https://github.com/SonicPotions/LXR.git
