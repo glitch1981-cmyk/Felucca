@@ -238,3 +238,28 @@ Pinned BSP API inspected directly from `hugelton/felucca-bsp` commit `9670b5d340
 4. Several original interpolation expressions use `(phase & 20000) * 0.00000762939453125f`; preserve the source expression for the first baseline. Do not normalize it to a conventional phase mask without reference-output evidence.
 
 These are audit findings and test targets, not approved DSP changes.
+
+## Pitch compatibility closure — original formulas captured
+
+Source: original LXR v1 `MidiParser.c`, `MidiNoteNumbers.h`, and `Sequencer/sequencer.h`.
+
+- `SEQ_DEFAULT_NOTE = 63`.
+- `MidiNoteFrequencies[]` is the original 128-entry float table for MIDI notes 0–127, from 8.1757989156 Hz through 12543.853951416 Hz. Reuse the original table verbatim; do not regenerate it with a different math library or equal-temperament formula.
+- Fine-pitch byte is the low byte of `osc->midiFreq`. The exact source formula is:
+  `frac = value / 127.f - 0.5f;`
+  `cent = 1.f;`
+  `cent += frac * (1.0594630943592952645618252949463f - 1.f);`
+  The original `if (cent >= 0)` is always true because `cent` was initialized to 1, and both branches currently contain the same `SEMITONE_UP` expression. Preserve the effective source formula; do not "correct" it to use `SEMITONE_DOWN` during the port.
+- Coarse note calculation is `(midiFreq >> 8) + (baseNote - 63)`, clamped to 0–127; oscillator frequency is `MidiNoteFrequencies[note] * cent`.
+- A narrow FM-1 compatibility implementation can provide `midiParser_calcDetune()`, the original note-frequency table and `SEQ_DEFAULT_NOTE` without importing the MIDI parser or sequencer.
+
+### Scalar-vs-block oscillator path
+
+- The mixer voice renderers call the block oscillator functions. Repository-wide code search found no call site for the public scalar `calcNextOscSample()` / `calcNextOscSampleFm()` outside their declarations/definitions.
+- Nevertheless, `Oscillator.c` compiles the scalar `calcNoise()` path, which reads ARM `APSR.V` after a 32-bit phase addition. The block noise path instead detects unsigned wrap using `lastPhase > phase`.
+- If the scalar API remains compiled, replace the APSR read with an explicit, tested signed-overflow predicate for the same 32-bit addition; do not conflate this with the block path's unsigned-wrap predicate. Add test vectors for positive/negative signed overflow, unsigned wrap without signed overflow, and phase reset (`phase == phaseInc`).
+- The scalar noise code also leaves the previous output unchanged when a phase wrap occurs but the random value is `<= 0x00ff`; when no wrap occurs it sets output to zero. Preserve this detail in any scalar compatibility implementation.
+
+### Random provider decision still open
+
+The pinned FM-1 BSP snapshot exposes no random-number service in the inspected headers/search results. The original LXR RNG wrapper directly uses STM32 hardware RNG. Before the first build, choose a target-side provider with a documented seed source and a deterministic test mode. The provider must return 32-bit values and preserve the original callers' cast/threshold behavior. Do not replace random calls with constants or a low-quality ad hoc counter.
