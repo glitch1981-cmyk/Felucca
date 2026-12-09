@@ -185,3 +185,20 @@ Latest DSP map commit before the current audit: `13ebca51032be86fbf86fa3e37a0418
 - This preserves upstream provenance and license text while keeping the source untouched. It is not yet wired into the FM-1 build.
 - The FM-1 build must select the original DSP modules and use a compatibility layer; it must not compile the STM32 firmware wholesale or pull in the sequencer/UI in this DSP-only phase.
 - User WAV sample import/playback remains excluded. Built-in Crash and all six LXR voices remain in scope.
+
+
+### Continuation checkpoint — 2026-12-10, compatibility layer started
+
+- Current branch remains `lxr-v1-fm1`; no branch was created.
+- Original LXR submodule remains pinned at `dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`.
+- Added `firmware/lxr_fm1/include/config.h` and a minimal type-only `stm32f4xx.h` compatibility header. No STM32 peripheral register emulation is provided.
+- Added `firmware/lxr_fm1/build_tables.sh` and README for the first compile slice. It compiles the original wavetable, transient table, square-root LUT, and built-in Crash data units individually; it verifies the source submodule SHA before compiling.
+- The original `INCCM` placement is redirected to `.rodata.lxr`, collected by the FM-1 linker into XIP Flash. No immutable tables are intentionally copied into RAM.
+- This is scaffolding only. The compile script has not yet been executed with the JieLi compiler; no compile, link, image, install, or device-audio success is claimed.
+
+### Immediate next task
+
+1. Run `sh firmware/lxr_fm1/build_tables.sh` with the JieLi toolchain and inspect section output to confirm the constants land in XIP read-only sections.
+2. Add pure helper translation units in dependency order, with a compile result recorded for each.
+3. Then implement the narrow RNG, trigger, note lookup, and audio host adapters; keep all changes outside the pinned upstream submodule.
+4. Do not begin sequencer/UI integration or change any LXR sound algorithm in this phase.
