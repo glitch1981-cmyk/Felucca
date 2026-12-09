@@ -99,3 +99,22 @@ The sequencer is intentionally deferred until the DSP port is built and verified
 2. Inspect the original preset/default initialization and finish the per-ID default and engineering-range table; keep unknown values explicitly marked unknown.
 3. Inspect the pinned Felucca BSP FM-1 example's build/linker/package path and verify the actual audio clock/sample rate.
 4. Only then begin the minimal CPU0 LXR audio host. Preserve the original internal 16-bit voice render path and adapt only the FM-1 output boundary.
+
+## FM-1 standalone build/package path inspected — 2026-12-10
+
+Pinned BSP source: `hugelton/felucca-bsp` at `9670b5d34082700d0a7413eb6264abe1756c0ece`.
+
+- The pinned `examples/hwtest/build.sh` uses `pi32v2/bin/clang -target pi32v2`, compiles `chip/crt0.S`, `chip/fm1_vec.S`, and `chip/fm1_isr.S`, then links with the example's `app.ld`.
+- The example linker layout places XIP at `0x02000120`, RAM text at `0x01C00000`, application RAM at `0x01C08000` (96 KiB), and NOINIT at `0x01C7C000`. Use the pinned example as the baseline; do not reuse the STM32 linker script.
+- The build extracts `.text`, `.data`, and `.ram_text` separately and assembles the flat image using linker symbols. The RAM-text region is required for code that must execute while flash is busy.
+- Packaging is separate from compiling. The BSP README requires the update loader package entry `ota.bin`, then `tools/fm1pkg.py` and `tools/fm1_install.py`; a raw loader binary is not a valid package entry.
+- The pinned `boards/fm1/fm1_audio.h` exposes the ALNK0 double-buffer API and describes signed `int32_t` stereo samples in 24-bit left-justified format. Do not substitute the newer BSP's changed Q23/right-justified contract: this project is pinned to the older commit above.
+- The pinned BSP snapshot does not contain the later `docs/BOARD_IO.md` audio-rate contract or `FM1_AUDIO_RATE` API. The nominal/actual FM-1 sample rate therefore remains a verification item; the 544-tick / 24 MHz figure is a current reference, not yet confirmed against this pinned source and real device.
+
+### Updated exact state
+
+- Latest DSP documentation commit: `a8bda5bd92d62c493b9e30d245fc995431aed5e4`.
+- Parameter UI/wire protocol and the original mixer render order are now documented.
+- Sample memory, STM32 RNG dependency, compile-time configuration and platform coupling have been identified.
+- The BSP example's compiler/linker/image/package flow and pinned memory map have been inspected.
+- No DSP implementation has been ported; no firmware has been built or flashed. The next work is still source dependency closure and exact defaults/ranges, followed by the minimal CPU0 host.
