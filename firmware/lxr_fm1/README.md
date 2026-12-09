@@ -9,7 +9,7 @@ The upstream source remains pinned and unchanged at
 Run:
 
 ```sh
-JIELI_TOOLCHAIN=/path/to/jieli/toolchain firmware/lxr_fm1/build_tables.sh
+JIELI_TOOLCHAIN=/path/to/jieli/toolchain sh firmware/lxr_fm1/build_tables.sh
 ```
 
 The script checks the submodule pin, then compiles only the four original
