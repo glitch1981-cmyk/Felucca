@@ -118,3 +118,16 @@ Pinned BSP source: `hugelton/felucca-bsp` at `9670b5d34082700d0a7413eb6264abe175
 - Sample memory, STM32 RNG dependency, compile-time configuration and platform coupling have been identified.
 - The BSP example's compiler/linker/image/package flow and pinned memory map have been inspected.
 - No DSP implementation has been ported; no firmware has been built or flashed. The next work is still source dependency closure and exact defaults/ranges, followed by the minimal CPU0 host.
+
+## Continuation update — 2026-12-10 (latest)
+
+- Current branch HEAD before this checkpoint update: `266fba47385c19787535e7e07a9e585cd785178a`.
+- DSP render order and six voice entry points have been traced from the original mixer.
+- DSP dependency audit now includes the embedded crash sample, user-sample storage dependency, STM32 RNG dependency, original compile-time configuration, and platform-facing trigger/GPIO coupling.
+- FM-1 BSP pinned build path has been inspected: pi32v2 Clang, startup/vector/ISR assembly, example linker map, flat image extraction and separate OTA package/install process.
+- Parameter defaults are now correctly classified as front-panel zero initialization, kit-file values, and DSP C initializer values. The checked-in source snapshot does not include the original factory kit bank, so per-ID factory defaults remain unverified.
+- Still no DSP code port, build, flash or device audio test.
+
+### Next action when resuming
+
+Continue with original source dependency closure and the parameter conversion/default audit. Do not start coding a reduced DSP host while user-sample behavior, random provider, and hardware side effects remain unaccounted for. Once the exact required DSP module set and FM-1 adapter contracts are closed, implement the CPU0 host in this same branch.
