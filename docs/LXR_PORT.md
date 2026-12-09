@@ -157,16 +157,15 @@ No DSP source has been ported yet; no build or device test has been performed.
 - Captured the original 128-note frequency table dependency, `SEQ_DEFAULT_NOTE=63`, exact fine-detune formula and coarse/fine note calculation.
 - Confirmed the scalar oscillator API has no external call sites in the inspected repository search; the mixer uses block render functions. The scalar noise path nevertheless remains compiled in the original oscillator source and has a distinct APSR.V dependency that needs a tested compatibility implementation if retained.
 - Documented the original scalar noise edge behavior and a test plan; no formula was changed.
-- No target RNG API was found in the pinned BSP snapshot. A target RNG provider and deterministic test mode remain required before build.
+- The pinned BSP source contains `fm1_ble_rng32()` backed by `FM1_RNG_LO` / `FM1_RNG_HI` in `chip/fm1_ble.h`. Treat it as a candidate only: accessibility and output behavior must be validated on the physical FM-1. A deterministic seeded provider is still required for tests.
 
-Latest DSP map commit: `8275d83b5206eced9116c15f08fd2728e6195a73`.
+Latest DSP map commit before the current audit: `13ebca51032be86fbf86fa3e37a0418afa564a6d`.
 
 ### Resume from here
 
-1. Finish the platform-neutral user-sample provider contract and check sample metadata/index/end-of-buffer semantics against real sample-bank files.
-2. Inspect all remaining DSP helper/table dependencies and exact static RAM/flash footprint.
-3. Implement the CPU0 host and thin compatibility layer, preserving all six original voices and block DSP paths.
-4. Build with pinned pi32v2 toolchain; then add deterministic tests and measure the 256-frame DMA-half render deadline.
+1. Finish the remaining DSP helper/platform dependency closure, including RNG adapter validation and memory placement of immutable tables.
+2. Implement the CPU0 host and thin compatibility layer, preserving all six original voices and the original 16-frame mixer update cadence.
+3. Build with the pinned pi32v2 toolchain; then add deterministic tests and measure render time against the verified FM-1 DMA-half deadline.
 
 
 ## Superseding audit update — 2026-12-10
