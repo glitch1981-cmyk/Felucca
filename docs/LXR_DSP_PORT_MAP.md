@@ -154,3 +154,41 @@ The original voice initializers establish non-neutral defaults that must be pres
 3. Inspect the pinned FM-1 BSP audio example's linker, startup, build and packaging scripts.
 4. Confirm actual FM-1 sample rate, then derive the LXR block deadline for the selected block size.
 5. Implement the CPU0 host only after this dependency closure is documented.
+
+## Additional dependency closure findings — sample memory and randomness
+
+- `DSPAudio/Samples.c` contains the embedded `crashSample[32768]` waveform used by the crash/sample oscillator path. Keep the original sample bytes unchanged.
+- Oscillator waveform IDs `0x00..0x05` are the built-in synthesis/noise/crash choices; IDs from `OSC_SAMPLE_START = 0x06` address user samples.
+- User-sample playback is not self-contained in `Oscillator.c`: it calls `sampleMemory_getNumSamples()` and `sampleMemory_getSampleInfo()`. The original `SampleMemory.c` depends on `Hardware/SD_FAT/SPI_routines.h` and writes sample metadata through STM32-specific `FLASH_If_*` routines into fixed STM32 flash addresses. A faithful FM-1 port must provide an equivalent sample catalog/data provider and preserve one-shot sample playback; a dummy provider that always returns zero would remove an original oscillator feature and is not an acceptable final implementation.
+- The STM32 sample storage path comprises `SampleMemory.c/.h` and `flash_if.c/.h`, plus the SD/FAT import path. The FM-1 storage layout and safe flash regions must be resolved before this path is integrated; do not reuse STM32 flash addresses.
+- `DSPAudio/random.c` is only a wrapper around the STM32 hardware RNG (`RCC_AHB2PeriphClockCmd`, `RNG_Cmd`, `RNG_GetRandomNumber`). Random oscillator/LFO behavior therefore has a hardware dependency. Replace only the random-number provider with an FM-1-compatible source while retaining the original call contract and verifying distribution/sequence-dependent DSP behavior.
+- `Oscillator.h` also includes the STM32 header and SampleRom header. This confirms that the oscillator's public header currently leaks both platform and storage dependencies; isolate those declarations in a narrow FM-1 compatibility boundary rather than importing the STM32 HAL or the whole SD subsystem into the DSP host.
+
+### Original compile-time configuration captured for the port audit
+
+The original `mainboard/LxrStm32/src/config.h` snapshot defines or selects:
+
+- `OUTPUT_DMA_SIZE = 32`
+- `UNIT_GAIN_DRIVE = 0`
+- `SET_PARAM_ARRAY_IN_PARSER = 1`
+- `USE_FILTER_DRIVE = 0`
+- `CALC_TONE_CONTROL = 0`
+- `AMP_EG_SYNC = 0`
+- `ENABLE_MIX_OSC = 1`
+- `ENABLE_DRUM_SVF = 1`
+- `EG_SPEED = 1`
+- `PITCH_AMOUNT_FACTOR = 32`
+- `USE_DAC2 = 1`
+- `USE_SD_CARD = 1`
+- `INTERPOLATE_OSC = 1`
+- `INTERPOLATE_FM_OSC = 1`
+- `USE_BOOTLOADER = 1`
+- `SYNTH_FS = I2S_AudioFreq_44k`
+- `REAL_FS = 44002.7573529412f`
+- `NUM_VOICES = 3` (three instances of the DrumVoice class, in addition to the separate Snare, Cymbal and HiHat classes).
+
+This is the original STM32 configuration, not the final FM-1 configuration. Any macro that changes an algorithm or feature must be kept at its original value unless a measured target constraint makes a change unavoidable and the user approves it. Timing and DMA macros may require a documented host adaptation.
+
+### Startup-order observation
+
+Original `main.c` calls `mixer_init()` and pre-renders one block before `CodecInit()`, `parameterArray_init()`, trigger/modulator setup, and the individual voice initializers. Then it initializes the six voices and starts the main loop. Reproduce only what is necessary for a valid FM-1 DMA start, but compare startup/silence behavior explicitly; do not blindly copy STM32 initialization order.
