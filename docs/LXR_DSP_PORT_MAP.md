@@ -192,3 +192,49 @@ This is the original STM32 configuration, not the final FM-1 configuration. Any 
 ### Startup-order observation
 
 Original `main.c` calls `mixer_init()` and pre-renders one block before `CodecInit()`, `parameterArray_init()`, trigger/modulator setup, and the individual voice initializers. Then it initializes the six voices and starts the main loop. Reproduce only what is necessary for a valid FM-1 DMA start, but compare startup/silence behavior explicitly; do not blindly copy STM32 initialization order.
+
+## FM-1 audio-host boundary design — 2026-12-10
+
+Pinned BSP API inspected directly from `hugelton/felucca-bsp` commit `9670b5d34082700d0a7413eb6264abe1756c0ece`, file `boards/fm1/fm1_audio.h`.
+
+### Proposed block-to-DMA schedule
+
+- Keep original LXR `OUTPUT_DMA_SIZE = 32`: each call to `mixer_calcNextSampleBlock()` renders 32 frames per stereo bus.
+- FM-1 ALNK0 owns a double buffer of signed `int32_t` stereo frames, 24-bit left-justified. The BSP `fm1_audio_init(buf, half_words, isr, prio)` takes the number of 32-bit words in **one half**, not the whole buffer.
+- Proposed first host buffer: 256 stereo frames per half = 512 words per half; two halves = 1024 `int32_t` words total.
+- Fill each free half by running the unchanged LXR block renderer eight times (8 × 32 = 256 frames). This keeps LXR's internal block size and gives the ISR a larger deadline window than rendering one 32-frame block per interrupt.
+- At a nominal 44.1 kHz, 256 frames represent about 5.80 ms. This is a sizing estimate only; the exact FM-1 sample rate and worst-case render time must be measured before accepting this buffer size.
+- ISR sequence must follow the pinned BSP contract: read `fm1_audio_pending()`; acknowledge auxiliary flags with `fm1_audio_ack_aux(p)`; if `p & FM1_AUDIO_HALF`, obtain `fm1_audio_free_half()`, render only into that free half, then call `fm1_audio_ack_half()`. Keep the ISR wrapper/priority consistent with the BSP example. Call `fm1_audio_stop()` on fatal audio-host fault.
+
+### Internal LXR bus to FM-1 stereo mapping
+
+- LXR `mixer_calcNextSampleBlock(output, output2)` produces two independent interleaved stereo buses. In the original enum, route 0 is `MIXER_ROUTING_DAC1_STEREO`; `mixer_init()` assigns route 0 to all six voices by default. The mixer writes DAC1 stereo into `output2` and DAC2 stereo into `output`.
+- FM-1's inspected ALNK0 interface exposes one stereo stream. The host adapter should retain both original LXR buses in separate 32-frame scratch buffers, then saturating-sum corresponding L/R samples into the FM-1 stream. This preserves the original per-voice routing choices in software, while documenting that the two physical LXR stereo outputs cannot remain independently addressable on the single FM-1 stereo output.
+- Convert signed 16-bit LXR samples to signed 24-bit left-justified samples at the boundary: `int32_sample = (int32_t)sample16 * 256`. Do not change the internal voice sample width or DSP gain structure.
+- Jack-detection GPIO in `mixer_checkOutJackAvailable()` is STM32-specific. The FM-1 adapter must replace physical jack detection with an explicit software route policy; it must not read STM32 GPIO registers. Default all-voices-to-DAC1 behavior remains unchanged.
+
+### Sequencer / trigger coupling that must be isolated
+
+- `mixer_calcNextSampleBlock()` calls `trigger_tickPhaseCounter()`; the original trigger implementation uses external-clock phase tracking and calls `seq_setDeltaT(-1)`. This is sequencer timing, not voice synthesis. The first DSP-only host needs an explicit inert external-sync adapter until the original sequencer/clock phase is ported; do not import the full STM32 TriggerOut/Sequencer stack into the DSP host.
+- Voice renderers call trigger/gate functions on note-off paths when gate mode is active. The host adapter must report gate mode disabled in the first DSP-only milestone, while retaining the original voice calls and a documented future trigger adapter contract. Do not edit the voice DSP code to remove these calls.
+- `TriggerOut.c` is not portable: it includes STM32 GPIO, EXTI, timer and sequencer APIs. Do not compile it for FM-1.
+
+### Remaining hardware service contracts
+
+| Original dependency | FM-1 host contract |
+|---|---|
+| `GetRngValue()` / `initRng()` | Supply a 32-bit random provider with appropriate distribution and initialization. No matching RNG service was found in the inspected pinned BSP; choose and validate a target source before compiling noise paths. |
+| `sampleMemory_getNumSamples()` / `sampleMemory_getSampleInfo()` | Supply sample count, metadata and signed 16-bit sample data through a platform-neutral provider. Do not return zero permanently: that would remove user-sample oscillator playback. |
+| `midiParser_calcDetune()` | Provide the exact original fine-detune conversion as a small DSP compatibility function; do not import the MIDI parser. |
+| `MidiNoteFrequencies[]`, `SEQ_DEFAULT_NOTE` | Keep the original frequency table and default-note constant available without linking the sequencer. |
+| `trigger_isGateModeOn()`, `trigger_triggerVoice()`, `voiceControl_noteOff()` | Gate disabled for DSP-only host; retain no-op hardware-side adapter functions for link closure, then implement real trigger behavior only with the later control/sequencer integration. |
+| STM32 `__QADD16` and APSR overflow read | Provide bit-exact saturating arithmetic and a separately tested phase-wrap implementation. The scalar noise path's use of `__get_APSR()` needs special attention; a normal C addition does not expose ARM APSR overflow. |
+
+### Source issues requiring golden-reference tests (not silently corrected)
+
+1. User-sample bounds check currently tests `waveform - OSC_SAMPLE_START > sampleMemory_getNumSamples()`. Since the count is a number of samples and the metadata array is indexed from zero, the equality case appears to permit an out-of-range index. Confirm against actual sample-bank conventions before changing.
+2. Interpolated user-sample and crash-sample paths read `sampleData[itg++]` / `crashSample[itg++]` and then read the next element. The final-sample boundary therefore needs explicit guard/padding verification; the original sample import does not visibly add a guard sample.
+3. The original sample oscillator is one-shot: phase advances only while the computed index is below `SampleInfo.size`. Preserve this exact behavior, including end-of-sample handling, in the initial golden tests.
+4. Several original interpolation expressions use `(phase & 20000) * 0.00000762939453125f`; preserve the source expression for the first baseline. Do not normalize it to a conventional phase mask without reference-output evidence.
+
+These are audit findings and test targets, not approved DSP changes.
