@@ -86,3 +86,71 @@ Not yet completed:
 - Minimal FM-1 CPU0 audio host.
 - DSP source import.
 - JieLi build, memory/timing measurements, or physical-device audio test.
+
+## Verified top-level render graph (original LXR v1)
+
+**Source snapshot:** `SonicPotions/LXR` commit `dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`.
+
+### Audio block entry and strict processing order
+
+The original block renderer is `mixer_calcNextSampleBlock(int16_t *output, int16_t *output2)` in `DSPAudio/mixer.c`. Its order is part of the sound and must be preserved:
+
+1. `modNode_resetTargets()` restores each modulation destination to its baseline.
+2. `modNode_reassignVeloMod()` applies the current velocity modulation assignments.
+3. `lfo_dispatchNextValue()` runs in this exact order: Drum 1, Drum 2, Drum 3, Snare, Cymbal, HiHat.
+4. `SVF_recalcFreq()` recalculates the six voice filters after modulation.
+5. Async voice updates run in this order: `calcDrumVoiceAsync(0..2)`, `Snare_calcAsync()`, `Cymbal_calcAsync()`, `HiHat_calcAsync()`.
+6. `trigger_tickPhaseCounter()` updates the original trigger-I/O phase.
+7. Both output arrays are cleared.
+8. Each voice is rendered synchronously, decimated, panned and routed in this order: Drum 1, Drum 2, Drum 3, Snare, Cymbal, HiHat.
+9. Each voice is mixed with saturating `__QADD16` operations into the selected output channel(s), using the original square-root pan table.
+
+Do not reorder the async/modulation stages or render voices in a different sequence without a measured golden-reference comparison. The order of sequential modulation writes is observable.
+
+### Six voice renderer entry points
+
+| Voice | Async update | Synchronous block |
+|---|---|---|
+| Drum 1–3 | `calcDrumVoiceAsync(voiceNr)` | `calcDrumVoiceSyncBlock(voiceNr, buffer, size)` |
+| Snare | `Snare_calcAsync()` | `Snare_calcSyncBlock(buffer, size)` |
+| Cymbal | `Cymbal_calcAsync()` | `Cymbal_calcSyncBlock(buffer, size)` |
+| HiHat | `HiHat_calcAsync()` | `HiHat_calcSyncBlock(buffer, size)` |
+
+The Cymbal and HiHat voices each use two modulation oscillators, combine their outputs with saturating addition, then FM the carrier. Snare has its own tonal oscillator/noise mix path. Keep these distinct source paths.
+
+### Initial DSP source module set identified
+
+The following original `DSPAudio` source files are directly in the voice/render dependency area and must be included or explicitly proven unnecessary by the final call-graph audit:
+
+- Voice/render core: `mixer.c`, `DrumVoice.c`, `Snare.c`, `CymbalVoice.c`, `HiHat.c`.
+- Oscillator and tables/samples: `Oscillator.c`, `wavetable.c`, `Samples.c`.
+- Modulation/time: `modulationNode.c`, `lfo.c`, `SlopeEg2.c`, `Decay.c`, `snapEg.c`.
+- Voice tone/shaping: `ResonantFilter.c`, `distortion.c`, `transientGenerator.c`, `transientTables.c`.
+- Shared DSP helpers/tables: `BufferTools.c`, `squareRootLut.c`, `random.c`, `dither.c` (final usage still to be confirmed).
+
+Headers and compile-time configuration are part of the source contract. This list is a dependency candidate set, not yet a finished linker source list.
+
+### Hardware and non-DSP coupling found inside the source
+
+- `mixer.c` includes `AudioCodecManager.h` and `../Hardware/TriggerOut.h`; the renderer also calls `trigger_tickPhaseCounter()` and checks output-jack GPIO state in `mixer_checkOutJackAvailable()`. These are platform-facing dependencies to isolate behind FM-1 adapters.
+- `DrumVoice.c`, `Snare.c`, `CymbalVoice.c` and `HiHat.c` include `TriggerOut.h` and invoke trigger/gate side effects. The audio voice calculations must remain intact while external trigger/gate I/O is adapted or explicitly disabled at the hardware boundary.
+- `Oscillator.c` includes `MidiParser.h`, `MidiNoteNumbers.h` and `sequencer.h`. The oscillator implementation calls `midiParser_calcDetune()`, uses `MidiNoteFrequencies[]`, and uses `SEQ_DEFAULT_NOTE` in base-note calculations. The first DSP host therefore needs a small compatibility boundary for detune, note-frequency lookup and default-note constants; it must not pull in the full MIDI parser or sequencer just to compile the oscillator.
+- `mixer_calcNextSampleBlock()` renders fixed `OUTPUT_DMA_SIZE` blocks and writes two separate `int16_t` output arrays with interleaved left/right samples. FM-1's BSP expects signed 32-bit stereo samples, 24-bit left-justified. The output conversion belongs at the host boundary; do not alter the internal LXR voice sample format without evidence.
+- The original mixer uses CMSIS-style saturating arithmetic/intrinsics (including `__QADD16`) and GPIO register access. These are not portable DSP primitives; identify and replace only the platform intrinsic/GPIO boundary with behaviorally equivalent implementations/adapters, then test against the original.
+
+### Initialization observations
+
+The original voice initializers establish non-neutral defaults that must be preserved. Confirmed examples:
+
+- Three Drum voices: volume 0.8, pan 0, carrier/modulator base frequency 440 Hz, coarse note field `70 << 8`, FM amount 0.5, volume modulation on, distortion shape initialized with 2.0, pitch modulation amount 0.5, filter type 1, decimation rate 1; the three carrier waveforms are initialized as `TRI + voiceIndex` in source.
+- Snare: volume 0.8, pan 0, tonal and noise oscillator base frequency 440 Hz, coarse note field `70 << 8`, volume modulation on, distortion shape 2.0, pitch modulation amount 0.5.
+- Cymbal and HiHat: volume 0.8, pan 0, two modulator oscillators with initial SINE and NOISE choices respectively, FM gains 0.5 each, volume modulation on, distortion shape 2.0; carrier starts with waveform value 1 and FM enabled.
+- These are initialization values from source, not claims about factory preset contents. Complete every field's default by tracing all initializers and preset load behavior before finalizing the parameter default table.
+
+### Still open before compiling the host
+
+1. Complete call-graph closure for every helper/table and compile-time define, including sample-ROM/user-sample dependencies and all conditional paths.
+2. Determine which MIDI/sequencer symbols can be represented by narrow compatibility headers/functions without changing DSP calculations.
+3. Inspect the pinned FM-1 BSP audio example's linker, startup, build and packaging scripts.
+4. Confirm actual FM-1 sample rate, then derive the LXR block deadline for the selected block size.
+5. Implement the CPU0 host only after this dependency closure is documented.
