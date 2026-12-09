@@ -150,3 +150,19 @@ Continue with original source dependency closure and the parameter conversion/de
 5. Only after a clean build, run host/golden tests and measure render time against the FM-1 DMA deadline. Real-device verification remains required.
 
 No DSP source has been ported yet; no build or device test has been performed.
+
+### Pitch/noise compatibility audit — 2026-12-10
+
+- Captured the original 128-note frequency table dependency, `SEQ_DEFAULT_NOTE=63`, exact fine-detune formula and coarse/fine note calculation.
+- Confirmed the scalar oscillator API has no external call sites in the inspected repository search; the mixer uses block render functions. The scalar noise path nevertheless remains compiled in the original oscillator source and has a distinct APSR.V dependency that needs a tested compatibility implementation if retained.
+- Documented the original scalar noise edge behavior and a test plan; no formula was changed.
+- No target RNG API was found in the pinned BSP snapshot. A target RNG provider and deterministic test mode remain required before build.
+
+Latest DSP map commit: `8275d83b5206eced9116c15f08fd2728e6195a73`.
+
+### Resume from here
+
+1. Finish the platform-neutral user-sample provider contract and check sample metadata/index/end-of-buffer semantics against real sample-bank files.
+2. Inspect all remaining DSP helper/table dependencies and exact static RAM/flash footprint.
+3. Implement the CPU0 host and thin compatibility layer, preserving all six original voices and block DSP paths.
+4. Build with pinned pi32v2 toolchain; then add deterministic tests and measure the 256-frame DMA-half render deadline.
