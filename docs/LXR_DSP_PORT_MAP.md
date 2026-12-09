@@ -411,3 +411,15 @@ Added `firmware/lxr_fm1/` without modifying the pinned upstream submodule:
 - `build_tables.sh`: checks the exact upstream submodule SHA and compiles the four immutable source units individually: `wavetable.c`, `transientTables.c`, `squareRootLut.c`, and `Samples.c` (built-in Crash). It accepts `LXR_CC` and `LXR_TARGET` overrides for controlled compiler checks.
 
 **Verification boundary:** the build harness and shims are committed, but no compiler has been run in this environment. Therefore there is no compile-pass claim yet, no linked DSP host, no firmware image, and no FM-1 audio test. Next action is to run this table-only compile with the JieLi toolchain, fix only platform/build issues, then admit pure DSP helpers one translation unit at a time. Do not add a module that touches STM32 peripherals until its FM-1 adapter is explicit.
+
+
+### Incremental helper compile stage added
+
+Added `firmware/lxr_fm1/build_helpers.sh` for four source-faithful helper units with no direct STM32 peripheral dependency:
+
+- `Decay.c`
+- `snapEg.c`
+- `SlopeEg2.c`
+- `distortion.c`
+
+Each source is compiled as a separate object against the FM-1 compatibility include path. The original files remain in the pinned submodule and are not edited. This stage is prepared but not yet executed with the JieLi compiler.
