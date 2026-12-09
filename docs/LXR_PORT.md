@@ -51,3 +51,37 @@
 - Confirmed: repository and branch; exact BSP submodule commit; original LXR source snapshot; BSP audio API and double-buffer contract; CPU0-first constraint.
 - Not yet done: complete parameter table, standalone LXR app, DSP code port, JieLi build, FM-1 installation, real-device sound test, CPU/RAM measurements.
 - No LXR DSP implementation files have been copied or modified yet.
+
+## Continuation checkpoint — 2026-12-09
+
+This section is the durable hand-off point for the next work session. Continue from this state; do not restart the project or create another branch.
+
+### Current exact state
+
+- Repository: `glitch1981-cmyk/Felucca`.
+- Branch: `lxr-v1-fm1`.
+- Hardware base: Felucca BSP submodule `9670b5d34082700d0a7413eb6264abe1756c0ece`.
+- DSP source snapshot: Sonic Potions LXR v1 `dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`.
+- Existing work is documentation and source analysis only. No LXR DSP source has been ported, no firmware has been built, and no FM-1 device test has been performed.
+- The parameter map currently establishes the 228 sound-parameter IDs, 211 ordinary DSP bindings, 17 special/non-ordinary IDs, and the main conversion paths. It is not yet a complete per-ID range/default/encoding table.
+
+### Immediate next task
+
+Continue the parameter map and DSP dependency trace from the original LXR v1 source. Specifically:
+
+1. Complete the exact per-ID table: source parameter name, ID, data type, voice/engine owner, default, user-visible range, wire encoding, conversion/setter, and modulation eligibility. Trace CC, CC2, NRPN, special pan/LFO paths, and target whitelists; do not infer missing values.
+2. Trace the complete six-voice render call graph and enumerate the exact original source files and compile-time defines needed by the audio render path.
+3. Inspect the pinned BSP example's linker/build/package scripts and confirm the FM-1 audio sample rate and DMA half-buffer timing.
+4. Then implement the minimal CPU0 audio host and begin the source-faithful DSP port.
+
+### Explicit second phase: original LXR v1 sequencer
+
+The sequencer is intentionally deferred until the DSP port is built and verified on FM-1. After that milestone, inspect and port the original LXR v1 sequencer—not a replacement—including its seven tracks (six voices plus the separate open-hi-hat track), 16 main steps × 8 substeps (128 substeps), probability, per-step pitch/volume, two automation lanes per voice, per-track lengths/polyrhythm, pattern generation/chaining, and performance behavior. Verify each feature against the original source/manual before implementation. Do not begin sequencer work during the current DSP milestone.
+
+### Hard continuation rules
+
+- Keep using only `lxr-v1-fm1`; do not create another branch.
+- Preserve all six original LXR voices and DSP behavior. No simplification, engine substitution, or silent algorithm changes.
+- Felucca BSP is the hardware layer only. CPU0 first.
+- No UI, sequencer, or physical-control integration until the DSP/audio host milestone is complete.
+- Report actual evidence and blockers. Never describe a source analysis as a successful build or device test.
