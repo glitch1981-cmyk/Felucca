@@ -131,3 +131,22 @@ Pinned BSP source: `hugelton/felucca-bsp` at `9670b5d34082700d0a7413eb6264abe175
 ### Next action when resuming
 
 Continue with original source dependency closure and the parameter conversion/default audit. Do not start coding a reduced DSP host while user-sample behavior, random provider, and hardware side effects remain unaccounted for. Once the exact required DSP module set and FM-1 adapter contracts are closed, implement the CPU0 host in this same branch.
+
+## Continuation checkpoint — 2026-12-10, audio-host contract pass
+
+- Latest DSP integration contract commit: `7c0b46f175d69beec11a9a698ff661b935041130`.
+- The FM-1 ALNK0 API was re-read from the exact pinned BSP header. The host design now records the half-buffer word-count semantics, free-half ISR sequence, 24-bit left-justified output format, and stop-on-fault behavior.
+- Proposed scheduling keeps LXR's original 32-frame render block and fills 256-frame DMA halves with eight original blocks. This is a proposed host design, not yet measured or built.
+- LXR's two internal stereo buses and original default routing were traced. The host plan keeps both buses separate through rendering and saturating-sums them only at the FM-1 single-stereo output boundary.
+- STM32-only jack detection, trigger GPIO, external clock/sequencer phase, APSR overflow access, RNG and sample-ROM dependencies are now listed as explicit platform contracts.
+- Potential original sample-boundary/interpolation issues are documented as golden-test targets; no original DSP code has been changed.
+
+### Next exact actions
+
+1. Inspect and capture the original `MidiNoteFrequencies[]`, `midiParser_calcDetune()`, `SEQ_DEFAULT_NOTE`, and exact phase-wrap/ARM intrinsic behavior needed to make the DSP core compile without STM32 headers.
+2. Identify a target-side random source and a platform-neutral user-sample memory provider. Do not stub either feature out.
+3. Finish source-list closure and memory budget for the six-voice DSP plus embedded crash sample, tables, sample metadata and DMA buffers.
+4. Create the minimal CPU0 audio host and compatibility layer in this branch, then compile with the pinned pi32v2 toolchain.
+5. Only after a clean build, run host/golden tests and measure render time against the FM-1 DMA deadline. Real-device verification remains required.
+
+No DSP source has been ported yet; no build or device test has been performed.
