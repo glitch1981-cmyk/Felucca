@@ -33,3 +33,17 @@ must receive an explicit FM-1 adapter before it can enter the DSP build.
 This stage is deliberately not a firmware build. It does not link the audio
 host, prove the complete DSP dependency closure, produce an installable image,
 or claim FM-1 device validation.
+
+
+## Second compile stage: platform-independent helpers
+
+After the immutable-data stage, run:
+
+```sh
+JIELI_TOOLCHAIN=/path/to/jieli/toolchain sh firmware/lxr_fm1/build_helpers.sh
+```
+
+This compiles the original `Decay.c`, `snapEg.c`, `SlopeEg2.c`, and
+`distortion.c` translation units individually. They are selected because
+their current source/header dependencies do not directly access STM32
+peripherals. A successful compile is still not a link or a DSP behavior test.
