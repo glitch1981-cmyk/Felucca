@@ -289,3 +289,58 @@
 2. Build a per-ID conversion table (input byte → DSP engineering value) with exact source formulas and defaults.
 3. Cross-check modulation eligibility and pointer baselines against the six voice render paths.
 4. Add deterministic tests for conversions, special protocol values and modulation target reassignment.
+
+## Verified UI-to-DSP value encoding and transport
+
+**Source basis:** original LXR v1 snapshot `dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`, especially `front/LxrAvr/Menu/menu.h`, `front/LxrAvr/Menu/menu.c`, `front/LxrAvr/frontPanelParser.c`, and `mainboard/LxrStm32/src/MIDI/MidiParser.c`.
+
+### Datatype codes and knob conversion
+
+The low four bits of each `parameter_dtypes[]` entry select the datatype. For a physical knob sample `potValue` (0–255), the UI first computes `frac = potValue / 255.0`, then converts as follows:
+
+| Datatype | Enum value | UI conversion from `frac` | Meaning / caution |
+|---|---:|---|---|
+| `DTYPE_0B255` | 0 | original 0–255 byte | Not used as a generic 7-bit sound control. |
+| `DTYPE_0B127` | 1 | `(uint8_t)(127 * frac)` | 0–127. |
+| `DTYPE_PM100` | 2 | No dedicated branch in this converter; falls through only if not handled elsewhere | Do not assume the comment alone defines a sound parameter's wire encoding. |
+| `DTYPE_MENU` | 3 | `(uint8_t)(frac * (menuEntryCount - 1))` | Menu index; upper nibble of datatype selects menu. |
+| `DTYPE_PM63` | 4 | `(uint8_t)(127 * frac)` | Wire byte remains 0–127; signed -63…+63 is a display interpretation, not a signed MIDI byte. |
+| `DTYPE_1B16` | 5 | `1 + (uint8_t)(15 * frac)` | 1–16. |
+| `DTYPE_ON_OFF` | 6 | `frac > 0.5` | Boolean 0/1. |
+| `DTYPE_MIX_FM` | 7 | `frac > 0.5` | Boolean mode selector 0/1. |
+| `DTYPE_TARGET_SELECTION_LFO` | 8 | Scaled into the selected voice's allowed `modTargets` range, with 0 reserved for off | Depends on current LFO target voice. |
+| `DTYPE_TARGET_SELECTION_VELO` | 9 | Scaled into that voice's `modTargets` range, with 0 reserved for off | Per-voice velocity target list. |
+| `DTYPE_VOICE_LFO` | 10 | `1 + (uint8_t)(5 * frac)` | 1-based voice selector, values 1–6. |
+| `DTYPE_AUTOM_TARGET` | 11 | `(getNumModTargets() - 1) * frac` | Index into the complete automation target list. |
+| `DTYPE_0b1` | 12 | `frac > 0.5` | Boolean. |
+| `DTYPE_NOTE_NAME` | 13 | `(uint8_t)(127 * frac)` | 0–127 note byte; display converts it to a note name. |
+| `DTYPE_0B15` | 14 | `(uint8_t)(15 * frac)` | 0–15. |
+
+The `DTYPE_PM63` conversion deliberately does **not** subtract 63 before transmission. The UI uses a 0–127 byte and applies signed interpretation for display. Keep that byte representation intact in the port.
+
+### Sound parameter transport
+
+- The front panel sends sound parameters below ID 128 through its ordinary CC path and IDs 128–227 through CC2. The Cortex-side parser resolves the ordinary CC parameter as `msg.data1 - 1` and CC2 as `msg.data1 + 128`; preserve the existing front-panel framing/offset layer rather than assuming raw parameter IDs are literal MIDI CC numbers.
+- CC coarse/fine pitch is not a float write. The two 7-bit data bytes are assembled into the oscillator's 16-bit `midiFreq`, then `osc_recalcFreq()` is called. This applies to the six main oscillators and the FM/modulator oscillators where their dedicated handlers exist.
+- NRPN coarse and fine messages assemble a 14-bit parameter number. Data Entry invokes the NRPN handler, which routes the selected parameter through the CC2 handling path. The front-panel parser likewise resolves its NRPN parameter as `128 + nrpnNumber`. Keep this behavior separate from ordinary CC1 parameters.
+- The ordinary `ParameterArray` is a storage/pointer map for modulation and generic parameter access; it is not the complete setter. Dedicated MIDI handler branches must remain authoritative for filters, envelopes, pitch, LFO, pan, distortion, transient generators and routing.
+
+### Special modulation-target protocol
+
+- The AVR stores selected targets as indices into `modTargets[]`, not as raw sound parameter IDs. It converts the selected entry to the real parameter ID before sending it to the DSP.
+- Velocity target changes use the dedicated `CC_VELO_TARGET` message; LFO target/voice changes use `CC_LFO_TARGET`. These are not ordinary CC/CC2 writes.
+- For these target messages, the AVR packs the modulator index into the upper byte's bits above bit 0 and places the target parameter's high bit in upper-byte bit 0; the lower seven bits of the target parameter ID are sent as the lower byte. Preserve this packing exactly.
+- Changing an LFO target voice attempts to preserve the same logical target category using `getModTargetGapIndex()` and `getModTargetIdxFromGapIdx()`. If the new voice does not support that target at the corresponding gap, the selection becomes off. Do not replace this with a simple index copy.
+- The source's per-voice target ranges are 2–35, 36–69, 70–103, 104–136, 137–170 and 171–204. Index 0 is the off/none entry; index 1 is the global sample-rate/decimation target.
+
+### CC2-specific engineering conversions reconfirmed
+
+- Transient volume: `value / 127.f`; transient pitch: `1.f + ((value / 33.9f) - 0.75f)`; waveform via `transient_setWaveform()`.
+- Filter type: stored as `value + 1`; zero is reserved for filter-off.
+- Filter drive: `SVF_setDrive(filter, value)`, unless `UNIT_GAIN_DRIVE` selects `value / 127.f`.
+- LFO retrigger is a byte assignment; LFO sync uses `lfo_setSync()`; phase offset maps 0–127 to the full 32-bit phase range.
+- Audio output routing and MIDI note override are byte fields, not audio DSP parameter scalars.
+
+### Verified limits of this pass
+
+This pass establishes the UI's input-byte conversion and transport rules. It does **not** yet establish every parameter's factory default, every menu's complete entry labels, or all engineering-unit min/max values. Those must be read from the original preset/default initialization, menu tables and individual DSP setter implementations before being marked complete.
