@@ -20,15 +20,16 @@ if [ "$ACTUAL_LXR" != "$EXPECTED_LXR" ]; then
 fi
 
 : "${JIELI_TOOLCHAIN:?set JIELI_TOOLCHAIN to the JieLi Linux toolchain directory}"
-CC="$JIELI_TOOLCHAIN/pi32v2/bin/clang"
-if [ ! -x "$CC" ]; then
-    echo "error: missing compiler: $CC" >&2
+CC="${LXR_CC:-$JIELI_TOOLCHAIN/pi32v2/bin/clang}"
+TARGET="${LXR_TARGET:-pi32v2}"
+if [ ! -x "$CC" ] && ! command -v "$CC" >/dev/null 2>&1; then
+    echo "error: compiler not found: $CC" >&2
     exit 1
 fi
 
 mkdir -p "$OUT"
 rm -f "$OUT"/*.o
-CFLAGS="-target pi32v2 -std=c11 -Os -ffunction-sections -fdata-sections -Wall -Wextra"
+CFLAGS="-target $TARGET -std=c11 -Os -ffunction-sections -fdata-sections -Wall -Wextra"
 INCLUDES="-I$INC -I$DSP -I$SRC"
 
 # These files contain only fixed tables/assets and no runtime peripheral I/O.
