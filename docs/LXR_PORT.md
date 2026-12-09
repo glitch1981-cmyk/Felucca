@@ -4,7 +4,7 @@
 
 - Hardware target: M-VAVE FM-1.
 - Hardware/platform layer: `hugelton/felucca-bsp`, pinned to the exact submodule commit used by this repository: `9670b5d34082700d0a7413eb6264abe1756c0ece`.
-- Original DSP source of truth: `SonicPotions/LXR`, snapshot `dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`.
+- Original DSP source of truth: `SonicPotions/LXR`, snapshot `dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`, pinned as the `firmware/lxr` Git submodule.
 - This work is an LXR v1 DSP port. XOX, AMI, CLAY, AMB, Drone, and other earlier FM-1 sound-engine work are out of scope.
 - Keep the upstream LXR repository and upstream Felucca BSP repository unchanged. Changes belong only in this writable working fork/branch.
 - Preserve the six original LXR voices, synthesis algorithms, parameter behavior, modulation, envelopes, and effects. Do not replace or simplify them with Felucca engines.
@@ -16,6 +16,7 @@
 - Working branch: `lxr-v1-fm1`
 - Branch base: `main` at Felucca 1.8.4, commit `a099e112dafc1654127ad5c9e560257dd0d31159`.
 - The repository's BSP submodule pointer is pinned at `9670b5d34082700d0a7413eb6264abe1756c0ece`.
+- The original LXR source is pinned as `firmware/lxr` at `dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`; do not update it to a moving upstream branch.
 - Do not merge this work into `main` without explicit approval.
 
 ## FM-1 audio contract verified from the pinned BSP
@@ -175,3 +176,12 @@ Latest DSP map commit before the current audit: `13ebca51032be86fbf86fa3e37a0418
 - Immutable original audio assets total 135,794 raw bytes across wavetables, built-in Crash, transient PCM and lookup tables. The STM32 `.ccm` preload placement must not be copied to FM-1 RAM; these immutable assets are planned for XIP/read-only Flash.
 - Stock `USE_AMP_FILTER` is undefined, so the default drum path does not invoke the dithered amplitude-filter code. DSP random values are still needed for oscillator noise and LFO noise. The pinned BSP BLE header has a candidate RNG register accessor, not yet validated on device.
 - All items above are source-audit findings/design constraints only. No DSP source, host, firmware build or device test has been completed.
+
+
+## Original LXR source pin — 2026-12-10
+
+- Added the upstream `SonicPotions/LXR` repository as a Git submodule at `firmware/lxr`.
+- Pinned exactly to source snapshot `dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`; the pin is fixed, not a floating branch.
+- This preserves upstream provenance and license text while keeping the source untouched. It is not yet wired into the FM-1 build.
+- The FM-1 build must select the original DSP modules and use a compatibility layer; it must not compile the STM32 firmware wholesale or pull in the sequencer/UI in this DSP-only phase.
+- User WAV sample import/playback remains excluded. Built-in Crash and all six LXR voices remain in scope.
