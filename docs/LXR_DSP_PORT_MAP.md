@@ -361,3 +361,17 @@ The original source declarations give these exact raw payload sizes (excluding a
 ## Source provenance
 
 The exact upstream source snapshot is now pinned in the main repository as Git submodule `firmware/lxr` at `dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`. The submodule is source provenance only; the FM-1 build source list and compatibility layer are still to be implemented.
+
+
+### Crash versus user-sample playback — source-level separation
+
+Audited directly against the pinned LXR source snapshot `dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`:
+
+- `DSPAudio/Samples.c` defines the built-in `const unsigned char crashSample[32768]`. It is a fixed 32-KiB, 8-bit mono, 32-kHz asset. `Samples.h` exports only this array. It is not loaded from SD or the user-sample flash area.
+- `DSPAudio/Oscillator.h` assigns `CRASH = 0x05` and `OSC_SAMPLE_START = 0x06`. In `Oscillator.c`, Crash has its own explicit `case CRASH` in both FM and non-FM block render paths and calls `calcSampleOscFmBlock()` / `calcSampleOscBlock()`, which read `crashSample`.
+- User-sample playback is a separate `default` branch for waveform IDs at or above `OSC_SAMPLE_START`. It calls `sampleMemory_getNumSamples()` and `sampleMemory_getSampleInfo()`, then reads the user sample from the legacy STM32 sample-ROM address space.
+- `SampleRom/SampleMemory.c` owns that user-sample flash storage and its upload path. It calls `sdManager_init()` only under `#if USE_SD_CARD`; `sampleMemory_loadSamples()` reads SD sample data and writes the separate STM32 sample-ROM region. This path is not required for the built-in Crash.
+- The DSP oscillator header currently includes the legacy SampleMemory header, so the compatibility port must remove that compile-time coupling without changing the dedicated Crash case or its sample-render routines. The excluded user-sample waveform IDs must be rejected/disabled at the host/parameter boundary; do not route them into a fake sample provider.
+- Keep `Samples.c` and its exact 32,768-byte Crash payload in read-only Flash/XIP. Do not remove or rewrite it. Keep the existing oscillator and Crash rendering algorithms unchanged.
+
+This closes the architectural distinction: **built-in Crash stays; external/user WAV sample import, SD access, and STM32 sample-ROM management go out.** No source code has been ported or compiled by this audit.
