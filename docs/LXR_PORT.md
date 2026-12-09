@@ -85,3 +85,17 @@ The sequencer is intentionally deferred until the DSP port is built and verified
 - Felucca BSP is the hardware layer only. CPU0 first.
 - No UI, sequencer, or physical-control integration until the DSP/audio host milestone is complete.
 - Report actual evidence and blockers. Never describe a source analysis as a successful build or device test.
+
+## Latest work checkpoint — 2026-12-10
+
+- Branch HEAD verified: `3eaba6ea98ebc73d54031eb480d15421736de9d7`.
+- `docs/LXR_PARAMETER_MAP.md` now records the source-verified UI knob conversion rules, datatype codes, CC/CC2/NRPN path, and dedicated LFO/velocity target message packing. Exact factory defaults and every engineering-unit range are still incomplete.
+- `docs/LXR_DSP_PORT_MAP.md` now records the original mixer block render order, six voice async/sync entry points, initial DSP dependency candidate set, hardware coupling inside DSP files, and confirmed voice initialization examples.
+- Source-level findings only: no DSP implementation copied, no host code written, no build, no flash and no FM-1 audio test.
+
+### Next exact actions
+
+1. Close the DSP dependency graph by inspecting sample/user-sample and wavetable loading, helper tables, build defines, and all conditional code paths.
+2. Inspect the original preset/default initialization and finish the per-ID default and engineering-range table; keep unknown values explicitly marked unknown.
+3. Inspect the pinned Felucca BSP FM-1 example's build/linker/package path and verify the actual audio clock/sample rate.
+4. Only then begin the minimal CPU0 LXR audio host. Preserve the original internal 16-bit voice render path and adapt only the FM-1 output boundary.
