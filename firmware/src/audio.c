@@ -165,6 +165,10 @@ void fm1_alnk0_irq(void)                       /* minimal diagnostic LXR ALNK0 p
     fm1_audio_ack_aux(p);
     if (p & FM1_AUDIO_HALF) {
         half = fm1_audio_free_half();
+        if (half > 1u) {
+            fm1_audio_ack_half();
+            return;
+        }
         {
             int32_t *o = &abuf[half * HALF_WORDS];
             for (b = 0; b < HALF_FRAMES; b += CTL)
