@@ -70,8 +70,26 @@ jobs:
           sh tools/get_toolchain.sh "$RUNNER_TEMP/jieli"
           echo "JIELI_TOOLCHAIN=$RUNNER_TEMP/jieli/toolchain" >> "$GITHUB_ENV"
 
-      - name: Locate target C library headers
-        run: find -L "$RUNNER_TEMP/jieli/toolchain" -type f | grep -E '/(stdio|math|string|stdint)\\.h$' || true
+      - name: Fetch pinned AC79 newlib headers
+        run: |
+          SDK="$RUNNER_TEMP/ac79-sdk"
+          mkdir -p "$SDK"
+          git -C "$SDK" init
+          git -C "$SDK" remote add origin https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK.git
+          git -C "$SDK" sparse-checkout init --cone
+          git -C "$SDK" sparse-checkout set include_lib/newlib/include
+          for attempt in 1 2 3; do
+            if git -C "$SDK" fetch --filter=blob:none --depth=1 origin e30b1ee375d1f2993fc23bf92c8b99006a6e5f9d; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            sleep 3
+          done
+          git -C "$SDK" checkout --detach FETCH_HEAD
+          test "$(git -C "$SDK" rev-parse HEAD)" = e30b1ee375d1f2993fc23bf92c8b99006a6e5f9d
+          test -f "$SDK/include_lib/newlib/include/stdio.h"
+          test -f "$SDK/include_lib/newlib/include/math.h"
+          echo "AC79_SDK=$SDK" >> "$GITHUB_ENV"
 
       - name: Compile and relocatably link DSP plus ALNK0 host for pi32v2
         run: sh firmware/lxr_fm1/build_target_objects.sh
