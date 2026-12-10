@@ -103,3 +103,15 @@ When resuming, first inspect the current branch head and this worklog, then cont
 - Verified `front/LxrAvr/Menu/menu.h` documents that the UI stores a `modTargets[]` index and sends the resolved real parameter number to the Cortex.
 - Verified `frontPanelParser.c` `FRONT_SET_P1_DEST` / `FRONT_SET_P2_DEST`: real parameter IDs in 1–126 are incremented before being stored; IDs 128+ are stored unchanged. Off/ID 0 remains zero; ID 127 is not a valid entry in the target table.
 - The UI-to-step conversion and sequencer-node-to-MIDI conversion are distinct stages; both are now documented in `docs/LXR_SEQUENCER_FM1_PORT.md`.
+
+
+## 2026-12-10 original MIDI automation dependency audit
+
+- Rechecked branch HEAD before continuing: `14643069288b06cafcc2b08eb25312fe572aff9c`.
+- Read the target-pi32v2 job log from CI run [48624787024](https://github.com/glitch1981-cmyk/Felucca/actions/runs/48624787024).
+- The original `MidiParser.c` compiles and the CC/CC2 function-section slice is extracted successfully, but the slice has 44 unresolved references spanning voice DSP setters/state, LFO/filter/transient services, mixer state, sequencer/front-panel paths, MIDI output, and `modNode_originalValueChanged()`.
+- This proves the original handler cannot yet be linked as a narrow, self-contained automation service. A direct `paramArray_setParameter()` call is not equivalent: the original CC/CC2 handler includes special conversions and side effects, then notifies modulation nodes.
+- Added `docs/LXR_MIDI_AUTOMATION_INTEGRATION_AUDIT.md` with the exact unresolved symbol list, source-derived restore behavior, verification boundary, and next implementation gate.
+- No DSP or upstream source was changed. No incomplete callback was wired into the runtime.
+- Next: derive the exact whitelist from pinned AVR `modTargets[]`, map supported entries to the original CC/CC2 switch semantics, then implement and test the narrow FM-1 bridge before live runtime wiring.
+- CI still passes for compile/extraction only; no full handler link, production automation bridge, or physical FM-1 test is claimed.
