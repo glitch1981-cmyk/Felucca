@@ -43,11 +43,12 @@ static void test_original_destination_encoding(void)
     for (uint16_t destination = 0u; destination <= 255u; ++destination) {
         const uint8_t d = (uint8_t)destination;
         const uint8_t expected =
-            (uint8_t)(((d >= 2u && d <= 5u) ||
+            (uint8_t)((((d >= 2u && d <= 5u) ||
                        (d >= 7u && d <= 97u) ||
                        (d >= 100u && d <= 160u) ||
                        (d >= 173u && d <= 214u) ||
-                       (d >= 221u && d <= 226u)) ? 1u : 0u);
+                       (d >= 221u && d <= 226u)) &&
+                      !(d >= 149u && d <= 154u)) ? 1u : 0u);
         message.status = 0x55u;
         message.data1 = 0x55u;
         assert(lxr_fm1_seq_automation_encode(d, &message) == expected);
@@ -70,6 +71,11 @@ static void test_original_destination_encoding(void)
     assert(lxr_fm1_seq_automation_encode(128u, &message));
     assert(message.status == LXR_SEQ_AUTOMATION_MIDI_CC2);
     assert(message.data1 == 0u);
+
+    /* Velocity destination selectors are listed in modTargets[] but have
+       no original CC2 handler case; reject until dedicated protocol exists. */
+    for (uint8_t d = 149u; d <= 154u; ++d)
+        assert(!lxr_fm1_seq_automation_encode(d, &message));
 
     assert(lxr_fm1_seq_automation_encode(226u, &message));
     assert(message.status == LXR_SEQ_AUTOMATION_MIDI_CC2);
@@ -150,7 +156,7 @@ int main(void)
     event.track = 2u;
     event.param1_number = 12u;
     event.param1_value = 90u;
-    event.param2_number = 98u; /* gap in the original whitelist */
+    event.param2_number = 150u; /* CC2 velocity target has no original CC handler */
     event.param2_value = 91u;
     {
         const uint8_t old_restore_count = mock.restore_count;
