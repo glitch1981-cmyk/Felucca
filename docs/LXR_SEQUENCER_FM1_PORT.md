@@ -51,4 +51,8 @@ The 16 main steps should remain directly accessible as a 16-step page/grid conce
 5. Target pi32v2 build and complete firmware package.
 6. Physical FM-1 checks: controls, LEDs/display, transport, MIDI sync, all seven tracks, pattern persistence, and simultaneous six-voice audio under worst-case sequencing/automation load.
 
-No sequencer runtime has been integrated by this checkpoint. This document records the source-verified contract and the constraints the implementation must preserve.
+## Implemented data-edit slice
+
+The FM-1-owned `lxr_fm1_sequencer_edit` module now ports the source-verified pattern editing operations: substep activation toggles, 16-bit main-step toggles, track/pattern clear, per-lane automation clear, and track/pattern copy. These preserve the upstream details: clear-track initializes every eighth substep as active while clearing the main-step mask; clear leaves pattern-change settings alone; copy-pattern transfers all seven tracks' 128 substeps and per-track length/rotation but deliberately does not copy `PatternSetting`.
+
+These are data-edit operations only. Playback, transport, probability evaluation, rolls, clock synchronization, recording, automation playback, MIDI, persistence, and FM-1 UI integration are not yet ported. Host tests cover the editing slice with GCC and Clang in CI.
