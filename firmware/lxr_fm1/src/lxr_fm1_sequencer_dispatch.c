@@ -72,12 +72,12 @@ uint8_t lxr_fm1_seq_dispatch_event(lxr_fm1_seq_dispatch_state_t *state,
         ops->trigger_off(ops->context, track);
     }
 
-    if ((state->active_voices & (uint8_t)(1u << track)) != 0u) {
-        if (ops->voice_note_off != 0)
-            ops->voice_note_off(ops->context, track);
-        (void)lxr_fm1_seq_dispatch_midi_note_off(state, state->midi_channel[track], ops);
-        state->active_voices &= (uint8_t)~(uint8_t)(1u << track);
-    }
+    /* LXR calls note-off for the selected voice before every note-on;
+       the voice-control layer itself decides whether a note was active. */
+    if (ops->voice_note_off != 0)
+        ops->voice_note_off(ops->context, track);
+    (void)lxr_fm1_seq_dispatch_midi_note_off(state, state->midi_channel[track], ops);
+    state->active_voices &= (uint8_t)~(uint8_t)(1u << track);
     if (ops->voice_note_on != 0)
         ops->voice_note_on(ops->context, track, event->note, event->volume);
     state->active_voices |= (uint8_t)(1u << track);
