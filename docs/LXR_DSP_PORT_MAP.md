@@ -167,7 +167,7 @@ The original voice initializers establish non-neutral defaults that must be pres
 - `DSPAudio/Samples.c` contains the embedded `crashSample[32768]` waveform used by the crash/sample oscillator path. Keep the original sample bytes unchanged.
 - Oscillator waveform IDs `0x00..0x05` are the built-in synthesis/noise/crash choices; IDs from `OSC_SAMPLE_START = 0x06` address user samples.
 - User-sample playback in the upstream source calls `sampleMemory_getNumSamples()` and `sampleMemory_getSampleInfo()`, but this feature is explicitly excluded from the FM-1 product scope. Do not port `SampleMemory.c`, the SD/FAT import path or an equivalent sample catalog/provider. The FM-1 oscillator preparation step removes these dependencies while preserving the separate built-in Crash path.
-- The STM32 sample storage path comprises `SampleMemory.c/.h` and `flash_if.c/.h`, plus the SD/FAT import path. The FM-1 storage layout and safe flash regions must be resolved before this path is integrated; do not reuse STM32 flash addresses.
+- The STM32 sample storage path comprises `SampleMemory.c/.h`, `flash_if.c/.h` and SD/FAT import. This entire path is excluded from FM-1; do not reuse its addresses or add a replacement provider.
 - `DSPAudio/random.c` is only a wrapper around the STM32 hardware RNG (`RCC_AHB2PeriphClockCmd`, `RNG_Cmd`, `RNG_GetRandomNumber`). Random oscillator/LFO behavior therefore has a hardware dependency. Replace only the random-number provider with an FM-1-compatible source while retaining the original call contract and verifying distribution/sequence-dependent DSP behavior.
 - `Oscillator.h` also includes the STM32 header and SampleRom header. This confirms that the oscillator's public header currently leaks both platform and storage dependencies; isolate those declarations in a narrow FM-1 compatibility boundary rather than importing the STM32 HAL or the whole SD subsystem into the DSP host.
 
@@ -235,7 +235,7 @@ Pinned BSP API inspected directly from `hugelton/felucca-bsp` commit `9670b5d340
 | `midiParser_calcDetune()` | Provide the exact original fine-detune conversion as a small DSP compatibility function; do not import the MIDI parser. |
 | `MidiNoteFrequencies[]`, `SEQ_DEFAULT_NOTE` | Keep the original frequency table and default-note constant available without linking the sequencer. |
 | `trigger_isGateModeOn()`, `trigger_triggerVoice()`, `voiceControl_noteOff()` | Gate disabled for DSP-only host; retain no-op hardware-side adapter functions for link closure, then implement real trigger behavior only with the later control/sequencer integration. |
-| STM32 `__QADD16` and APSR overflow read | Provide bit-exact saturating arithmetic and a separately tested phase-wrap implementation. The scalar noise path's use of `__get_APSR()` needs special attention; a normal C addition does not expose ARM APSR overflow. |
+| STM32 `__QADD16` / `__QSUB16` | Provide bit-exact packed signed-halfword saturation. The APSR read was confined to unused single-sample APIs, which are removed from the FM-1 copy. |
 
 ### Source issues requiring golden-reference tests (not silently corrected)
 
@@ -286,14 +286,7 @@ Source snapshot: `SonicPotions/LXR` commit `dee49689f3f0cdf8f9b7b5e79628cfdca1b7
 
 ### Consequences for FM-1 provider
 
-- Keep the original DSP-facing contract `sampleMemory_getNumSamples()` and `sampleMemory_getSampleInfo(index)`, but do not preserve raw STM32 addresses.
-- Replace `SampleInfo.offset` semantics at the platform boundary with a safe FM-1 sample-data accessor or a resolved RAM pointer. A raw integer address cannot be assumed valid on the FM-1 memory map.
-- User-sample storage and one-shot playback are not ported. Keep the six-voice DSP and built-in Crash path unchanged.
-- A RAM-backed catalog is the simplest first implementation only if the full catalog fits the measured RAM budget. Otherwise use a supported storage/read mechanism and cache/pin sample data before audio rendering; do not perform FAT or blocking storage reads inside the audio ISR.
-- Establish an explicit import format: WAV PCM, mono, signed 16-bit little-endian; validate RIFF/WAVE, fmt and data chunks, channel count, bit depth, and length. Either reject unsupported formats or convert them off the audio thread. The original firmware did not perform these validations, so this is an FM-1 storage-layer requirement, not a DSP algorithm change.
-- Preserve sample enumeration deterministically by sorting names or writing a manifest; the original FAT enumeration order is not stable across card implementations.
-- The original name field retains only the first three filename characters. The FM-1 metadata provider may retain a longer display name separately, but DSP compatibility only requires the existing short field unless UI integration later needs full names.
-- Do not add interpolation guard samples by silently changing the source asset. First establish the required padding/guard strategy and add boundary tests; current interpolation reads the next sample after incrementing its index.
+No FM-1 sample provider, importer, FAT scanner, metadata catalog or sample cache will be implemented. This entire storage pipeline is excluded by the current scope decision. Keep only the built-in Crash asset and its dedicated block-render routines.
 
 ### Confirmed source hazards
 
@@ -313,7 +306,7 @@ User explicitly confirmed that loading/using personal WAV samples is not needed.
 - Preserve all six original LXR voices and their native synthesis algorithms.
 - Preserve the built-in Crash table and its dedicated oscillator playback path; it is part of the original engine, not the optional user-WAV catalog.
 - Keep the original oscillator waveform modes and transient tables. This decision excludes only user-loaded WAV sample support, not synthesis waveforms or built-in sound data.
-- No audio/DSP source has been removed yet; this is a scope decision for the upcoming port. Verify that no remaining required voice path references SampleMemory before finalizing the source list.
+- The pinned upstream submodule remains untouched. `prepare_oscillator.py` creates a separate FM-1 source copy with SampleMemory and user-sample playback references removed; the built-in Crash path remains.
 
 ## Original DMA block and static-data placement audit — 2026-12-10
 
