@@ -38,8 +38,11 @@ typedef void (*lxr_fm1_seq_automation_apply_fn)(void *context,
 /*
  * Translate the sequencer's stored destination exactly as upstream
  * autoNode_setDestination()/autoNode_updateValue() do.
- * Destinations 1..127 use CC; 128..254 use CC2; 0 is not a valid target
- * (the upstream CC parser would underflow data1 - 1); 0xff means no automation.
+ * Wire encoding: 1..127 use CC; 128..254 use CC2. The encoder additionally
+ * enforces the exact non-Off whitelist from the pinned AVR modTargets[] table:
+ * stored destinations 2..5, 7..97, 100..160, 173..214, and 221..226.
+ * 0 is Off/invalid; 0xff means no automation. Values outside the whitelist
+ * are rejected even when they fit the generic CC/CC2 wire ranges.
  */
 uint8_t lxr_fm1_seq_automation_encode(uint8_t destination,
                                       lxr_fm1_seq_automation_message_t *message);
