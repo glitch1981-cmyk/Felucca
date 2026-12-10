@@ -18,7 +18,7 @@ trap 'rm -rf "$TMP"' EXIT HUP INT TERM
 mkdir -p "$TMP"
 "$CC" -std=c11 -fgnu89-inline -Wall -Wextra -Werror \
     -I"$HERE/include" -I"$DSP" -I"$SRC" \
-    "$DSP/dither.c" "$HERE/tests/lxr_test_rng.c" "$HERE/tests/test_dither.c" \
+    "$DSP/dither.c" "$HERE/random_fm1.c" "$HERE/tests/lxr_test_rng.c" "$HERE/tests/test_dither.c" \
     -o "$TMP/test_dither"
 "$TMP/test_dither"
 echo "PASS: original LXR dither repeatability test with host-only RNG"
