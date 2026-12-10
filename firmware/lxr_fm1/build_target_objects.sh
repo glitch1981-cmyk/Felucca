@@ -4,6 +4,8 @@
 set -eu
 HERE="$(cd "$(dirname "$0")" && pwd)"
 : "${JIELI_TOOLCHAIN:?set JIELI_TOOLCHAIN to the JieLi Linux toolchain directory}"
+export LXR_NM="${LXR_NM:-$JIELI_TOOLCHAIN/pi32v2/bin/nm}"
+export LXR_OBJDUMP="${LXR_OBJDUMP:-$JIELI_TOOLCHAIN/pi32v2/bin/objdump}"
 LD="${LXR_LD:-$JIELI_TOOLCHAIN/pi32v2/bin/ld}"
 NM="${LXR_NM:-$JIELI_TOOLCHAIN/common/bin/nm}"
 for tool in "$LD" "$NM"; do
