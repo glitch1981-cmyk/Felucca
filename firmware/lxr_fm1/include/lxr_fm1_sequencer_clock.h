@@ -23,6 +23,10 @@ typedef struct {
     uint8_t prescale_counter;
     uint8_t delayed_sync_step_flag;
     uint8_t external_sync;
+    float sync_window[8];
+    float sync_time_last;
+    uint8_t sync_write_pos;
+    uint8_t sync_clock_count;
 } lxr_fm1_seq_clock_t;
 
 uint8_t lxr_fm1_seq_clock_init(lxr_fm1_seq_clock_t *clock);
@@ -43,6 +47,13 @@ uint8_t lxr_fm1_seq_clock_reset_and_tick(lxr_fm1_seq_clock_t *clock,
                                          uint32_t now_ticks,
                                          lxr_fm1_seq_clock_step_fn advance_step,
                                          void *context);
+void lxr_fm1_seq_clock_sync_start(lxr_fm1_seq_clock_t *clock, uint32_t now_ticks);
+uint8_t lxr_fm1_seq_clock_midi_clock_received(lxr_fm1_seq_clock_t *clock,
+                                               const lxr_fm1_seq_playback_t *playback,
+                                               uint32_t now_ticks,
+                                               lxr_fm1_seq_clock_step_fn advance_step,
+                                               void *context,
+                                               uint16_t *updated_bpm);
 uint8_t lxr_fm1_seq_clock_trigger_next_master_step(lxr_fm1_seq_clock_t *clock,
                                                    lxr_fm1_seq_playback_t *playback,
                                                    const lxr_fm1_pattern_set_t *patterns,
