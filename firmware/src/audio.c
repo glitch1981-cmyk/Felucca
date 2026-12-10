@@ -8,6 +8,11 @@
 #if FELUCCA_LXR
 #include "../lxr_fm1/include/lxr_fm1_app.h"
 static uint8_t lxr_dsp_ready;
+#if FELUCCA_LXR_AUDIO_TEST
+static uint32_t lxr_test_frames_to_next;
+static uint8_t lxr_test_voice_count;
+void lxr_fm1_test_trigger_next(void);
+#endif
 #endif
 
 #define HALF_WORDS (HALF_FRAMES * 2u)
@@ -46,6 +51,17 @@ static __attribute__((noinline)) void uac_tap_q15(int32_t *out, uint32_t n)
 static void audio_block(int32_t *out, uint32_t n)       /* mix (fx.c), then Q15 -> 24 bit */
 {
     uint32_t i;
+#if FELUCCA_LXR && FELUCCA_LXR_AUDIO_TEST
+    if (lxr_test_voice_count < 6u && lxr_test_frames_to_next == 0u) {
+        lxr_fm1_test_trigger_next();
+        ++lxr_test_voice_count;
+        lxr_test_frames_to_next = 11025u; /* 250 ms at nominal 44.1 kHz */
+    }
+    if (lxr_test_frames_to_next > n)
+        lxr_test_frames_to_next -= n;
+    else if (lxr_test_frames_to_next != 0u)
+        lxr_test_frames_to_next = 0u;
+#endif
 #if FELUCCA_LXR
     if (!lxr_dsp_ready || !lxr_fm1_render_q15(out, n)) {
         for (i = 0; i < 2u * n; ++i)
