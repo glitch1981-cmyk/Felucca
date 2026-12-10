@@ -30,6 +30,8 @@ OUT="$HERE/build/voice_dsp"
 mkdir -p "$OUT"
 rm -f "$OUT"/*.o "$OUT"/*.symbols
 sh "$HERE/prepare_voices.sh"
+python3 "$HERE/prepare_float_constants.py" --source "$DSP/ResonantFilter.c" --out "$OUT/prepared/ResonantFilter.c"
+python3 "$HERE/prepare_float_constants.py" --source "$DSP/lfo.c" --out "$OUT/prepared/lfo.c"
 CFLAGS="-target $TARGET ${LXR_CPU_FLAGS:-} -std=c11 -fgnu89-inline -Os -ffunction-sections -fdata-sections -Wall -Wextra -Wdouble-promotion"
 INCLUDES="-I$HERE/include -I$DSP -I$MIDI -I$SRC"
 echo "ResonantFilter M_PI macro:"
