@@ -68,3 +68,29 @@ The separate `lxr_fm1_sequencer_dispatch` adapter now follows the original trigg
 The FM-1-owned `lxr_fm1_sequencer_runtime` now connects the clock tick to playback advancement, dispatches every generated event through automation and voice/MIDI callbacks, and routes outgoing MIDI clock through a host callback. Transport start anchors the first scheduler interval to the supplied FM-1 tick timestamp; stop resets the playback state and sends MIDI all-notes-off. The runtime is deliberately scheduler-driven and must be called from the application task, not from the audio ISR. Its host test exercises a complete start → first step → next clock tick → stop path.
 
 The sequencer is still not complete. Production RNG integration, FM-1 automation destination-to-parameter mapping, MIDI program-change output, background pattern activation, persistence, and FM-1 UI/input integration remain. The runtime callbacks are currently testable seams, not yet wired to the real FM-1 UI, DSP parameter map, or MIDI transport. Host tests cover storage, editing, recording/erase, playback, rolls, and clock/sync behavior with GCC and Clang; the target build compiles and relocatably links the sequencer objects with the pi32v2 toolchain.
+
+
+## Original automation destination wire protocol — verified
+
+Source checked directly at the pinned upstream commit `dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`:
+
+- `mainboard/LxrStm32/src/DSPAudio/automationNode.c`, `autoNode_setDestination()` lines 44–64 and `autoNode_updateValue()` lines 66–80.
+- `mainboard/LxrStm32/src/MIDI/MidiParser.c`, `midiParser_ccHandler()` lines 159–166 and 803–809.
+- `mainboard/LxrStm32/src/MIDI/MidiMessages.h`, `MIDI_CC`, `MIDI_CC2`, and `NO_AUTOMATION` definitions.
+- `mainboard/LxrStm32/src/Sequencer/sequencer.h`, `Step::param1Nr` and `Step::param2Nr` are 8-bit fields.
+
+The sequencer stores an automation destination as the original LXR CC address, not as a uniform zero-based sound-parameter ID:
+
+| Stored destination | Original message | Parser parameter index |
+| --- | --- | --- |
+| 1–127 | `status=MIDI_CC (0xB0)`, `data1=destination` | `data1 - 1` → 0–126 |
+| 128–254 | `status=MIDI_CC2 (0xF4)`, `data1=destination - 128` | `data1 + 128` → 128–254 |
+| 255 (`NO_AUTOMATION`) | no message | none |
+
+Destination 0 is not a valid target: the ordinary parser computes `data1 - 1`, which underflows. Sound parameter ID 127 is not addressable by this automation encoding; it is one of the reserved/no-ordinary-pointer entries in the source parameter map. The arithmetic above reproduces the original wire protocol; it does not mean every value through 254 is a selectable or implemented sound target. The original UI target list and CC2 switch cases remain the authority for the supported target whitelist.
+
+On destination change, upstream restores the previous destination by reading `midiParser_originalCcValues[oldDestination]`, then sends that value through `midiParser_ccHandler(msg, 0)`. The array index is the stored destination for both ranges: ordinary CC updates its baseline at `paramNr + 1`, while CC2 updates at `paramNr`. The handler calls `modNode_originalValueChanged(paramNr)` after both CC and CC2 processing even when `updateOriginalValue == 0`; preserve this original side effect when connecting the bridge.
+
+The previous port note claiming ordinary destinations use `data1 = destination + 1` was incorrect for sequencer automation. That offset describes neither `autoNode_setDestination()` nor `autoNode_updateValue()`; the source code above is authoritative.
+
+The FM-1 adapter now has a pure `lxr_fm1_seq_automation_encode()` helper for this exact wire conversion. Host tests cover destinations 1, 127, 128, 254 and reject 0, `NO_AUTOMATION`, and null output. This only validates message encoding. Actual source-derived target whitelist, original baseline lookup, CC/CC2 dispatch into the real LXR handler, modulation side effects, and both lane callbacks remain to be integrated and tested.
