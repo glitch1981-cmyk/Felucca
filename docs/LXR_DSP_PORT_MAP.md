@@ -530,7 +530,7 @@ Inspected the pinned `Oscillator.c/.h`, `lfo.c/.h`, `random.c/.h`, `MidiParser.c
 - The pinned detune function is a small exact formula using `SEMITONE_UP = 1.0594630943592952645618252949463f`; it computes `frac = value / 127.f - 0.5f`, then `cent = 1 + frac * (SEMITONE_UP - 1)`. Preserve the original expression and float precision; do not substitute a conventional +/-50-cent implementation or the unused `SEMITONE_DOWN` constant.
 - `MidiNoteFrequencies[128]` is a static frequency table in `MidiNoteNumbers.h`; `SEQ_DEFAULT_NOTE` is the compile-time value 63. These can be isolated from the MIDI/sequencer runtime, but their values must remain source-identical.
 - `fast_log2()` calls CMSIS `__CLZ`. The pinned ARM implementation uses the hardware `CLZ` instruction, whose defined result for zero is 32. Any FM-1 replacement must preserve that edge case; plain `__builtin_clz(0)` is not a safe substitute.
-- **Open blocker — APSR V flag:** `calcNoise()` performs `osc->phase += osc->phaseInc`, then immediately reads `APSR_Type apsr; apsr.w = __get_APSR();` and branches on `apsr.b.V`. This is not simply an unsigned phase-wrap test. Do not replace it with `oldPhase > newPhase` or another guessed condition. The exact original ARM code-generation/flag behavior must be established before this path is ported; the pi32v2 target's equivalent status/flag mechanism is not yet known.
+- The APSR V-flag read is confined to the single-sample `calcNoise()` path. Source search found no external call sites for `calcNextOscSample()`, `calcNextOscSampleFm()` or their single-sample helpers; the six original voices call the block-render APIs. The original LXR Makefile also links with `--gc-sections`, so this unreferenced single-sample path is discarded in the original build. The FM-1 preparation script now removes those dead APIs and their `calcNoise()` dependency while retaining `calcNoiseBlock()` unchanged. Therefore no APSR emulation is required for the active block-render path. This is a source-callsite conclusion; pi32v2 compilation and device verification are still pending.
 
 ### LFO
 
@@ -630,5 +630,4 @@ that both the `CRASH` branch and `crashSample` reference remain present.
 The transformation was checked against the exact pinned source fetched from
 `SonicPotions/LXR@dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`; all six source
 checks passed. The Python script has not yet been run against a local
-submodule checkout, and the prepared oscillator has not been compiled. Its
-APSR V-flag dependency remains unresolved, so this is source preparation only.
+submodule checkout, and the prepared oscillator has not been compiled. The APSR V-flag path is confined to the removed unreferenced single-sample APIs; the active block path remains. This is source preparation only.
