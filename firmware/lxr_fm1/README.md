@@ -58,3 +58,34 @@ sh firmware/lxr_fm1/test_arm_compat.sh
 ```
 
 This checks the FM-1 compatibility implementation with the host C compiler. It does not replace the required JieLi target compile or comparison against the original ARM intrinsic.
+
+
+## Original inline semantics and BufferTools compile check
+
+The pinned LXR sources use out-of-line definitions written as `inline` in
+`BufferTools.c`, with matching `inline` declarations in `BufferTools.h`.
+The RNG provider uses the same legacy pattern: `GetRngValue()` is declared
+`__inline` in `random.h` and defined in `random.c`.
+
+The FM-1 scripts explicitly compile as C11. Under C11 inline semantics,
+Clang/GCC can omit the externally visible definitions needed by other
+translation units. The compatibility build flags therefore include
+`-fgnu89-inline`, which retains the legacy GNU inline emission behavior
+without changing any DSP function body or call site.
+
+A native compiler reproduction confirmed the failure mode: GCC 14 and
+Clang 17 omit the external `bufferTool_clearBuffer` definition with the
+default C11 inline rules, and emit it with `-fgnu89-inline`. This was a
+compiler-semantics test, not a pi32v2 target compile.
+
+Run the pinned original BufferTools source compile/symbol check with:
+
+```sh
+JIELI_TOOLCHAIN=/path/to/jieli/toolchain sh firmware/lxr_fm1/build_buffertools.sh
+```
+
+The script compiles `BufferTools.c` and verifies all 13 exported
+`bufferTool_*` symbols. It also retains function sections so unused
+dither-only helpers can be removed by final link garbage collection when
+the stock `USE_AMP_FILTER` path remains disabled. This compile check does
+not yet prove that the dither object is removed from a final image.
