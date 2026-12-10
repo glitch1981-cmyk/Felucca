@@ -598,3 +598,14 @@ script. It is not a claim of matching the original STM32 hardware RNG or a
 validated FM-1 hardware source. The production provider remains open; the
 BSP `fm1_ble_rng32()` candidate remains blocked pending physical-device
 validation.
+
+
+### Original dither host link test
+
+Added `test_dither_host.sh`, which compiles the pinned upstream
+`dither.c` with the test-only seeded RNG provider and runs repeatability
+vectors. The same source routine was reproduced locally with the exact
+pinned function body and passed under GCC 14 and Clang 17. This confirms the
+host test provider can satisfy the original dither interface and produce
+repeatable output; it does not validate the production RNG, pi32v2 codegen,
+or audio equivalence to the STM32 hardware RNG.
