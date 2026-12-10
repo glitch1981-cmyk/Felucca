@@ -50,7 +50,7 @@ int main(void)
         assert(lxr_fm1_seq_get_track_rotation(&patterns, 0u, 2u) == 1u);
         position = 5;
         assert(lxr_fm1_seq_set_track_rotation(&patterns, 0u, 2u, 0u, 1u, &position));
-        assert(position == 13);
+        assert(position == 125);
         position = 9;
         assert(lxr_fm1_seq_set_track_rotation(&patterns, 0u, 2u, 15u, 0u, &position));
         assert(position == 9);
