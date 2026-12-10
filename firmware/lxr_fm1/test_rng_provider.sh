@@ -12,7 +12,7 @@ trap 'rm -rf "$TMP"' EXIT HUP INT TERM
 mkdir -p "$TMP"
 "$CC" -std=c11 -fgnu89-inline -Wall -Wextra -Werror \
     -I"$HERE/include" -I"$DSP" -I"$SRC" \
-    "$HERE/tests/lxr_test_rng.c" "$HERE/tests/test_rng_provider.c" \
+    "$HERE/random_fm1.c" "$HERE/tests/lxr_test_rng.c" "$HERE/tests/test_rng_provider.c" \
     -o "$TMP/test_rng_provider"
 "$TMP/test_rng_provider"
 echo "PASS: deterministic host RNG provider"
