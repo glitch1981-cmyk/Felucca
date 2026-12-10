@@ -3,10 +3,10 @@
 #include "../include/lxr_fm1_sequencer_playback.h"
 
 static lxr_fm1_pattern_set_t patterns;
-static uint8_t random_values[32];
+static uint32_t random_values[32];
 static uint8_t random_count;
 
-static uint8_t next_random(void *context)
+static uint32_t next_random(void *context)
 {
     (void)context;
     return random_values[random_count++];
