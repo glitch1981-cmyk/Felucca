@@ -134,3 +134,20 @@ sh firmware/lxr_fm1/test_midi_detune.sh
 ```
 
 GCC 14 and Clang 17 host tests passed. This is not yet a pi32v2 compile.
+
+
+## Deterministic host RNG tests
+
+The test-only provider in `tests/lxr_test_rng.c` supplies the original
+`initRng()` / `GetRngValue()` interface using a seeded xorshift32 sequence.
+It is for repeatable host tests only and must never be linked into
+production FM-1 firmware.
+
+Run it with:
+
+```sh
+sh firmware/lxr_fm1/test_rng_provider.sh
+```
+
+GCC 14 and Clang 17 host tests passed. The production FM-1 RNG source is
+still unresolved and must be validated on the physical device.
