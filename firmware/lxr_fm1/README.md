@@ -409,16 +409,25 @@ the Clang render regression reports non-zero output for Drum 1, Drum 2,
 Drum 3, Snare, Cymbal and HiHat. The deterministic provider is never part of
 the production target object manifest.
 
-The pi32v2 target job also compiles the six-voice DSP, the CPU0 ALNK0 host,
-and the pinned BSP's ALNK0 assembly wrapper. The relocatable link now resolves
-`isr_alnk0`; the TIMER5 wrapper is intentionally left to the application's
-system-tick path. Remaining external symbols include the production RNG
-provider, soft-float compiler-runtime helpers, `memset`, and the application's
-fault/vector hooks.
+The pi32v2 target job compiles the six-voice DSP with the AC791N r3
+single-precision FPU flags (`-mcpu=r3 -mfprev1`). The target gate rejects
+software float/double helper references; the current DSP object set passes
+without them. The original LXR filter/LFO float literals that promoted
+calculations to software double are suffixed in generated FM-1 copies only;
+the equations and DSP structure are unchanged.
 
-This is still not an integrated application link or an installable image.
-The existing Felucca application already owns ALNK0 and its ISR, so the
-standalone LXR audio-host scaffold must not be linked beside that application
-audio host. Integration must reuse the application's single DMA/ISR path.
-RAM/Flash fit, worst-case audio deadline, final package validity and physical
-FM-1 playback remain unverified.
+The target job also compiles the CPU0 ALNK0 host and the pinned BSP's ALNK0
+assembly wrapper. The relocatable link resolves `isr_alnk0`; the TIMER5
+wrapper remains with the application's system-tick path. Remaining external
+symbols are the production RNG provider, `memset`, and the application's
+fault/vector hooks. The full app supplies the latter hooks and C runtime;
+the production RNG source is still open.
+
+An application bridge now renders 32-frame Q15 blocks by calling the original
+16-frame LXR mixer twice. The existing Felucca `audio.c` path owns the single
+DMA/ISR, USB tap and final 24-bit scaling; the standalone LXR audio-host
+scaffold must not be linked beside it.
+
+This is still not a completed application link or installable image. RAM/Flash
+fit, worst-case audio deadline, final package validity and physical FM-1
+playback remain unverified.
