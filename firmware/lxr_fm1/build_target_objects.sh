@@ -22,7 +22,7 @@ for lib in libgcc.a libclang_rt.builtins.a; do
     fi
 done
 echo "pi32v2 runtime archives found in toolchain:"
-find "$JIELI_TOOLCHAIN" -type f \\( -name 'libgcc.a' -o -name 'libclang_rt.builtins*' -o -name 'libc.a' -o -name 'libm.a' \\) -print | head -n 80
+find "$JIELI_TOOLCHAIN" -type f \( -name 'libgcc.a' -o -name 'libclang_rt.builtins*' -o -name 'libc.a' -o -name 'libm.a' \) -print | head -n 80
 
 for tool in "$LD" "$NM"; do
     if [ ! -x "$tool" ] && ! command -v "$tool" >/dev/null 2>&1; then
