@@ -105,3 +105,12 @@ The stored destination conversion remains:
 - Not verified: original parser slice linked into the FM-1 image.
 - Not implemented: actual automation-to-DSP bridge and live sequencer callback connection.
 - Hardware audio/control behavior remains untested; no physical FM-1 validation is claimed.
+
+## Whitelisted target gate completed
+
+The pinned AVR `modTargets[]` table was parsed with comments excluded and resolved against the pinned STM32 `ParamEnums`:
+- 205 active UI entries including Off;
+- 204 unique non-Off parameter IDs;
+- stored destination whitelist: `2–5, 7–97, 100–160, 173–214, 221–226`.
+
+The FM-1 encoder now enforces this whitelist before CC/CC2 encoding. The host test exhaustively checks all 256 possible stored values, including all accepted mappings and all rejected gaps. This closes the target-validation gate only; the parameter setter and restore bridge remain outstanding.
