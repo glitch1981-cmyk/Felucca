@@ -79,6 +79,17 @@ uint8_t lxr_fm1_seq_automation_process(lxr_fm1_seq_automation_state_t *state,
     if (state == 0 || event == 0 || event->track >= LXR_SEQ_NUM_TRACKS)
         return 0u;
 
+    /*
+     * Validate both lanes before changing state or applying either value.
+     * 0xff is the original no-automation sentinel; every other destination
+     * must belong to the exact source-derived modTargets[] whitelist.
+     */
+    for (uint8_t lane = 0u; lane < 2u; ++lane) {
+        if (destinations[lane] != LXR_SEQ_NO_AUTOMATION &&
+            !destination_is_supported(destinations[lane]))
+            return 0u;
+    }
+
     for (uint8_t lane = 0u; lane < 2u; ++lane) {
         set_destination(state, event->track, lane, destinations[lane], restore, context);
         if (destinations[lane] != LXR_SEQ_NO_AUTOMATION && apply != 0)
