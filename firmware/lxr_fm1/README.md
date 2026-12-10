@@ -274,7 +274,7 @@ The compile gate checks the original mixer entry points and rejects remaining
 GPIO, trigger-phase or sequencer-BPM references. It is an object compile only:
 it does not link the six voice engines or claim real-time audio operation.
 
-The host test aggregate now runs both oscillator and mixer source preparation.
+The host test aggregate now runs output-format arithmetic, BPM-provider checks, ALNK0 ISR simulation, oscillator/mixer/voice source preparation, and the existing compatibility tests.
 
 
 ## CPU0 ALNK0 host scaffold
