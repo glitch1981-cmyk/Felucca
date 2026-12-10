@@ -70,5 +70,8 @@ jobs:
           sh tools/get_toolchain.sh "$RUNNER_TEMP/jieli"
           echo "JIELI_TOOLCHAIN=$RUNNER_TEMP/jieli/toolchain" >> "$GITHUB_ENV"
 
+      - name: Locate target C library headers
+        run: find -L "$RUNNER_TEMP/jieli/toolchain" -type f \\( -name stdio.h -o -name math.h -o -name string.h -o -name stdint.h \\) -print
+
       - name: Compile and relocatably link DSP plus ALNK0 host for pi32v2
         run: sh firmware/lxr_fm1/build_target_objects.sh
