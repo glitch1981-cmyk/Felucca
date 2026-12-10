@@ -409,6 +409,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--release", metavar="X.Y", help="release build: identity FM-1_9XY, version string vX.Y")
     ap.add_argument("--sdk", type=Path, help="JieLi AC79 SDK checkout (default: $AC79_SDK)")
+    ap.add_argument("--app-only", action="store_true",
+                    help="build and validate the app image only; skip loader and package (useful for DSP integration CI)")
     a = ap.parse_args()
     name = "felucca.fwsc"
     if a.release:                   # one digit each: the identity has room for two (X.Y.Z and X.Y.Z.W keep X.Y's)
@@ -425,14 +427,18 @@ def main():
         raise SystemExit("firmware/bsp is empty: the felucca-bsp submodule "
                          "(git submodule update --init, or clone with --recurse-submodules)")
     fm1pkg_make.SDK = a.sdk
-    for rel, sha in SDK_SHA256.items():          # fail early without the SDK
-        if hashlib.sha256(fm1pkg_make.sdk_file(rel)).hexdigest() != sha:
-            print(f"warning: SDK {rel} differs from AC79NN_SDK_V1.2.1; the package will not match the reference")
+    if not a.app_only:
+        for rel, sha in SDK_SHA256.items():      # fail early without the SDK
+            if hashlib.sha256(fm1pkg_make.sdk_file(rel)).hexdigest() != sha:
+                print(f"warning: SDK {rel} differs from AC79NN_SDK_V1.2.1; the package will not match the reference")
     OUT.mkdir(parents=True, exist_ok=True)
-    with ThreadPoolExecutor(2) as ex:
-        gen, ldr = ex.submit(generate), ex.submit(build_loader)
-        gen.result()
-        ota = ldr.result()
+    if a.app_only:
+        generate()
+    else:
+        with ThreadPoolExecutor(2) as ex:
+            gen, ldr = ex.submit(generate), ex.submit(build_loader)
+            gen.result()
+            ota = ldr.result()
     img, syms, dis, rt = build_app()
     errors, notes = check(img, syms, dis, rt)
     hal_err = mmio_check()
@@ -445,6 +451,9 @@ def main():
         print("  FAIL ", e)
     if errors:
         raise SystemExit("build: checks failed")
+    if a.app_only:
+        print(f"app      {OUT / 'felucca.bin'}  {len(img)} B (app-only; no package)")
+        return 0
     pkg = fm1pkg_make.ufw(fm1pkg_make.flash_image(img, fm1pkg_make.KEY), ota, PRODUCT)
     (OUT / name).write_bytes(pkg)
     att = SRC / "assets" / "samples-cc0" / "ATTRIBUTION.txt"
