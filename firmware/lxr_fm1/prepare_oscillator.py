@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Prepare the block-render LXR oscillator for FM-1 without user samples."""
+"""Prepare the block-render LXR oscillator, excluding user samples and dead scalar APIs."""
 from pathlib import Path
 import argparse
 import re
