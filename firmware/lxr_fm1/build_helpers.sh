@@ -46,5 +46,13 @@ done
 echo "CC FM-1 midi_detune_compat.c"
 "$CC" $CFLAGS -I"$INC" -c "$HERE/midi_detune_compat.c" -o "$OUT/midi_detune_compat.o"
 
-echo "PASS: platform-independent LXR helpers and oscillator detune adapter compiled."
+
 echo "NOTE: compile-only; no final link, audio host, image, or device test."
+
+# Preserve the upstream initRng()/GetRngValue() API while delegating to a
+# separate platform provider. The provider symbols intentionally stay external.
+echo "CC FM-1 random_fm1.c"
+"$CC" $CFLAGS -I"$INC" -c "$HERE/random_fm1.c" -o "$OUT/random_fm1.o"
+
+echo "PASS: platform-independent LXR helpers, detune and RNG API adapters compiled."
+echo "NOTE: compile-only; FM-1 RNG provider symbols remain unresolved."
