@@ -8,6 +8,7 @@
 - This work is an LXR v1 DSP port. XOX, AMI, CLAY, AMB, Drone, and other earlier FM-1 sound-engine work are out of scope.
 - Keep the upstream LXR repository and upstream Felucca BSP repository unchanged. Changes belong only in this writable working fork/branch.
 - Preserve the six original LXR voices, synthesis algorithms, parameter behavior, modulation, envelopes, and effects. Do not replace or simplify them with Felucca engines.
+- **Sound identity requirement:** the FM-1 version must retain the original LXR's analog-modeled sound character and response—not merely compile the same voice names. Preserve the source algorithms and their audible behavior, including oscillator/waveform character, transients, envelopes, filters, distortion/saturation, modulation and gain response. Platform adapters and the FM-1 output mixer must be sonically transparent within the limits of the new audio format; do not add coloration, normalize, compress, or retune the voices as an unrequested “improvement.” Verify against the original LXR using repeatable reference renders and level-matched listening/tests wherever the original target can be run.
 - The BSP is the hardware layer only. No UI, sequencer, storage, USB-MIDI mapping, or physical control layout is being designed in this DSP-port phase.
 
 ## Working Git target
@@ -272,7 +273,7 @@ User-approved architecture decision:
 - Do not port the original LXR `mixer.c` hardware-routing implementation as the FM-1 mixer. It is coupled to STM32 GPIO jack detection, trigger hardware, and the original two-DAC output topology.
 - Implement a dedicated FM-1 software mixer/host boundary on CPU0. It will receive the six original LXR voice outputs and perform per-voice level control, bus summing, master gain, and safe output conversion for the FM-1 ALNK0 stereo DMA buffer.
 - Preserve the original LXR voice DSP algorithms and their internal render/update cadence. The mixer is an integration/output layer; it must not rewrite voice synthesis or parameter behavior.
-- Keep the original two internal LXR stereo buses distinct until the FM-1 output stage. At that boundary, route/sum them according to the verified original routing semantics, then convert to the pinned BSP's signed 32-bit, 24-bit-left-justified stereo format with explicit saturation and headroom.
+- Keep the original two internal LXR stereo buses distinct until the FM-1 output stage. At that boundary, route/sum them according to the verified original routing semantics, then convert to the pinned BSP's signed 32-bit, 24-bit-left-justified format with explicit saturation and headroom.
 - Prefer software implementation using the FM-1 CPU and memory. No extra physical mixer hardware is required. If a desired feature cannot be implemented within FM-1 hardware interfaces, implement it in software where CPU/RAM/deadline measurements permit.
 - Before enabling per-voice controls or effects in the host, verify the actual voice buffer format, bus routing, gain staging, clipping behavior, and render-time budget. Do not assume that adding a second gain stage is sonically transparent.
 - Required tests: unity-gain bit-exact/pass-through behavior where representable; each voice independently routed; both original buses combined without overflow; positive/negative full-scale saturation; master mute/unity/headroom; DMA buffer boundary and timing tests.
@@ -288,5 +289,3 @@ User-approved direction for the product interface:
 - Preserve the original LXR six-voice sound engine and parameter semantics underneath the interface. Map controls to LXR parameters only after the source-verified parameter map is complete; do not invent or silently remap controls.
 - UI and sequencer integration remain a later phase, after the CPU0 DSP/audio host builds and is verified. This sequencing does not change the agreed final UI direction.
 - The eventual interface should retain the familiar XOX navigation/control approach where practical, while exposing the LXR voices, mixer levels, and master controls in a clear way. Exact screens and control assignments are to be designed against the verified parameter map and FM-1 hardware constraints.
-
-This supersedes any interpretation that the final user-facing interface is intended to be the original LXR interface. It does not change the pinned LXR DSP source or authorize importing the XOX audio engine.
