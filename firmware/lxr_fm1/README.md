@@ -244,3 +244,34 @@ sh firmware/lxr_fm1/test_output_24lj.sh
 This verifies arithmetic, saturation and stereo channel ordering only. The
 exact ALNK0 serial clock/rate and hardware playback still require verification
 against the pinned board implementation and a physical FM-1.
+
+
+## Original mixer: FM-1 boundary preparation and target compile gate
+
+The original `mixer.c` is now prepared into a separate generated copy. The
+preparation changes only two platform-facing operations:
+
+- STM32 output-jack GPIO detection becomes a pass-through of the selected
+  original LXR routing destination. The six voice routing values and the
+  original two stereo buses remain intact.
+- The STM32 trigger/sequencer phase side effect is removed from the DSP block
+  callback. Physical trigger outputs and sequencer phase are application
+  services and are not part of the initial DSP host.
+
+The original LXR submodule is never edited. Run source preparation with:
+
+```sh
+sh firmware/lxr_fm1/prepare_mixer.sh
+```
+
+Compile the prepared original mixer for pi32v2 with:
+
+```sh
+JIELI_TOOLCHAIN=/path/to/jieli/toolchain sh firmware/lxr_fm1/build_mixer.sh
+```
+
+The compile gate checks the original mixer entry points and rejects remaining
+GPIO, trigger-phase or sequencer-BPM references. It is an object compile only:
+it does not link the six voice engines or claim real-time audio operation.
+
+The host test aggregate now runs both oscillator and mixer source preparation.
