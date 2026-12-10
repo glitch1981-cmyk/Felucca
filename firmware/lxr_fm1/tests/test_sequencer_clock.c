@@ -6,6 +6,7 @@ static lxr_fm1_pattern_set_t patterns;
 
 typedef struct {
     lxr_fm1_seq_playback_t *playback;
+    const lxr_fm1_pattern_set_t *patterns;
     uint32_t steps;
     uint32_t midi_clocks;
 } mock_t;
@@ -13,8 +14,15 @@ typedef struct {
 static void advance_step(void *context)
 {
     mock_t *mock = (mock_t *)context;
-    for (unsigned i = 0u; i < LXR_SEQ_NUM_TRACKS; ++i)
-        mock->playback->step_index[i]++;
+    for (unsigned i = 0u; i < LXR_SEQ_NUM_TRACKS; ++i) {
+        uint8_t index = (uint8_t)(mock->playback->step_index[i] + 1u);
+        uint8_t length = (uint8_t)mock->patterns->length_rotate[mock->playback->active_pattern][i].fields.length;
+        if (length == 0u)
+            length = LXR_SEQ_MAIN_STEPS;
+        if ((index / LXR_SEQ_SUBSTEPS) == length || (index & 0x7fu) == 0u)
+            index = 0u;
+        mock->playback->step_index[i] = index;
+    }
     mock->playback->master_step_count++;
     mock->steps++;
 }
@@ -36,6 +44,7 @@ int main(void)
     memset(&playback, 0, sizeof(playback));
     memset(&mock, 0, sizeof(mock));
     mock.playback = &playback;
+    mock.patterns = &patterns;
     playback.running = 1u;
     for (unsigned i = 0u; i < LXR_SEQ_NUM_TRACKS; ++i)
         playback.step_index[i] = 0xffu;
