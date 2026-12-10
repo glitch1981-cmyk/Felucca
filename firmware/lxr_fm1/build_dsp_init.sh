@@ -28,7 +28,7 @@ if [ ! -x "$OBJDUMP" ] && ! command -v "$OBJDUMP" >/dev/null 2>&1; then
 fi
 OUT="$HERE/build/dsp_init"
 mkdir -p "$OUT"
-CFLAGS="-target $TARGET -std=c11 -fgnu89-inline -Os -ffunction-sections -fdata-sections -Wall -Wextra"
+CFLAGS="-target $TARGET ${LXR_CPU_FLAGS:-} -std=c11 -fgnu89-inline -Os -ffunction-sections -fdata-sections -Wall -Wextra"
 INCLUDES="-I$HERE/include -I$DSP -I$MIDI -I$SRC"
 echo "CC source-ordered LXR DSP initialization"
 # shellcheck disable=SC2086
