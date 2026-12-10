@@ -78,6 +78,10 @@ int main(void)
     patterns.steps[0][0][0].volume = (uint8_t)(LXR_SEQ_STEP_ACTIVE_MASK | 96u);
     patterns.steps[0][0][0].probability = 127u;
     patterns.steps[0][0][0].note = 57u;
+    /* A zero-filled test pattern is not a valid LXR automation default:
+       the original sequencer uses 0xff (NO_AUTOMATION) for both lanes. */
+    patterns.steps[0][0][0].param1_number = LXR_SEQ_NO_AUTOMATION;
+    patterns.steps[0][0][0].param2_number = LXR_SEQ_NO_AUTOMATION;
 
     ops.dispatch.context = &mock;
     ops.dispatch.voice_note_off = voice_off;
