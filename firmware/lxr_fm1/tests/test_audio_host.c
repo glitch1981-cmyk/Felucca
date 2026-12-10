@@ -4,6 +4,8 @@
 #include "fm1_audio.h"
 #include "lxr_fm1_audio_host.h"
 
+void fm1_alnk0_irq(void);
+
 static int32_t *captured_dma;
 static uint32_t captured_half_words;
 static void (*captured_isr)(void);
