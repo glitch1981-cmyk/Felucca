@@ -151,3 +151,16 @@ sh firmware/lxr_fm1/test_rng_provider.sh
 
 GCC 14 and Clang 17 host tests passed. The production FM-1 RNG source is
 still unresolved and must be validated on the physical device.
+
+
+## Original dither host test
+
+Run the pinned upstream `dither.c` against the deterministic test-only
+RNG provider:
+
+```sh
+sh firmware/lxr_fm1/test_dither_host.sh
+```
+
+The host repeatability test passed under GCC 14 and Clang 17. It is not a
+production RNG test or a pi32v2/device audio test.
