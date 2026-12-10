@@ -506,3 +506,18 @@ changed.
 
 Status: host compiler semantics reproduced; JieLi compile, target object
 symbol audit, final link/GC proof, and device audio test remain pending.
+
+
+### RNG value semantics — pinned source follow-up
+
+The pinned call sites establish the required adapter contract:
+
+- `GetRngValue()` returns a full unsigned 32-bit value, not a 16-bit sample.
+- `lfo.c` uses the full value and normalizes it by `0xffffffff` when the noise LFO phase overflows. The cached random value is held between overflows.
+- `Oscillator.c::calcNoiseBlock()` requests a new 32-bit value only when its phase wraps, stores it as the oscillator's noise output, then applies the original gain and 16-bit output conversion.
+- `Oscillator.c::calcNoise()` intentionally narrows the returned value to `uint16_t` and applies the existing threshold logic. Do not replace this with a new noise formula or rescale it.
+- The original `main.c` calls `initRng()` during startup. The FM-1 host must provide an initialization point before any LFO/oscillator render can request random data.
+
+Therefore, the adapter must preserve the 32-bit unsigned return contract and leave all three existing conversion paths untouched. A deterministic test provider can be seeded and repeatable, but it is test infrastructure only; it must not be mistaken for the production hardware source or used to claim identical random noise to the original STM32 RNG.
+
+No RNG implementation has been added to the production path. The FM-1 hardware source remains blocked pending on-device validation of register availability, startup requirements and read behavior.
