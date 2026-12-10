@@ -23,8 +23,8 @@ With the upstream field layout (7-byte `Step` and the original `unsigned` 4+4-bi
 - 8 × 7 × 128 × 7 = 50,176 bytes for substep data.
 - 8 × 7 × 2 = 112 bytes for main-step masks.
 - 16 bytes for pattern settings.
-- 8 × 7 = 56 bytes for length/rotation.
-- Total `PatternSet`: 50,360 bytes before alignment.
+- 8 × 7 × 4 = 224 bytes for length/rotation (`unsigned` bitfields make the union 4 bytes on the host and FM-1 toolchains).
+- Total `PatternSet`: 50,528 bytes.
 
 The editable temporary pattern adds approximately 6,295 bytes before alignment. The combined minimum is therefore about 55.5 KiB, before automation nodes, clock state, UI state, stack, audio buffers, and the existing FM-1 application. This must be checked against the final linker map; do not silently shrink pattern count, track count, or substep resolution to make the build pass.
 
