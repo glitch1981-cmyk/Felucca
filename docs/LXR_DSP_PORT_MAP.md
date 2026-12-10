@@ -57,7 +57,7 @@ The BSP example's build uses `pi32v2/bin/clang -target pi32v2`, JieLi `ld`, and 
 
 ## Compatibility and timing gates
 
-- LXR's original `REAL_FS` is 44002.7573529412 Hz and its original render block is 32 frames.
+- LXR's original `REAL_FS` is 44002.7573529412 Hz and its effective active render block is **16 frames** (`DMA_MODE_ACTIVE=1` overrides the initial 32-frame setting).
 - Do not assume the FM-1 audio rate equals LXR's original rate or the previously estimated 44.117 kHz. Verify the actual configured rate and clock path from BSP implementation and, where needed, hardware measurement.
 - Any selected sample rate and block size must be propagated consistently to oscillator phase increments, LFO update rate, envelope time calculations, transient playback, and DMA scheduling.
 - Compute the half-buffer deadline from the final rate and frame count, then measure worst-case render time on CPU0 with all six voices active.
@@ -423,3 +423,20 @@ Added `firmware/lxr_fm1/build_helpers.sh` for four source-faithful helper units 
 - `distortion.c`
 
 Each source is compiled as a separate object against the FM-1 compatibility include path. The original files remain in the pinned submodule and are not edited. This stage is prepared but not yet executed with the JieLi compiler.
+
+
+## Packed saturating arithmetic compatibility — 2026-12-10
+
+Inspected the pinned original `DSPAudio/BufferTools.c` and `BufferTools.h`.
+
+- The original `bufferTool_addBuffersSaturating()` and `bufferTool_subBuffersSaturating()` call `__QADD16` / `__QSUB16` for each `int16_t) sample. The intrinsic is a packed operation on two signed 16-bit lanes; with scalar samples promoted to `int32_t`, the low lane carries the sample result and the high lane is independently saturated.
+- Ordinary signed addition/subtraction is not equivalent: it can wrap instead of saturating at -32768 / 32767.
+- Added `firmware/lxr_fm1/include/lxr_arm_compat.h` with explicit signed-lane decoding and independent saturating add/subtract for both packed lanes. The existing type-only `stm32f4xx.h` bridge now includes this narrow adapter. No STM32 peripheral registers are emulated.
+- Added `firmware/lxr_fm1/tests/test_arm_compat.c` and `test_arm_compat.sh`. The tests cover positive/negative saturation, independent high/low lanes, mixed-sign lanes, and the scalar-promotion call pattern used by BufferTools.
+- The host test was compiled with native `cc -std=c11 -Wall -Wextra -Werror` and passed. This verifies the compatibility helper on the host compiler only; it is **not** a JieLi pi32v2 compile, a complete LXR object build, or an audio equivalence test.
+
+### Next compatibility gates
+
+1. Run the same tests with the JieLi compiler/target to confirm target compiler acceptance and packed result behavior.
+2. Compile the original `BufferTools.c` against this adapter and record all remaining unresolved dependencies (including dither declarations).
+3. Add golden vectors comparing the FM-1 helper with the original ARM intrinsic on an ARM reference build before admitting it into the full six-voice DSP path.
