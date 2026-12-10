@@ -217,7 +217,7 @@ Pinned BSP API inspected directly from `hugelton/felucca-bsp` commit `9670b5d340
 
 - LXR `mixer_calcNextSampleBlock(output, output2)` produces two independent interleaved stereo buses. In the original enum, route 0 is `MIXER_ROUTING_DAC1_STEREO`; `mixer_init()` assigns route 0 to all six voices by default. The mixer writes DAC1 stereo into `output2` and DAC2 stereo into `output`.
 - FM-1's inspected ALNK0 interface exposes one stereo stream. The host adapter should retain both original LXR buses in separate 32-frame scratch buffers, then saturating-sum corresponding L/R samples into the FM-1 stream. This preserves the original per-voice routing choices in software, while documenting that the two physical LXR stereo outputs cannot remain independently addressable on the single FM-1 stereo output.
-- Convert signed 16-bit LXR samples to signed 24-bit left-justified samples at the boundary: `int32_sample = (int32_t)sample16 * 256`. Do not change the internal voice sample width or DSP gain structure.
+- Convert the two interleaved signed 16-bit LXR stereo buses only at the final FM-1 boundary. Sum corresponding samples in a 64-bit intermediate, scale by 65,536 into signed 24-bit left-justified `int32_t` (valid bits 31..8), saturate to `[-0x80000000, 0x7FFFFF00]`, and leave the low eight bits zero. The earlier `* 256` note described right-justified Q23 and was incorrect for the pinned BSP. Do not change internal voice sample width or DSP gain structure.
 - Jack-detection GPIO in `mixer_checkOutJackAvailable()` is STM32-specific. The FM-1 adapter must replace physical jack detection with an explicit software route policy; it must not read STM32 GPIO registers. Default all-voices-to-DAC1 behavior remains unchanged.
 
 ### Sequencer / trigger coupling that must be isolated
@@ -715,3 +715,15 @@ Still open:
 - JieLi target compilation, complete link, RAM/CPU measurements and device audio.
 
 No upstream LXR source was modified. No DSP implementation was ported and no target build or device test is claimed.
+
+
+## CPU0 audio-host scaffold and corrected output boundary — 2026-12-10
+
+- Added `audio_host.c` and `lxr_fm1_audio_host.h`: a CPU0 ALNK0 double-buffer ISR host using the pinned BSP API. Each DMA half is 32 int32 words = 16 interleaved stereo frames, preserving the original LXR 16-frame mixer cadence. The host zeroes the DMA buffer before startup, renders only the BSP-reported free half, acknowledges auxiliary/half flags, and stops audio if the render callback reports a fault.
+- Added `render_adapter.c`: calls the original `mixer_calcNextSampleBlock()` into two separate 16-frame stereo int16 scratch buses and converts/sums them only at the FM-1 boundary.
+- Corrected the output adapter after re-reading the pinned `fm1_audio.h`: samples are signed 24-bit **left-justified** in int32 words, not right-justified Q23. The correct upper-24-bit range is `0x80000000..0x7FFFFF00`; the low eight bits are zero. `lxr_fm1_output.h` and its host test now cover this representation and saturation.
+- Added `prepare_mixer.py/.sh` and `build_mixer.sh`: generated mixer copy passes selected routing destinations through instead of reading STM32 jack GPIO, and removes the STM32 trigger/sequencer phase side effect. The upstream LXR submodule remains unchanged. A separate pi32v2 compile gate exists.
+- Added a BPM-only compatibility contract/provider for the original LFO sync code. Default 120 BPM matches original LXR startup; it is not a sequencer port.
+- `REAL_FS` now retains the original LXR reference rate until the FM-1 ALNK0 clock is actually verified. The earlier 24 MHz / 544 figure remains an unverified estimate and is not used as the DSP rate.
+- CI host checks pass for GCC and Clang, including source preparation, output-format arithmetic, and the oscillator host compile. Mixer/render-adapter host object compilation has been added to the Clang job and is pending its new run.
+- Still not complete: the six-voice DSP object manifest/link, production RNG source validation, target pi32v2 compilation, final app linker/package, CPU/RAM/deadline measurements, and physical FM-1 playback. The audio host's renderer remains an explicit link dependency; no working firmware is claimed.
