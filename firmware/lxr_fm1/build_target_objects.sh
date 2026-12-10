@@ -10,20 +10,6 @@ export LXR_NM="${LXR_NM:-$JIELI_TOOLCHAIN/pi32v2/bin/nm}"
 export LXR_OBJDUMP="${LXR_OBJDUMP:-$JIELI_TOOLCHAIN/pi32v2/bin/objdump}"
 LD="${LXR_LD:-$JIELI_TOOLCHAIN/pi32v2/bin/ld}"
 NM="${LXR_NM:-$JIELI_TOOLCHAIN/pi32v2/bin/nm}"
-CC="${LXR_CC:-$JIELI_TOOLCHAIN/pi32v2/bin/clang}"
-
-# Report the compiler-runtime archives that can satisfy the original LXR
-# float operations when this object set is integrated into the app.
-for lib in libgcc.a libclang_rt.builtins.a; do
-    runtime_path="$("$CC" -target pi32v2 -print-file-name="$lib" 2>/dev/null || true)"
-    echo "pi32v2 runtime lookup ($lib): $runtime_path"
-    if [ -f "$runtime_path" ]; then
-        "$NM" -g "$runtime_path" 2>/dev/null | grep -E '(__addsf3|__mulsf3|__divsf3)$' | head -n 5 || true
-    fi
-done
-echo "pi32v2 runtime archives found in toolchain:"
-find "$JIELI_TOOLCHAIN" -type f \( -name 'libgcc.a' -o -name 'libclang_rt.builtins*' -o -name 'libc.a' -o -name 'libm.a' \) -print | head -n 80
-
 for tool in "$LD" "$NM"; do
     if [ ! -x "$tool" ] && ! command -v "$tool" >/dev/null 2>&1; then
         echo "error: tool not found: $tool" >&2
@@ -56,6 +42,6 @@ for forbidden in isr_alnk0 GPIO trigger_isGateModeOn trigger_triggerVoice trigge
 done
 
 echo "PASS: complete six-voice LXR DSP and CPU0 ALNK0 host compiled and relocatably linked for pi32v2."
-echo "Remaining external symbols (app fault/vector hooks, runtime helpers and production RNG):"
+echo "Remaining external symbols (app fault/vector hooks, C runtime and production RNG):"
 cat "$OUT/undefined-symbols.txt"
 echo "NOTE: this is not a final application link, flashable image, timing proof or physical-device test."
