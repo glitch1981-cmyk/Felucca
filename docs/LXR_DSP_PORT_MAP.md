@@ -727,3 +727,26 @@ No upstream LXR source was modified. No DSP implementation was ported and no tar
 - `REAL_FS` now retains the original LXR reference rate until the FM-1 ALNK0 clock is actually verified. The earlier 24 MHz / 544 figure remains an unverified estimate and is not used as the DSP rate.
 - CI host checks pass for GCC and Clang, including source preparation, output-format arithmetic, and the oscillator host compile. Mixer/render-adapter host object compilation has been added to the Clang job and is pending its new run.
 - Still not complete: the six-voice DSP object manifest/link, production RNG source validation, target pi32v2 compilation, final app linker/package, CPU/RAM/deadline measurements, and physical FM-1 playback. The audio host's renderer remains an explicit link dependency; no working firmware is claimed.
+
+
+## Full DSP relocatable link result — 2026-12-10
+
+The new `build_dsp_objects.sh` gate completed under Clang 21 with an
+`x86_64-linux-gnu` host target. It compiled and relocatably linked:
+
+- Original immutable tables, including built-in Crash data.
+- Original envelope, filter, transient, oscillator, dither, LFO and modulation modules.
+- Original mixer after only its physical jack/trigger boundary was adapted.
+- Original parameter binding table plus FM-1 note-override storage.
+- All six original voice engines: three DrumVoice instances, Snare, Cymbal and HiHat.
+- Source-ordered `lxr_fm1_dsp_init()` and the LXR-to-FM-1 output adapter.
+
+The aggregate object has only three unresolved symbols:
+- `lxr_fm1_rng_init` and `lxr_fm1_rng32`: production hardware RNG provider, intentionally not selected yet.
+- `memset`: standard C runtime dependency for the final application link.
+
+No unresolved STM32 GPIO, physical trigger-gate, sequencer tick/BPM, or user-sample playback symbols remain in this DSP object set.
+
+The pinned BSP contains `fm1_ble_rng32()` as a possible hardware RNG source, but its own header states the radio/BLE register path has not been run on a real FM-1. It reads fixed MMIO addresses. Do not wire it into production until it is verified on the actual device. The unresolved RNG boundary is deliberate.
+
+This was a host-target relocatable link, not a pi32v2 target build. The pinned BSP audio host has only been exercised through a host-only API stub; actual ALNK0 clock, DMA timing, CPU budget, RAM map, final linker/package and physical audio playback remain open.
