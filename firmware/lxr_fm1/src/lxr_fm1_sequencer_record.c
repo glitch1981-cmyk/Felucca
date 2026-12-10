@@ -105,9 +105,8 @@ uint8_t lxr_fm1_seq_record_automation(lxr_fm1_pattern_set_t *patterns,
         active_lane > 1u)
         return 0u;
 
-    if (recording_enabled) {
-        if (track >= LXR_SEQ_NUM_TRACKS || step_index >= LXR_SEQ_NUM_STEPS)
-            return 0u;
+    if (recording_enabled && track < LXR_SEQ_NUM_TRACKS &&
+        step_index < LXR_SEQ_NUM_STEPS) {
         quantized_step = lxr_fm1_seq_quantize_step(step_index, quantisation);
         if ((patterns->main_steps[playback->active_pattern][track] &
              ((uint16_t)1u << (quantized_step / LXR_SEQ_SUBSTEPS))) != 0u) {
