@@ -10,6 +10,13 @@ static uint32_t pack16(uint16_t hi, uint16_t lo)
 
 int main(void)
 {
+    /* CMSIS CLZ returns 32 for zero and counts leading zero bits exactly. */
+    assert(__CLZ(0u) == 32u);
+    assert(__CLZ(1u) == 31u);
+    assert(__CLZ(0x00010000u) == 15u);
+    assert(__CLZ(0x7fffffffu) == 1u);
+    assert(__CLZ(0x80000000u) == 0u);
+
     /* Independent positive and negative saturation in both packed lanes. */
     assert((uint32_t)__QADD16((int32_t)pack16(0x7fff, 0x7fff), 0x00010001) ==
            pack16(0x7fff, 0x7fff));
