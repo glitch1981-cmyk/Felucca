@@ -104,4 +104,4 @@ done
 echo "PASS: complete original LXR DSP object set relocatably linked for $LXR_TARGET."
 echo "Unresolved symbols (production RNG and application-provided C runtime):"
 cat "$OUT/undefined-symbols.txt"
-echo "NOTE: this is not a final firmware link; production RNG, BSP audio host, linker/package and device tests remain."
+echo "NOTE: this is the DSP relocatable-object gate only. The app's single ALNK0 path and final package are built by tools/build.py; production RNG and physical playback remain unverified."
