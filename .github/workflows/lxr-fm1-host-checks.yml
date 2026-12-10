@@ -35,6 +35,9 @@ jobs:
             sudo apt-get install -y clang
           fi
 
+      - name: Check Python build scripts
+        run: python3 -m py_compile tools/build.py firmware/lxr_fm1/prepare_float_constants.py
+
       - name: Run compatibility and source-preparation tests
         env:
           CC: ${{ matrix.compiler == 'clang' && 'clang' || 'gcc' }}
@@ -53,8 +56,8 @@ jobs:
         run: sh firmware/lxr_fm1/test_dsp_render.sh
 
   target-pi32v2:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -77,8 +80,13 @@ jobs:
           mkdir -p "$SDK"
           git -C "$SDK" init
           git -C "$SDK" remote add origin https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK.git
-          git -C "$SDK" sparse-checkout init --cone
-          git -C "$SDK" sparse-checkout set include_lib/newlib/include
+          git -C "$SDK" sparse-checkout init --no-cone
+          git -C "$SDK" sparse-checkout set \
+            'include_lib/newlib/include/**' \
+            'include_lib/newlib/pi32v2-lib/**' \
+            'uboot.boot' \
+            'cfg_tool.bin' \
+            'cfg/eq_cfg_hw.bin'
           for attempt in 1 2 3; do
             if git -C "$SDK" fetch --filter=blob:none --depth=1 origin e30b1ee375d1f2993fc23bf92c8b99006a6e5f9d; then
               break
@@ -90,7 +98,31 @@ jobs:
           test "$(git -C "$SDK" rev-parse HEAD)" = e30b1ee375d1f2993fc23bf92c8b99006a6e5f9d
           test -f "$SDK/include_lib/newlib/include/stdio.h"
           test -f "$SDK/include_lib/newlib/include/math.h"
+          test -f "$SDK/include_lib/newlib/pi32v2-lib/libcompiler_rt.a"
+          test -f "$SDK/uboot.boot"
+          test -f "$SDK/cfg_tool.bin"
+          test -f "$SDK/cfg/eq_cfg_hw.bin"
           echo "AC79_SDK=$SDK" >> "$GITHUB_ENV"
 
       - name: Compile and relocatably link DSP plus ALNK0 host for pi32v2
         run: sh firmware/lxr_fm1/build_target_objects.sh
+
+      - name: Install build-time Python dependencies
+        run: python3 -m pip install --user Pillow fonttools
+
+      - name: Build diagnostic LXR audio firmware package
+        env:
+          FELUCCA_LXR: "1"
+          FELUCCA_LXR_AUDIO_TEST: "1"
+          FELUCCA_LXR_RNG_HW_PROBE: "1"
+        run: python3 tools/build.py
+
+      - name: Upload diagnostic firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: lxr-fm1-diagnostic
+          path: |
+            build/felucca.fwsc
+            build/felucca.bin
+            build/felucca.dis
+          if-no-files-found: error
