@@ -189,3 +189,19 @@ The prepared oscillator also replaces the broad legacy `MidiParser.h` and
 `sequencer.h` includes with narrow FM-1 headers: the exact detune function
 and the original `SEQ_DEFAULT_NOTE = 63` constant only. No MIDI transport or
 sequencer runtime is linked into the DSP host.
+
+
+## Block-render oscillator target compile gate
+
+After the source-preparation step, compile the FM-1 oscillator copy with:
+
+```sh
+JIELI_TOOLCHAIN=/path/to/jieli/toolchain sh firmware/lxr_fm1/build_oscillator.sh
+```
+
+This checks the pinned LXR source revision, prepares the copy, compiles the
+block-render oscillator with the local compatibility headers, and verifies
+that user-sample, scalar/APSR and full sequencer dependencies are absent.
+It expects the RNG and detune providers to remain external at this stage.
+The script has not yet been run because the pi32v2 toolchain is not present
+in this runtime.
