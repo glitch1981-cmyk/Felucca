@@ -143,19 +143,26 @@ int main(void)
     assert(lxr_fm1_seq_dispatch_event(&state, &automation, &event, &ops));
     assert(mock.voice_note == 63u);
     assert(mock.midi_on_count == 3u);
-
-    assert(lxr_fm1_seq_dispatch_midi_note_off(&state, 5u, &ops));
+    /* Retriggering the active track sends MIDI note-off before the new note. */
     assert(mock.midi_off_count == 1u);
     assert(mock.midi_channel == 5u && mock.midi_note == 60u);
-    assert((state.midi_notes_on & (1u << 5)) == 0u);
+    assert((state.active_voices & (1u << 2)) != 0u);
+
+    assert(lxr_fm1_seq_dispatch_midi_note_off(&state, 6u, &ops));
+    assert(mock.midi_off_count == 2u);
+    assert(mock.midi_channel == 6u && mock.midi_note == 72u);
+    assert((state.midi_notes_on & (1u << 6)) == 0u);
 
     assert(lxr_fm1_seq_dispatch_all_notes_off(&state, &ops));
     assert(mock.midi_off_count == 3u);
+    assert(mock.midi_channel == 7u && mock.midi_note == 62u);
     assert(state.midi_notes_on == 0u);
-    for (uint8_t track = 0u; track < LXR_SEQ_NUM_TRACKS; ++track)
-        assert((mock.voice_off_mask & ((uint16_t)1u << track)) != 0u);
-    for (uint8_t voice = 0u; voice < LXR_SEQ_NUM_TRACKS; ++voice)
-        assert((mock.trigger_off_mask & ((uint16_t)1u << voice)) != 0u);
+    assert(state.active_voices == 0u);
+    assert((mock.voice_off_mask & (1u << 2)) != 0u);
+    assert((mock.voice_off_mask & (1u << 5)) == 0u);
+    assert((mock.voice_off_mask & (1u << 6)) == 0u);
+    assert((mock.trigger_off_mask & (1u << 5)) != 0u);
+    assert((mock.trigger_off_mask & (1u << 6)) != 0u);
 
     assert(!lxr_fm1_seq_dispatch_midi_note_off(&state, 16u, &ops));
     event.track = 7u;
