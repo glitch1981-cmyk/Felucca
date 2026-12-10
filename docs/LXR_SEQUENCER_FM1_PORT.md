@@ -18,7 +18,7 @@ The original sequencer is not a 16-step-only sequencer. The 16 main steps are a 
 
 ## Memory estimate before implementation
 
-With the upstream field layout (7-byte `Step`), the raw pattern payload is:
+With the upstream field layout (7-byte `Step` and the original `unsigned` 4+4-bit `LengthRotate` union), the raw pattern payload is:
 
 - 8 × 7 × 128 × 7 = 50,176 bytes for substep data.
 - 8 × 7 × 2 = 112 bytes for main-step masks.
@@ -26,7 +26,7 @@ With the upstream field layout (7-byte `Step`), the raw pattern payload is:
 - 8 × 7 = 56 bytes for length/rotation.
 - Total `PatternSet`: 50,360 bytes before alignment.
 
-The editable temporary pattern adds approximately 6,295 bytes before alignment. The combined minimum is therefore about 56.7 KB, before automation nodes, clock state, UI state, stack, audio buffers, and the existing FM-1 application. This must be checked against the final linker map; do not silently shrink pattern count, track count, or substep resolution to make the build pass.
+The editable temporary pattern adds approximately 6,295 bytes before alignment. The combined minimum is therefore about 55.5 KiB, before automation nodes, clock state, UI state, stack, audio buffers, and the existing FM-1 application. This must be checked against the final linker map; do not silently shrink pattern count, track count, or substep resolution to make the build pass.
 
 ## FM-1 integration boundary
 
