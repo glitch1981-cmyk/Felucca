@@ -47,7 +47,7 @@ int main(void)
     assert(state.running == 1u);
 
     /* The first advance wraps the -1 sentinel to step 0 and matches LXR. */
-    assert(lxr_fm1_seq_playback_advance(&state, &patterns, next_random, 0,
+    assert(lxr_fm1_seq_playback_advance(&state, &patterns, 0, next_random, 0,
                                         events, &event_count, &boundary, &pattern_changed));
     assert(boundary == 1u);
     assert(pattern_changed == 0u);
@@ -66,7 +66,7 @@ int main(void)
     step->probability = 126u;
     step->note = 61u;
     state.random_value[0] = 127u;
-    assert(lxr_fm1_seq_playback_advance(&state, &patterns, next_random, 0,
+    assert(lxr_fm1_seq_playback_advance(&state, &patterns, 0, next_random, 0,
                                         events, &event_count, &boundary, &pattern_changed));
     assert(state.step_index[0] == 1u);
     assert(event_count == 0u);
@@ -78,7 +78,7 @@ int main(void)
     patterns.steps[0][0][8].note = 62u;
     random_values[2] = 0u;
     for (unsigned i = 0u; i < 7u; ++i) {
-        assert(lxr_fm1_seq_playback_advance(&state, &patterns, next_random, 0,
+        assert(lxr_fm1_seq_playback_advance(&state, &patterns, 0, next_random, 0,
                                             events, &event_count, &boundary, &pattern_changed));
     }
     assert(state.step_index[0] == 8u);
@@ -91,7 +91,7 @@ int main(void)
     state.muted_tracks = 0x01u;
     patterns.steps[0][0][9].volume = (uint8_t)(LXR_SEQ_STEP_ACTIVE_MASK | 99u);
     patterns.steps[0][0][9].probability = 127u;
-    assert(lxr_fm1_seq_playback_advance(&state, &patterns, next_random, 0,
+    assert(lxr_fm1_seq_playback_advance(&state, &patterns, 0, next_random, 0,
                                         events, &event_count, &boundary, &pattern_changed));
     assert(state.step_index[0] == 9u);
     assert(event_count == 0u);
@@ -108,13 +108,13 @@ int main(void)
     assert(lxr_fm1_seq_playback_set_running(&state, &patterns, 0u));
     assert(patterns.length_rotate[0][2].fields.rotate == 0u);
     assert(state.step_index[2] == 0xffu);
-    assert(lxr_fm1_seq_playback_advance(&state, &patterns, next_random, 0,
+    assert(lxr_fm1_seq_playback_advance(&state, &patterns, 0, next_random, 0,
                                         events, &event_count, &boundary, &pattern_changed));
     assert(event_count == 0u && boundary == 0u);
 
     assert(!lxr_fm1_seq_playback_init(&state, &patterns, 8u));
     assert(!lxr_fm1_seq_playback_set_next_pattern(&state, 8u));
-    assert(!lxr_fm1_seq_playback_advance(0, &patterns, next_random, 0,
+    assert(!lxr_fm1_seq_playback_advance(0, &patterns, 0, next_random, 0,
                                          events, &event_count, &boundary, &pattern_changed));
     /* Auto pattern selection happens only at the master track's bar boundary. */
     memset(&patterns, 0, sizeof(patterns));
@@ -129,7 +129,7 @@ int main(void)
     patterns.steps[1][0][0].note = 70u;
     assert(lxr_fm1_seq_playback_init(&state, &patterns, 0u));
     assert(lxr_fm1_seq_playback_set_running(&state, &patterns, 1u));
-    assert(lxr_fm1_seq_playback_advance(&state, &patterns, next_random, 0,
+    assert(lxr_fm1_seq_playback_advance(&state, &patterns, 0, next_random, 0,
                                         events, &event_count, &boundary, &pattern_changed));
     assert(boundary == 1u && pattern_changed == 1u);
     assert(state.active_pattern == 1u);
@@ -139,12 +139,12 @@ int main(void)
     assert(lxr_fm1_seq_playback_set_next_pattern(&state, 2u));
     lxr_fm1_seq_playback_set_reset_bar_on_pattern_change(&state, 1u);
     for (unsigned i = 0u; i < 127u; ++i) {
-        assert(lxr_fm1_seq_playback_advance(&state, &patterns, next_random, 0,
+        assert(lxr_fm1_seq_playback_advance(&state, &patterns, 0, next_random, 0,
                                             events, &event_count, &boundary, &pattern_changed));
         assert(pattern_changed == 0u);
     }
     assert(state.step_index[0] == 127u);
-    assert(lxr_fm1_seq_playback_advance(&state, &patterns, next_random, 0,
+    assert(lxr_fm1_seq_playback_advance(&state, &patterns, 0, next_random, 0,
                                         events, &event_count, &boundary, &pattern_changed));
     assert(boundary == 1u && pattern_changed == 1u);
     assert(state.active_pattern == 2u);
@@ -160,7 +160,7 @@ int main(void)
     random_values[0] = 3u;
     assert(lxr_fm1_seq_playback_init(&state, &patterns, 0u));
     assert(lxr_fm1_seq_playback_set_running(&state, &patterns, 1u));
-    assert(lxr_fm1_seq_playback_advance(&state, &patterns, next_random, 0,
+    assert(lxr_fm1_seq_playback_advance(&state, &patterns, 0, next_random, 0,
                                         events, &event_count, &boundary, &pattern_changed));
     assert(pattern_changed == 1u);
     assert(state.active_pattern == 1u);
@@ -176,7 +176,7 @@ int main(void)
     random_values[0] = 256u;
     assert(lxr_fm1_seq_playback_init(&state, &patterns, 0u));
     assert(lxr_fm1_seq_playback_set_running(&state, &patterns, 1u));
-    assert(lxr_fm1_seq_playback_advance(&state, &patterns, next_random, 0,
+    assert(lxr_fm1_seq_playback_advance(&state, &patterns, 0, next_random, 0,
                                         events, &event_count, &boundary, &pattern_changed));
     assert(pattern_changed == 1u);
     assert(state.active_pattern == 1u); /* 256 % 3 = 1; truncating to uint8_t would give 0. */
@@ -232,14 +232,14 @@ int main(void)
     assert(lxr_fm1_seq_playback_set_roll_rate(&state, 8u)); /* every 8 substeps */
     assert(lxr_fm1_seq_playback_set_roll(&state, &patterns, 0u, 1u, 0));
     assert(lxr_fm1_seq_playback_set_running(&state, &patterns, 1u));
-    assert(lxr_fm1_seq_playback_advance(&state, &patterns, next_random, 0,
+    assert(lxr_fm1_seq_playback_advance(&state, &patterns, 0, next_random, 0,
                                         events, &event_count, &boundary, &pattern_changed));
     assert(event_count == 1u);
     assert(events[0].is_roll == 1u && events[0].volume == 100u);
     assert(events[0].note == 59u && events[0].substep == 0u && events[0].midi_velocity == 35u);
     state.muted_tracks = 0x01u;
     for (unsigned i = 0u; i < 8u; ++i) {
-        assert(lxr_fm1_seq_playback_advance(&state, &patterns, next_random, 0,
+        assert(lxr_fm1_seq_playback_advance(&state, &patterns, 0, next_random, 0,
                                             events, &event_count, &boundary, &pattern_changed));
     }
     assert(state.step_index[0] == 8u);
