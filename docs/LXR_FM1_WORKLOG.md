@@ -127,3 +127,12 @@ When resuming, first inspect the current branch head and this worklog, then cont
 - Updated `lxr_fm1_sequencer_automation.h`, `docs/LXR_SEQUENCER_FM1_PORT.md`, and `docs/LXR_MIDI_AUTOMATION_INTEGRATION_AUDIT.md`.
 - The original MIDI parser dependency audit reports **45** unresolved references in the isolated handler slice; this remains a separate integration blocker. The whitelist gate does not claim to implement parameter-specific DSP setters or baseline restore.
 - Next: test the whitelist change in CI, then design the narrow CC/CC2 sound-parameter bridge that preserves original setter conversions and `modNode_originalValueChanged()` behavior without importing unrelated sequencer/front-panel/MIDI transport dependencies.
+
+
+### CI result — automation whitelist
+
+- Tested commit: `0e2736519b120410c61cbb77b3e2c1f5f3696664`.
+- GitHub Actions run [48626313594](https://github.com/glitch1981-cmyk/Felucca/actions/runs/48626313594): GCC host checks passed; Clang host checks passed; `target-pi32v2` passed.
+- The automation-node test passed under both host compilers. Clang's six-voice mixer render test also passed.
+- Diagnostic artifact `lxr-fm1-diagnostic` was uploaded (764,269 bytes; archive size). This remains a diagnostic package, not proof of physical FM-1 playback.
+- No hardware test has been performed.
