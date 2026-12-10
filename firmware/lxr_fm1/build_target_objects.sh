@@ -24,16 +24,17 @@ OUT="$HERE/build/target_link"
 mkdir -p "$OUT"
 "$LD" -r -o "$OUT/lxr_fm1_target.reloc.o" \
     "$HERE/build/dsp_link/lxr_dsp_host.reloc.o" \
-    "$HERE/build/audio_host/audio_host.o"
+    "$HERE/build/audio_host/audio_host.o" \
+    "$HERE/build/audio_host/fm1_isr.o"
 "$NM" -u "$OUT/lxr_fm1_target.reloc.o" > "$OUT/undefined-symbols.txt"
 
-for required in lxr_fm1_rng_init lxr_fm1_rng32 isr_alnk0; do
+for required in lxr_fm1_rng_init lxr_fm1_rng32; do
     if ! grep -Eq "[[:space:]]$required$" "$OUT/undefined-symbols.txt"; then
         echo "error: expected external platform boundary missing: $required" >&2
         exit 1
     fi
 done
-for forbidden in GPIO trigger_isGateModeOn trigger_triggerVoice trigger_tickPhaseCounter voiceControl_noteOff seq_tick seq_getBpm sampleMemory_ calcUserSampleOsc __get_APSR; do
+for forbidden in isr_alnk0 GPIO trigger_isGateModeOn trigger_triggerVoice trigger_tickPhaseCounter voiceControl_noteOff seq_tick seq_getBpm sampleMemory_ calcUserSampleOsc __get_APSR; do
     if grep -q "$forbidden" "$OUT/undefined-symbols.txt"; then
         echo "error: excluded platform/sample dependency remains unresolved: $forbidden" >&2
         exit 1
