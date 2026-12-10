@@ -582,3 +582,19 @@ Host vectors for MIDI values 0, 63, 64 and 127 passed with GCC 14 and Clang
 17. This validates the isolated formula on host compilers only; the pi32v2
 compile and comparison against the complete original ARM firmware remain
 pending.
+
+
+### Deterministic host RNG provider added
+
+Added a test-only `GetRngValue()` provider under `firmware/lxr_fm1/tests/`.
+It uses a seeded xorshift32 sequence so host renders and dither tests can be
+reproduced exactly. The test checks repeatability for a fixed seed, changing
+successive outputs, zero-seed handling and the original `initRng()` entry
+point. The test passed with GCC 14 and Clang 17 using
+`-std=c11 -fgnu89-inline -Wall -Wextra -Werror`.
+
+This provider is **test-only** and is not included by any production build
+script. It is not a claim of matching the original STM32 hardware RNG or a
+validated FM-1 hardware source. The production provider remains open; the
+BSP `fm1_ble_rng32()` candidate remains blocked pending physical-device
+validation.
