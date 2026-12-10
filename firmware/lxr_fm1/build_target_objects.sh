@@ -34,6 +34,9 @@ TARGET="${LXR_TARGET:-pi32v2}"
     -ffunction-sections -fdata-sections -Wall -Wextra \
     -I"$HERE/include" -c "$HERE/src/lxr_fm1_sequencer_clock.c" \
     -o "$OUT/lxr_fm1_sequencer_clock.o"
+"$CC" -target "$TARGET" -std=c11 -Os -ffunction-sections -fdata-sections -Wall -Wextra \
+    -I"$HERE/include" -c "$HERE/src/lxr_fm1_sequencer_record.c" \
+    -o "$OUT/lxr_fm1_sequencer_record.o"
 
 "$LD" -r -o "$OUT/lxr_fm1_target.reloc.o" \
     "$HERE/build/dsp_link/lxr_dsp_host.reloc.o" \
@@ -41,7 +44,8 @@ TARGET="${LXR_TARGET:-pi32v2}"
     "$HERE/build/audio_host/fm1_isr.o" \
     "$OUT/lxr_fm1_sequencer_edit.o" \
     "$OUT/lxr_fm1_sequencer_playback.o" \
-    "$OUT/lxr_fm1_sequencer_clock.o"
+    "$OUT/lxr_fm1_sequencer_clock.o" \
+    "$OUT/lxr_fm1_sequencer_record.o"
 "$NM" -u "$OUT/lxr_fm1_target.reloc.o" > "$OUT/undefined-symbols.txt"
 
 for required in lxr_fm1_rng_init lxr_fm1_rng32; do
