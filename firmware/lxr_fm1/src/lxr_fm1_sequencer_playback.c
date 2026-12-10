@@ -43,12 +43,30 @@ uint8_t lxr_fm1_seq_playback_init(lxr_fm1_seq_playback_t *state,
         state->last_master_step[track] = 0u;
     }
     state->active_pattern = active_pattern;
+    state->pending_pattern = active_pattern;
+    state->load_pending_flag = 0u;
+    state->reset_bar_on_pattern_change = 0u;
     state->muted_tracks = 0u;
     state->running = 0u;
     state->master_step_count = 0u;
     state->bar_counter = 0u;
     set_step_indices_to_pattern_start(state, patterns);
     return 1u;
+}
+
+uint8_t lxr_fm1_seq_playback_set_next_pattern(lxr_fm1_seq_playback_t *state, uint8_t pattern)
+{
+    if (state == 0 || pattern > 9u)
+        return 0u;
+    state->pending_pattern = pattern;
+    state->load_pending_flag = 1u;
+    return 1u;
+}
+
+void lxr_fm1_seq_playback_set_reset_bar_on_pattern_change(lxr_fm1_seq_playback_t *state, uint8_t enabled)
+{
+    if (state != 0)
+        state->reset_bar_on_pattern_change = (uint8_t)(enabled != 0u);
 }
 
 uint8_t lxr_fm1_seq_playback_set_running(lxr_fm1_seq_playback_t *state,
@@ -77,19 +95,22 @@ uint8_t lxr_fm1_seq_playback_advance(lxr_fm1_seq_playback_t *state,
                                      void *random_context,
                                      lxr_fm1_seq_trigger_event_t events[LXR_SEQ_MAX_STEP_EVENTS],
                                      uint8_t *event_count,
-                                     uint8_t *master_bar_boundary)
+                                     uint8_t *master_bar_boundary,
+                                     uint8_t *pattern_changed)
 {
     uint8_t track;
     uint8_t count = 0u;
     uint8_t boundary = 0u;
 
     if (state == 0 || patterns == 0 || events == 0 || event_count == 0 ||
-        state->active_pattern >= LXR_SEQ_NUM_PATTERNS || next_random == 0)
+        state->active_pattern >= LXR_SEQ_NUM_PATTERNS || state->pending_pattern > 9u || next_random == 0)
         return 0u;
 
     *event_count = 0u;
     if (master_bar_boundary != 0)
         *master_bar_boundary = 0u;
+    if (pattern_changed != 0)
+        *pattern_changed = 0u;
     if (!state->running)
         return 1u;
 
@@ -102,6 +123,33 @@ uint8_t lxr_fm1_seq_playback_advance(lxr_fm1_seq_playback_t *state,
             state->bar_counter++;
         }
     }
+
+    if (boundary) {
+        if (state->active_pattern == state->pending_pattern) {
+            const lxr_fm1_pattern_setting_t *setting =
+                &patterns->settings[state->active_pattern];
+            if ((state->bar_counter % ((uint16_t)setting->change_bar + 1u)) == 0u)
+                state->pending_pattern = setting->next_pattern;
+            else
+                state->pending_pattern = state->active_pattern;
+
+            if (state->pending_pattern == 8u || state->pending_pattern == 9u) {
+                const uint8_t limit = (uint8_t)(state->pending_pattern - 8u + 2u);
+                state->pending_pattern = (uint8_t)(next_random(random_context) % limit);
+            }
+        }
+
+        if ((state->active_pattern != state->pending_pattern) || state->load_pending_flag) {
+            if (state->reset_bar_on_pattern_change)
+                state->bar_counter = 0u;
+            state->load_pending_flag = 0u;
+            state->active_pattern = state->pending_pattern;
+            set_step_indices_to_pattern_start(state, patterns);
+            if (pattern_changed != 0)
+                *pattern_changed = 1u;
+        }
+    }
+
     state->master_step_count++;
 
     for (track = 0u; track < LXR_SEQ_NUM_TRACKS; ++track) {
