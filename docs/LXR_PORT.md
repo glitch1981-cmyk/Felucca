@@ -212,3 +212,55 @@ Two incremental compile scripts are now present under `firmware/lxr_fm1/`:
 - `build_helpers.sh`: four platform-independent helper units (Decay, Snap EG, Slope EG2, distortion).
 
 Both verify the exact LXR submodule pin and compile each translation unit separately. The scripts accept `LXR_CC` and `LXR_TARGET` overrides, while defaulting to the JieLi pi32v2 compiler. Neither script has been run yet; the next factual milestone is the first real compiler output, not adding more unverified modules.
+
+
+### DSP dependency closure — source audit, 2026-12-10
+
+Inspected the pinned upstream translation units and headers at
+`SonicPotions/LXR@dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`.
+This is a source-level audit only; no compiler was available/run in this step.
+
+**Newly confirmed integration boundaries**
+
+- `mixer.c` is not a portable DSP unit as-is. It includes
+  `AudioCodecManager.h` and `../Hardware/TriggerOut.h`; its output-routing
+  path reads STM32 GPIOC/GPIOA input registers to detect jack insertion and
+  routes to the original two-DAC layout. FM-1 must use a thin host/output
+  adapter and must not compile this GPIO routing path unchanged.
+- `DrumVoice.c` includes the original `TriggerOut.h` and parameter /
+  modulation machinery. Trigger output and note-off side effects must be
+  redirected at the boundary; the voice render algorithms remain upstream.
+- `modulationNode.c` is not DSP-only: it accesses `parameterArray`,
+  `paramArray_setParameter()`, and all six voice/LFO globals. It also
+  includes the sequencer-facing declarations. It must be separated from
+  the minimal sound-render host rather than pulled in wholesale.
+- `lfo.c` also reaches all six voice globals, modulation targets and
+  `valueShaper`; it is part of the voice dependency closure, not a standalone
+  helper. Its random/noise path needs the same explicit RNG adapter as the
+  oscillators.
+- `Oscillator.c` depends on `MidiParser`, `MidiNoteNumbers`, and
+  `sequencer.h` for detune, note lookup and `SEQ_DEFAULT_NOTE`; it also
+  reads APSR through `__get_APSR()`. Those are compile blockers for the
+  current type-only STM32 shim and require narrow compatibility functions,
+  not fake peripheral headers.
+- `random.c` directly calls STM32 RNG clock/control/register APIs. The
+  pinned FM-1 BSP RNG accessor remains only a candidate until verified on
+  hardware. A deterministic seeded provider is needed for repeatable host
+  tests.
+- `BufferTools.c` uses ARM `__QADD16` / `__QSUB16` intrinsics. These
+  must be replaced by bit-exact or range-verified FM-1/compiler-compatible
+  primitives and covered by boundary tests; ordinary signed C addition is
+  not an equivalent saturating implementation.
+- The optional dither/amplitude-filter path is configuration-dependent.
+  Preserve the stock feature defines and only include dither where the
+  selected compile configuration actually references it.
+
+**Consequence for the next implementation slice**
+
+Do not add the voice/mixer files to either existing compile script yet.
+First add a separate compile-only stage for the next genuinely platform-
+independent DSP modules (filter/oscillator helpers as their dependencies
+permit), then implement explicit adapters for note/detune, random, ARM
+saturation/overflow behavior, trigger side effects and the single-stereo
+FM-1 output boundary. Keep the original six voice algorithms and built-in
+Crash asset unchanged. No sequencer/UI integration in this stage.
