@@ -73,6 +73,11 @@ jobs:
           CC: ${{ matrix.compiler == 'clang' && 'clang' || 'gcc' }}
         run: sh firmware/lxr_fm1/test_sequencer_automation.sh
 
+      - name: Verify LXR automation CC/CC2 bridge contract
+        env:
+          CC: ${{ matrix.compiler == 'clang' && 'clang' || 'gcc' }}
+        run: sh firmware/lxr_fm1/test_automation_bridge.sh
+
       - name: Verify original LXR voice and MIDI dispatch behavior
         env:
           CC: ${{ matrix.compiler == 'clang' && 'clang' || 'gcc' }}
