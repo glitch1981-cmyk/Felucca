@@ -181,3 +181,12 @@ Do not satisfy the second group with empty stubs and then claim the full handler
 ### Current implementation boundary
 
 The current `lxr_fm1_sequencer_automation_process()` remains an orchestration layer with injected `restore` and `apply` callbacks. It validates the whitelist and calls both lanes in order, but it does not itself read `midiParser_originalCcValues`, dispatch original DSP setters, or update modulation baselines. This must not be described as a completed automation-to-DSP bridge.
+
+
+## Runtime target gate tightened — 2026-12-10
+
+The source audit found that stored destinations 149–154 (`PAR_VEL_DEST_1..6`) are present in the AVR `modTargets[]` UI list but are not implemented by any case in the original `midiParser_ccHandler()` CC2 switch. Their functional path is the dedicated front-panel velocity-target message, which calls `modNode_setDestination()` and performs target reset, previous-target restore, and baseline capture.
+
+The FM-1 sequencer automation encoder and event validator now reject 149–154 rather than accepting a target whose ordinary CC2 dispatch is a no-op. All other values continue to be checked against the source-derived target bitset. Tests explicitly cover rejection of all six IDs and atomic rejection when one automation lane contains such an ID.
+
+This is a correctness guard, not completion of the DSP bridge: the automation callbacks are still externally supplied, and original DSP setters, original-value storage, and `modNode_originalValueChanged()` have not yet been connected to the live FM-1 runtime.
