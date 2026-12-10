@@ -18,6 +18,10 @@
 #define UNUSED(x) ((void)(x))
 #define NUM_VOICES 3
 
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
+
 /* The original AudioCodecManager selects DMA_MODE_ACTIVE, making the
  * effective LXR DSP block 16 frames. Preserve that update cadence. */
 #define OUTPUT_DMA_SIZE 16
