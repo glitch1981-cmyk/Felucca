@@ -461,3 +461,48 @@ Inspected the pinned original files at `SonicPotions/LXR@dee49689f3f0cdf8f9b7b5e
 4. Keep the production hardware RNG adapter blocked until physical FM-1 validation is available.
 
 This checkpoint records source-level findings only. No RNG hardware test, pi32v2 compile, DSP link, firmware image, flash or audio-device test has been performed.
+
+
+## C inline compatibility and BufferTools — 2026-12-10
+
+The pinned LXR source uses a legacy external-inline pattern:
+
+- `BufferTools.h` declares 13 `bufferTool_*` functions as `inline`;
+  `BufferTools.c` supplies their `inline` definitions.
+- `random.h` declares `GetRngValue()` as `__inline`;
+  `random.c` supplies its `__inline` definition.
+- These functions are called across translation units, including
+  `bufferTool_addBuffersSaturating()`, `bufferTool_clearBuffer()`,
+  `bufferTool_addGain()`, `bufferTool_addGainInterpolated()` and
+  `GetRngValue()`.
+
+The FM-1 compile scripts use `-std=c11`. C11 inline semantics do not
+guarantee the external definitions expected by this legacy source layout.
+A native reproduction with GCC 14 and Clang 17 showed that default C11
+mode emits no global `bufferTool_clearBuffer` definition, while
+`-fgnu89-inline` emits it. The flag is therefore now explicit in
+`build_tables.sh`, `build_helpers.sh` and the new
+`build_buffertools.sh`. It is a compiler compatibility setting only;
+no upstream DSP source or algorithm is modified.
+
+The new `build_buffertools.sh` compiles the pinned `BufferTools.c` with
+the FM-1 type/ARM shim and checks that all 13 legacy inline symbols are
+exported in the object. The script has not yet been run with the JieLi
+pi32v2 compiler because that toolchain is not available in this runtime.
+
+The object also contains dither helper functions, and those functions
+refer to `dither_process()`. In the stock configuration the voice-level
+call into the dithered amplitude-filter helper is guarded by
+`USE_AMP_FILTER`, which remains undefined. The final linker must still
+prove that unused dither-only sections are garbage-collected; do not
+remove the original helper code or the per-voice `Dither` member during
+this compatibility stage.
+
+The RNG dependency is independent: the pinned LFO and oscillator sources
+call `GetRngValue()`. The inline compatibility flag addresses symbol
+emission, but the production FM-1 random provider remains unresolved
+pending hardware validation. No RNG adapter or dither algorithm has been
+changed.
+
+Status: host compiler semantics reproduced; JieLi compile, target object
+symbol audit, final link/GC proof, and device audio test remain pending.
