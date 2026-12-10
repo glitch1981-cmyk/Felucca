@@ -452,3 +452,22 @@ That hardware source is not yet validated on a physical FM-1, so this is a
 probe-only build, not a production RNG decision. The host tests and target
 build pass, but actual FM-1 playback, noise quality and audio deadline still
 require a device test.
+
+
+## Current FM-1 audio RNG provider
+
+The diagnostic application no longer reads the experimental BLE/baseband RNG
+registers. The build links `lxr_fm1_rng_timer.c`, which seeds a small
+xorshift32 generator from the FM-1 free-running TIMER4 count. This keeps the
+LXR random API available without powering up or touching the unverified BLE
+radio/baseband path. The generator is for audio variation only; TIMER4 is a
+time source, not a physical entropy source, so this is not cryptographic
+randomness and the sequence may be repeatable across boots with similar
+startup timing. The old `lxr_fm1_rng_hw_probe.c` remains an isolated
+experiment and is not linked by the normal diagnostic build.
+
+The host RNG test now injects a known timer sample and verifies nonzero,
+changing output, repeatability for the same seed, and a different sequence
+for a different seed. This checks the PRNG contract, not the entropy of the
+physical timer or the audible noise quality. The physical FM-1 test must
+still confirm stable playback, noise character and audio deadline.
