@@ -275,3 +275,38 @@ GPIO, trigger-phase or sequencer-BPM references. It is an object compile only:
 it does not link the six voice engines or claim real-time audio operation.
 
 The host test aggregate now runs both oscillator and mixer source preparation.
+
+
+## CPU0 ALNK0 host scaffold
+
+The initial audio-host boundary is in place:
+
+- `audio_host.c` owns a two-half ALNK0 DMA buffer. One half is 32 int32 words
+  (16 stereo frames), matching the original LXR mixer's 16-frame update size.
+- The ISR acknowledges auxiliary flags, renders only into the BSP-reported free
+  half, then acknowledges the half. A render failure silences that half and
+  stops audio.
+- `render_adapter.c` calls the original `mixer_calcNextSampleBlock()` into
+  two separate LXR stereo buses, then applies the tested 24-bit left-justified
+  output conversion.
+- `sequencer.h` and `tempo_fm1.c` expose only the BPM getter needed by
+  synchronized LFOs. The default is 120 BPM, matching original LXR startup;
+  this is not a sequencer implementation.
+
+Compile the host object against the pinned BSP:
+
+```sh
+JIELI_TOOLCHAIN=/path/to/jieli/toolchain sh firmware/lxr_fm1/build_audio_host.sh
+```
+
+Compile the render adapter and prepared mixer:
+
+```sh
+JIELI_TOOLCHAIN=/path/to/jieli/toolchain sh firmware/lxr_fm1/build_mixer.sh
+JIELI_TOOLCHAIN=/path/to/jieli/toolchain sh firmware/lxr_fm1/build_render_adapter.sh
+```
+
+The host and render-adapter compile gates deliberately leave the DSP renderer
+and the BSP ISR assembly as explicit link dependencies. The six-voice DSP
+manifest/initialization and final application link are still pending. These
+scaffolds are not yet a flashable firmware.
