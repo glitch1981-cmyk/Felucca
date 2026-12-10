@@ -179,5 +179,7 @@ sh firmware/lxr_fm1/prepare_oscillator.sh
 The script never edits the LXR submodule. It removes only user-sample
 playback dependencies and silences unsupported sample waveform cases; the
 original SINE/SAW/TRI/REC/NOISE/CRASH code remains. This is source preparation
-only: the oscillator still has an unresolved APSR V-flag dependency and has
-not yet passed the pi32v2 compile.
+only: the APSR V-flag code belongs to unused single-sample APIs, which this
+preparation removes after confirming there are no external call sites. The
+active block-render noise path is retained unchanged. The pi32v2 compile is
+still pending.
