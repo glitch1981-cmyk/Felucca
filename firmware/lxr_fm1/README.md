@@ -164,3 +164,20 @@ sh firmware/lxr_fm1/test_dither_host.sh
 
 The host repeatability test passed under GCC 14 and Clang 17. It is not a
 production RNG test or a pi32v2/device audio test.
+
+
+## Oscillator source preparation without user samples
+
+The pinned oscillator has user-sample playback functions that reference the
+original SD/flash sample memory. The FM-1 build excludes those functions but
+retains the built-in Crash sample path. Prepare a separate FM-1 copy with:
+
+```sh
+sh firmware/lxr_fm1/prepare_oscillator.sh
+```
+
+The script never edits the LXR submodule. It removes only user-sample
+playback dependencies and silences unsupported sample waveform cases; the
+original SINE/SAW/TRI/REC/NOISE/CRASH code remains. This is source preparation
+only: the oscillator still has an unresolved APSR V-flag dependency and has
+not yet passed the pi32v2 compile.
