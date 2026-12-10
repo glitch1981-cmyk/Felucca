@@ -11,18 +11,6 @@
 #include "mixer.h"
 #include "lxr_fm1_dsp.h"
 
-static int32_t peak_abs(const int16_t *p, uint32_t n)
-{
-    uint32_t i;
-    int32_t peak = 0;
-    for (i = 0; i < n; ++i) {
-        int32_t v = p[i];
-        if (v < 0) v = -v;
-        if (v > peak) peak = v;
-    }
-    return peak;
-}
-
 int main(void)
 {
     int16_t bus_a[OUTPUT_DMA_SIZE * 2u];
