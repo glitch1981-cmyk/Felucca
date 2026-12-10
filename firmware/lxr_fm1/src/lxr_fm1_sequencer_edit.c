@@ -154,6 +154,81 @@ uint8_t lxr_fm1_seq_copy_track(lxr_fm1_pattern_set_t *set,
     return 1u;
 }
 
+uint8_t lxr_fm1_seq_probability_passes(uint8_t random_value, uint8_t probability)
+{
+    /* Upstream: (GetRngValue() & 0x7f) <= step.prob */
+    return (uint8_t)((random_value & 0x7fu) <= probability);
+}
+
+uint8_t lxr_fm1_seq_set_track_length(lxr_fm1_pattern_set_t *set,
+                                     uint8_t pattern, uint8_t track, uint8_t length)
+{
+    if (!valid_track_pattern(set, pattern, track) || length > LXR_SEQ_MAIN_STEPS)
+        return 0u;
+    set->length_rotate[pattern][track].fields.length =
+        (length == LXR_SEQ_MAIN_STEPS) ? 0u : length;
+    return 1u;
+}
+
+uint8_t lxr_fm1_seq_get_track_length(const lxr_fm1_pattern_set_t *set,
+                                     uint8_t pattern, uint8_t track)
+{
+    uint8_t length;
+    if (!valid_track_pattern(set, pattern, track))
+        return 0u;
+    length = (uint8_t)set->length_rotate[pattern][track].fields.length;
+    return (length == 0u) ? LXR_SEQ_MAIN_STEPS : length;
+}
+
+uint8_t lxr_fm1_seq_set_track_rotation(lxr_fm1_pattern_set_t *set,
+                                       uint8_t pattern, uint8_t track,
+                                       uint8_t new_rotation, uint8_t running,
+                                       int8_t *step_index)
+{
+    lxr_fm1_length_rotate_t *lr;
+    uint8_t old_rotation;
+    int8_t length;
+    if (!valid_track_pattern(set, pattern, track) || new_rotation > 15u)
+        return 0u;
+
+    lr = &set->length_rotate[pattern][track];
+    old_rotation = (uint8_t)lr->fields.rotate;
+    if (new_rotation == old_rotation)
+        return 1u;
+
+    if (running) {
+        int8_t offset;
+        int16_t position;
+        if (step_index == 0)
+            return 0u;
+
+        length = (int8_t)lr->fields.length;
+        if (length == 0)
+            length = (int8_t)LXR_SEQ_MAIN_STEPS;
+
+        /* Preserve the original live-position compensation, in substeps. */
+        offset = (int8_t)(((int8_t)new_rotation % length) -
+                          ((int8_t)old_rotation % length));
+        position = (int16_t)*step_index + ((int16_t)offset * (int16_t)LXR_SEQ_SUBSTEPS);
+        if (position < 0)
+            position += (int16_t)length * (int16_t)LXR_SEQ_SUBSTEPS;
+        else if (position >= ((int16_t)length * (int16_t)LXR_SEQ_SUBSTEPS))
+            position -= (int16_t)length * (int16_t)LXR_SEQ_SUBSTEPS;
+        *step_index = (int8_t)position;
+    }
+
+    lr->fields.rotate = new_rotation;
+    return 1u;
+}
+
+uint8_t lxr_fm1_seq_get_track_rotation(const lxr_fm1_pattern_set_t *set,
+                                       uint8_t pattern, uint8_t track)
+{
+    if (!valid_track_pattern(set, pattern, track))
+        return 0u;
+    return (uint8_t)set->length_rotate[pattern][track].fields.rotate;
+}
+
 uint8_t lxr_fm1_seq_copy_pattern(lxr_fm1_pattern_set_t *set,
                                  uint8_t source_pattern, uint8_t destination_pattern)
 {
