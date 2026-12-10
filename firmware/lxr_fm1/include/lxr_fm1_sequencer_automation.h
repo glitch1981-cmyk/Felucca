@@ -40,7 +40,10 @@ typedef void (*lxr_fm1_seq_automation_apply_fn)(void *context,
  * autoNode_setDestination()/autoNode_updateValue() do.
  * Wire encoding: 1..127 use CC; 128..254 use CC2. The encoder additionally
  * enforces the exact non-Off whitelist from the pinned AVR modTargets[] table:
- * stored destinations 2..5, 7..97, 100..160, 173..214, and 221..226.
+ * stored destinations 2..5, 7..97, 100..148, 155..160, 173..214, and
+ * 221..226. The six velocity-target selectors 149..154 are rejected because
+ * the original MIDI CC2 handler has no cases for them; they require the
+ * dedicated front-panel target protocol.
  * 0 is Off/invalid; 0xff means no automation. Values outside the whitelist
  * are rejected even when they fit the generic CC/CC2 wire ranges.
  */
