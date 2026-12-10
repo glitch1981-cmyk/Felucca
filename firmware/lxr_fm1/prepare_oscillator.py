@@ -113,9 +113,19 @@ for forbidden, text in (
     ("SampleInfo", source),
     ("SampleMemory.h", header),
     ("UserSample", source),
+    ("OSC_SAMPLE_START", source),
     ("OSC_SAMPLE_START", header),
     ("APSR_Type", source),
     ("__get_APSR", source),
+    ("int16_t calcSine(", source),
+    ("int16_t calcFmSine(", source),
+    ("int16_t calcFm(", source),
+    ("int16_t calcWavetableOsc(", source),
+    ("int16_t calcNoise(", source),
+    ("int16_t calcSampleOscFm(", source),
+    ("int16_t calcNextOscSample(", source),
+    ("int16_t calcNextOscSampleFm(", source),
+    ("int16_t calcSampleOsc(", source),
 ):
     if forbidden in text:
         raise SystemExit(f"error: excluded dependency remains: {forbidden}")
