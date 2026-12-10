@@ -127,7 +127,7 @@ uint8_t lxr_fm1_seq_record_automation(lxr_fm1_pattern_set_t *patterns,
     /* The armed-step path is independent of record mode in the original. */
     if (armed_track >= 0 && armed_step >= 0 &&
         armed_track < (int8_t)LXR_SEQ_NUM_TRACKS &&
-        armed_step < (int8_t)LXR_SEQ_NUM_STEPS) {
+        armed_step < 0x80) {
         step = &patterns->steps[playback->active_pattern][(uint8_t)armed_track][(uint8_t)armed_step];
         if (active_lane == 0u) {
             step->param1_number = destination;
