@@ -47,7 +47,14 @@ if ! grep -Eq '[[:space:]]dither_process$' "$OUT/dither.symbols"; then
     echo "error: dither_process symbol was not emitted" >&2
     exit 1
 fi
-if ! grep -Eq '[[:space:]]UND[[:space:]]+GetRngValue$' "$OUT/dither.symbols"; then
+if ! grep -Eq 'UND.*[[:space:]]GetRngValue "$OUT/dither.symbols"; then
+    echo "error: expected unresolved GetRngValue provider not found" >&2
+    exit 1
+fi
+
+echo "PASS: original dither.c compiled; dither_process exported; GetRngValue remains an explicit provider dependency."
+echo "NOTE: compile/symbol check only; no RNG implementation, final link or device audio test."
+ "$OUT/dither.symbols"; then
     echo "error: expected unresolved GetRngValue provider not found" >&2
     exit 1
 fi
