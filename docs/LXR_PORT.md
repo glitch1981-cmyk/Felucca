@@ -120,7 +120,7 @@ Pinned BSP source: `hugelton/felucca-bsp` at `9670b5d34082700d0a7413eb6264abe175
 - Parameter UI/wire protocol and the original mixer render order are now documented.
 - Sample memory, STM32 RNG dependency, compile-time configuration and platform coupling have been identified.
 - The BSP example's compiler/linker/image/package flow and pinned memory map have been inspected.
-- No DSP implementation has been ported; no firmware has been built or flashed. The next work is still source dependency closure and exact defaults/ranges, followed by the minimal CPU0 host.
+- The original DSP source set now compiles and relocatably links on a host target, and the CPU0 ALNK0 host/render adapter scaffolding exists. There is still no complete pi32v2 firmware link, package or flash. The production RNG provider and real-device clock/timing validation remain open.
 
 ## Continuation update — 2026-12-10 (latest)
 
@@ -133,7 +133,7 @@ Pinned BSP source: `hugelton/felucca-bsp` at `9670b5d34082700d0a7413eb6264abe175
 
 ### Next action when resuming
 
-Continue with original source dependency closure and the parameter conversion/default audit. Do not start coding a reduced DSP host while user-sample behavior, random provider, and hardware side effects remain unaccounted for. Once the exact required DSP module set and FM-1 adapter contracts are closed, implement the CPU0 host in this same branch.
+Continue by validating the production RNG source and compiling/linking the relocatable DSP object set plus the pinned BSP audio host with the actual pi32v2 toolchain. Then verify ALNK0 rate, CPU/RAM budget, packaging and physical FM-1 playback. Do not replace the original six voice DSP with a reduced implementation.
 
 ## Continuation checkpoint — 2026-12-10, audio-host contract pass
 
