@@ -1,0 +1,148 @@
+/*
+ * FM-1 LXR sequencer playback step core.
+ *
+ * Derived from Sonic Potions LXR v1 sequencer.c,
+ * SonicPotions/LXR commit dee49689f3f0cdf8f9b7b5e79628cfdca1b79394.
+ * Copyright 2013 Julian Schmidt. See firmware/lxr/LICENSE.txt for the
+ * complete upstream license terms and disclaimer.
+ */
+#include "lxr_fm1_sequencer_playback.h"
+
+static uint8_t effective_length(const lxr_fm1_pattern_set_t *patterns,
+                                uint8_t pattern, uint8_t track)
+{
+    const uint8_t length = (uint8_t)patterns->length_rotate[pattern][track].fields.length;
+    return (length == 0u) ? LXR_SEQ_MAIN_STEPS : length;
+}
+
+static void set_step_indices_to_pattern_start(lxr_fm1_seq_playback_t *state,
+                                              const lxr_fm1_pattern_set_t *patterns)
+{
+    uint8_t track;
+    for (track = 0u; track < LXR_SEQ_NUM_TRACKS; ++track) {
+        uint8_t rotation = (uint8_t)patterns->length_rotate[state->active_pattern][track].fields.rotate;
+        const uint8_t length = (uint8_t)patterns->length_rotate[state->active_pattern][track].fields.length;
+        if (length != 0u && rotation > length)
+            rotation = (uint8_t)(rotation % length);
+        state->last_master_step[track] = (uint8_t)(LXR_SEQ_SUBSTEPS * rotation);
+        state->step_index[track] = (uint8_t)((LXR_SEQ_SUBSTEPS * rotation) - 1u);
+    }
+}
+
+uint8_t lxr_fm1_seq_playback_init(lxr_fm1_seq_playback_t *state,
+                                  const lxr_fm1_pattern_set_t *patterns,
+                                  uint8_t active_pattern)
+{
+    uint8_t track;
+    if (state == 0 || patterns == 0 || active_pattern >= LXR_SEQ_NUM_PATTERNS)
+        return 0u;
+
+    for (track = 0u; track < LXR_SEQ_NUM_TRACKS; ++track) {
+        state->step_index[track] = 0xffu;
+        state->random_value[track] = 0u;
+        state->last_master_step[track] = 0u;
+    }
+    state->active_pattern = active_pattern;
+    state->muted_tracks = 0u;
+    state->running = 0u;
+    state->master_step_count = 0u;
+    state->bar_counter = 0u;
+    set_step_indices_to_pattern_start(state, patterns);
+    return 1u;
+}
+
+uint8_t lxr_fm1_seq_playback_set_running(lxr_fm1_seq_playback_t *state,
+                                         lxr_fm1_pattern_set_t *patterns,
+                                         uint8_t running)
+{
+    uint8_t track;
+    if (state == 0 || patterns == 0 || state->active_pattern >= LXR_SEQ_NUM_PATTERNS)
+        return 0u;
+
+    state->running = (uint8_t)(running != 0u);
+    if (!state->running) {
+        /* Original seq_setRunning(0): performance rotation is not saved. */
+        for (track = 0u; track < LXR_SEQ_NUM_TRACKS; ++track)
+            patterns->length_rotate[state->active_pattern][track].fields.rotate = 0u;
+        state->bar_counter = 0u;
+        state->master_step_count = 0u;
+    }
+    set_step_indices_to_pattern_start(state, patterns);
+    return 1u;
+}
+
+uint8_t lxr_fm1_seq_playback_advance(lxr_fm1_seq_playback_t *state,
+                                     const lxr_fm1_pattern_set_t *patterns,
+                                     lxr_fm1_seq_random_fn next_random,
+                                     void *random_context,
+                                     lxr_fm1_seq_trigger_event_t events[LXR_SEQ_MAX_STEP_EVENTS],
+                                     uint8_t *event_count,
+                                     uint8_t *master_bar_boundary)
+{
+    uint8_t track;
+    uint8_t count = 0u;
+    uint8_t boundary = 0u;
+
+    if (state == 0 || patterns == 0 || events == 0 || event_count == 0 ||
+        state->active_pattern >= LXR_SEQ_NUM_PATTERNS || next_random == 0)
+        return 0u;
+
+    *event_count = 0u;
+    if (master_bar_boundary != 0)
+        *master_bar_boundary = 0u;
+    if (!state->running)
+        return 1u;
+
+    /* Track 0 defines the master bar boundary, before any track advances. */
+    {
+        const uint8_t next_master = (uint8_t)(state->step_index[0] + 1u);
+        const uint8_t length = effective_length(patterns, state->active_pattern, 0u);
+        if (((next_master & 0x7fu) == 0u) || ((next_master / LXR_SEQ_SUBSTEPS) == length)) {
+            boundary = 1u;
+            state->bar_counter++;
+        }
+    }
+    state->master_step_count++;
+
+    for (track = 0u; track < LXR_SEQ_NUM_TRACKS; ++track) {
+        uint8_t index = (uint8_t)(state->step_index[track] + 1u);
+        const uint8_t length = effective_length(patterns, state->active_pattern, track);
+        const lxr_fm1_step_t *step;
+
+        if (((index / LXR_SEQ_SUBSTEPS) == length) || ((index & 0x7fu) == 0u))
+            index = 0u;
+        state->step_index[track] = index;
+
+        if ((state->muted_tracks & (uint8_t)(1u << track)) != 0u)
+            continue;
+        if ((patterns->main_steps[state->active_pattern][track] &
+             ((uint16_t)1u << (index / LXR_SEQ_SUBSTEPS))) == 0u)
+            continue;
+
+        step = &patterns->steps[state->active_pattern][track][index];
+        if (!lxr_fm1_step_is_active(step))
+            continue;
+
+        /* Upstream refreshes one random value per 8-substep group, only
+         * when that group's first substep is active and main-step enabled. */
+        if ((index & (LXR_SEQ_SUBSTEPS - 1u)) == 0u)
+            state->random_value[track] = (uint8_t)(next_random(random_context) & 0x7fu);
+
+        if (state->random_value[track] <= step->probability) {
+            lxr_fm1_seq_trigger_event_t *event = &events[count++];
+            event->track = track;
+            event->substep = index;
+            event->volume = lxr_fm1_step_volume(step);
+            event->note = step->note;
+            event->param1_number = step->param1_number;
+            event->param1_value = step->param1_value;
+            event->param2_number = step->param2_number;
+            event->param2_value = step->param2_value;
+        }
+    }
+
+    *event_count = count;
+    if (master_bar_boundary != 0)
+        *master_bar_boundary = boundary;
+    return 1u;
+}
