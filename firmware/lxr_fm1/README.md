@@ -382,3 +382,19 @@ physical FM-1 and depends on radio/baseband hardware. Neither is silently
 selected as the production provider. The LXR RNG boundary remains open until
 a safe non-cryptographic seed/source is demonstrated on the device; the
 test-only seeded xorshift provider remains host-only.
+
+
+The first real target run passed in GitHub Actions:
+`target-pi32v2` compiled the six-voice DSP and ALNK0 host and linked their
+objects together with the JieLi pi32v2 linker. The job uses the AC79 newlib
+headers at pinned SDK commit `e30b1ee375d1f2993fc23bf92c8b99006a6e5f9d`;
+no SDK implementation or LXR sound code was modified.
+
+The target relocatable object still reports external dependencies that are
+intentionally not hidden by this gate: LXR production RNG (`lxr_fm1_rng_*`),
+pi32v2 compiler-runtime arithmetic helpers (`__*sf*` / `__*df*`), C runtime
+`memset`, and application/BSP fault-vector hooks (`fm1_fault`,
+`fm1_fatal_stubs`, `isr_alnk0`). These must be resolved in the eventual
+application link. The target pass proves target compilation and object
+compatibility only; it does not prove final memory placement, audio timing,
+firmware packaging or real-device playback.
