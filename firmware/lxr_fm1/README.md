@@ -92,3 +92,22 @@ The script compiles `BufferTools.c` and verifies all 13 exported
 original `dither.c` plus a valid RNG provider, or use a separately reviewed
 FM-1 compatibility copy that intentionally excludes only those optional
 helpers. Neither route has been implemented or linked yet.
+
+
+## Original dither compile check
+
+The FM-1 app linker does not garbage-collect unused function sections. The
+pinned `BufferTools.c` therefore keeps its dither helper references in the
+final link even while `USE_AMP_FILTER` is disabled. The source-faithful
+compile path includes the original `dither.c`; its `GetRngValue()` symbol
+is deliberately left unresolved until the FM-1 RNG provider is selected.
+
+Run the compile/symbol check with:
+
+```sh
+JIELI_TOOLCHAIN=/path/to/jieli/toolchain sh firmware/lxr_fm1/build_dither.sh
+```
+
+This verifies only that the original dither translation unit compiles and
+exports `dither_process()` while retaining the explicit RNG dependency. It
+does not link or select a production RNG source.
