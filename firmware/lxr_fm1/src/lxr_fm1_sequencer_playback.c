@@ -48,9 +48,60 @@ uint8_t lxr_fm1_seq_playback_init(lxr_fm1_seq_playback_t *state,
     state->reset_bar_on_pattern_change = 0u;
     state->muted_tracks = 0u;
     state->running = 0u;
+    state->roll_state = 0u;
+    state->roll_rate = 8u;
     state->master_step_count = 0u;
     state->bar_counter = 0u;
     set_step_indices_to_pattern_start(state, patterns);
+    return 1u;
+}
+
+uint8_t lxr_fm1_seq_playback_set_roll_rate(lxr_fm1_seq_playback_t *state, uint8_t rate_index)
+{
+    static const uint8_t rates[14] = {
+        0xffu, 128u, 64u, 43u, 32u, 50u, 16u,
+        11u, 8u, 6u, 4u, 3u, 2u, 1u
+    };
+    if (state == 0 || rate_index >= 14u)
+        return 0u;
+    state->roll_rate = rates[rate_index];
+    return 1u;
+}
+
+uint8_t lxr_fm1_seq_playback_set_roll(lxr_fm1_seq_playback_t *state,
+                                      const lxr_fm1_pattern_set_t *patterns,
+                                      uint8_t track, uint8_t enabled,
+                                      lxr_fm1_seq_trigger_event_t *immediate_event)
+{
+    uint8_t index;
+    const lxr_fm1_step_t *step;
+    if (state == 0 || patterns == 0 || track >= LXR_SEQ_NUM_TRACKS ||
+        state->active_pattern >= LXR_SEQ_NUM_PATTERNS)
+        return 0u;
+
+    if (!enabled) {
+        state->roll_state &= (uint8_t)~(uint8_t)(1u << track);
+        return 1u;
+    }
+
+    state->roll_state |= (uint8_t)(1u << track);
+    if (state->roll_rate == 0xffu) {
+        if (immediate_event == 0)
+            return 0u;
+        index = state->step_index[track];
+        if (index >= LXR_SEQ_NUM_STEPS)
+            index = 0u;
+        step = &patterns->steps[state->active_pattern][track][index];
+        immediate_event->track = track;
+        immediate_event->substep = index;
+        immediate_event->volume = LXR_SEQ_ROLL_VOLUME;
+        immediate_event->note = LXR_SEQ_DEFAULT_NOTE;
+        immediate_event->param1_number = step->param1_number;
+        immediate_event->param1_value = step->param1_value;
+        immediate_event->param2_number = step->param2_number;
+        immediate_event->param2_value = step->param2_value;
+        immediate_event->is_roll = 1u;
+    }
     return 1u;
 }
 
@@ -163,31 +214,45 @@ uint8_t lxr_fm1_seq_playback_advance(lxr_fm1_seq_playback_t *state,
             index = 0u;
         state->step_index[track] = index;
 
-        if ((state->muted_tracks & (uint8_t)(1u << track)) != 0u)
-            continue;
-        if ((patterns->main_steps[state->active_pattern][track] &
-             ((uint16_t)1u << (index / LXR_SEQ_SUBSTEPS))) == 0u)
-            continue;
-
         step = &patterns->steps[state->active_pattern][track][index];
-        if (!lxr_fm1_step_is_active(step))
-            continue;
 
-        /* Upstream refreshes one random value per 8-substep group, only
-         * when that group's first substep is active and main-step enabled. */
-        if ((index & (LXR_SEQ_SUBSTEPS - 1u)) == 0u)
-            state->random_value[track] = (uint8_t)(next_random(random_context) & 0x7fu);
+        if ((state->muted_tracks & (uint8_t)(1u << track)) == 0u &&
+            (patterns->main_steps[state->active_pattern][track] &
+             ((uint16_t)1u << (index / LXR_SEQ_SUBSTEPS))) != 0u &&
+            lxr_fm1_step_is_active(step)) {
+            /* Upstream refreshes one random value per 8-substep group, only
+             * when that group's first substep is active and main-step enabled. */
+            if ((index & (LXR_SEQ_SUBSTEPS - 1u)) == 0u)
+                state->random_value[track] = (uint8_t)(next_random(random_context) & 0x7fu);
 
-        if (state->random_value[track] <= step->probability) {
+            if (state->random_value[track] <= step->probability) {
+                lxr_fm1_seq_trigger_event_t *event = &events[count++];
+                event->track = track;
+                event->substep = index;
+                event->volume = lxr_fm1_step_volume(step);
+                event->note = step->note;
+                event->param1_number = step->param1_number;
+                event->param1_value = step->param1_value;
+                event->param2_number = step->param2_number;
+                event->param2_value = step->param2_value;
+                event->is_roll = 0u;
+            }
+        }
+
+        /* Original roll triggers are outside the mute/main-step checks. */
+        if (state->roll_rate != 0xffu &&
+            (state->roll_state & (uint8_t)(1u << track)) != 0u &&
+            (index % state->roll_rate) == 0u) {
             lxr_fm1_seq_trigger_event_t *event = &events[count++];
             event->track = track;
             event->substep = index;
-            event->volume = lxr_fm1_step_volume(step);
+            event->volume = LXR_SEQ_ROLL_VOLUME;
             event->note = step->note;
             event->param1_number = step->param1_number;
             event->param1_value = step->param1_value;
             event->param2_number = step->param2_number;
             event->param2_value = step->param2_value;
+            event->is_roll = 1u;
         }
     }
 
