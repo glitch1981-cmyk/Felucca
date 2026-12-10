@@ -10,7 +10,6 @@
 static uint8_t lxr_dsp_ready;
 #if FELUCCA_LXR_AUDIO_TEST
 static uint32_t lxr_test_frames_to_next;
-static uint8_t lxr_test_voice_count;
 void lxr_fm1_test_trigger_next(void);
 #endif
 #endif
@@ -59,13 +58,12 @@ static __attribute__((noinline)) void uac_tap_q15(int32_t *out, uint32_t n)
 }
 #endif
 
-static void audio_block(int32_t *out, uint32_t n)       /* mix (fx.c), then Q15 -> 24 bit */
+static void audio_block(int32_t *out, uint32_t n)       /* mix, then Q15 -> 24 bit */
 {
     uint32_t i;
 #if FELUCCA_LXR && FELUCCA_LXR_AUDIO_TEST
-    if (lxr_test_voice_count < 6u && lxr_test_frames_to_next == 0u) {
+    if (lxr_test_frames_to_next == 0u) {
         lxr_fm1_test_trigger_next();
-        ++lxr_test_voice_count;
         lxr_test_frames_to_next = 11025u; /* 250 ms at nominal 44.1 kHz */
     }
     if (lxr_test_frames_to_next > n)
@@ -81,13 +79,14 @@ static void audio_block(int32_t *out, uint32_t n)       /* mix (fx.c), then Q15 
 #else
     mix_block(out, n);
 #endif
+#if !FELUCCA_LXR_AUDIO_TEST
 #if FELUCCA_UAC
-    if (uac.feed)                                       /* the USB audio input: the same master output */
+    if (uac.feed)
         uac_tap_q15(out, n);
 #endif
-    if (fx_usb_fixed)                                   /* USB LEVEL FIXED: USB took the full level, the DAC */
-        usb_fixed_dac(out, n);                          /* (speaker, headphones) gets MASTER's (fx.c) */
-    if (!scope_mix) {                                   /* the HOME scope (SCOPE OUT): the music, before the click */
+    if (fx_usb_fixed)
+        usb_fixed_dac(out, n);
+    if (!scope_mix) {
         for (i = 1; i < n; i += 2u) {
 #if FELUCCA_LXR
             int32_t sample = out[2u * i];
@@ -99,7 +98,8 @@ static void audio_block(int32_t *out, uint32_t n)       /* mix (fx.c), then Q15 
 #endif
         }
     }
-    click_render(out, n);                               /* the metronome (click.c): the DAC only, not USB */
+    click_render(out, n);
+#endif
     for (i = 0; i < n; i++) {
         out[2u * i] *= 1 << OUT_SHIFT;
         out[2u * i + 1u] *= 1 << OUT_SHIFT;
@@ -157,6 +157,23 @@ static void shed_voice(void)
     }
 }
 
+#if FELUCCA_LXR_AUDIO_TEST
+void fm1_alnk0_irq(void)                       /* minimal diagnostic LXR ALNK0 path */
+{
+    uint8_t p = fm1_audio_pending();
+    uint32_t half, b;
+    fm1_audio_ack_aux(p);
+    if (p & FM1_AUDIO_HALF) {
+        half = fm1_audio_free_half();
+        {
+            int32_t *o = &abuf[half * HALF_WORDS];
+            for (b = 0; b < HALF_FRAMES; b += CTL)
+                audio_block(o + 2u * b, CTL);
+        }
+        fm1_audio_ack_half();
+    }
+}
+#else
 void fm1_alnk0_irq(void)                       /* via isr_alnk0 (bsp/chip/fm1_isr.S) */
 {
     uint8_t p;
@@ -206,6 +223,7 @@ void fm1_alnk0_irq(void)                       /* via isr_alnk0 (bsp/chip/fm1_is
     }
     felucca_dbg.in_audio = 0;
 }
+#endif
 extern void isr_alnk0(void);
 
 static void audio_init(void)                   /* codec and ALNK0 bring-up (fm1_audio.h) */
