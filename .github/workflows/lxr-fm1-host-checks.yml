@@ -61,3 +61,4 @@ jobs:
           sh firmware/lxr_fm1/build_render_adapter.sh
           sh firmware/lxr_fm1/build_parameter_array.sh
           sh firmware/lxr_fm1/build_voice_dsp.sh
+          sh firmware/lxr_fm1/build_dsp_init.sh
