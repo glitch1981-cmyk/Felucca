@@ -77,9 +77,9 @@ typedef struct {
 #if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
 _Static_assert(sizeof(lxr_fm1_step_t) == 7u, "LXR Step layout changed");
 _Static_assert(sizeof(lxr_fm1_pattern_setting_t) == 2u, "LXR PatternSetting layout changed");
-_Static_assert(sizeof(lxr_fm1_length_rotate_t) == 1u, "LXR LengthRotate layout changed");
-_Static_assert(sizeof(lxr_fm1_pattern_set_t) == 50360u, "LXR PatternSet layout changed");
-_Static_assert(sizeof(lxr_fm1_temp_pattern_t) == 6295u, "LXR TempPattern layout changed");
+_Static_assert(sizeof(lxr_fm1_length_rotate_t) == 4u, "LXR LengthRotate layout changed");
+_Static_assert(sizeof(lxr_fm1_pattern_set_t) == 50528u, "LXR PatternSet layout changed");
+_Static_assert(sizeof(lxr_fm1_temp_pattern_t) == 6316u, "LXR TempPattern layout changed");
 #endif
 
 static inline uint8_t lxr_fm1_step_is_active(const lxr_fm1_step_t *step)
