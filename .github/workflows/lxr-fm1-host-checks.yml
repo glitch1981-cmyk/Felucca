@@ -108,7 +108,9 @@ jobs:
         run: sh firmware/lxr_fm1/build_target_objects.sh
 
       - name: Install build-time Python dependencies
-        run: python3 -m pip install --user Pillow fonttools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pil python3-fonttools
 
       - name: Build diagnostic LXR audio firmware package
         env:
