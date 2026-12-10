@@ -166,5 +166,21 @@ int main(void)
     assert(state.active_pattern == 1u);
     assert(random_count == 1u);
 
+    /* Random-previous uses the full uint32_t RNG value, not its low byte. */
+    memset(&patterns, 0, sizeof(patterns));
+    memset(&state, 0, sizeof(state));
+    memset(random_values, 0, sizeof(random_values));
+    random_count = 0u;
+    patterns.settings[0].change_bar = 0u;
+    patterns.settings[0].next_pattern = 9u;
+    random_values[0] = 256u;
+    assert(lxr_fm1_seq_playback_init(&state, &patterns, 0u));
+    assert(lxr_fm1_seq_playback_set_running(&state, &patterns, 1u));
+    assert(lxr_fm1_seq_playback_advance(&state, &patterns, next_random, 0,
+                                        events, &event_count, &boundary, &pattern_changed));
+    assert(pattern_changed == 1u);
+    assert(state.active_pattern == 1u); /* 256 % 3 = 1; truncating to uint8_t would give 0. */
+    assert(random_count == 1u);
+
     return 0;
 }
