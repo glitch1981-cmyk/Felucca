@@ -638,3 +638,14 @@ Fetched the pinned voice sources and checked their oscillator calls:
 - No voice module calls `calcNextOscSample()`, `calcNextOscSampleFm()`, `calcNoise()`, or the single-sample waveform helpers. Repository code search for these APIs returned only `Oscillator.c/.h` definitions/declarations.
 
 The FM-1 preparation removes only these unreferenced scalar APIs and their prototypes. It leaves the block render functions, six voice call sites, and the dedicated `CRASH` block-render routines unchanged. This is the evidence for removing the APSR-dependent scalar noise code without changing the active six-voice render path.
+
+
+### Oscillator header dependency narrowing
+
+The FM-1 oscillator preparation now replaces the original broad
+`MidiParser.h` include with `lxr_midi_detune_compat.h`, because the
+oscillator calls only `midiParser_calcDetune()`. It replaces
+`sequencer.h` with `lxr_sequencer_compat.h`, which exposes only the pinned
+`SEQ_DEFAULT_NOTE = 63` constant. This avoids importing MIDI transport,
+sequencer state, global voice declarations or their hardware dependencies
+into the oscillator compile. The host detune test also asserts the constant.
