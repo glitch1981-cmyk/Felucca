@@ -182,5 +182,67 @@ int main(void)
     assert(state.active_pattern == 1u); /* 256 % 3 = 1; truncating to uint8_t would give 0. */
     assert(random_count == 1u);
 
+    /* Original roll-rate UI mapping, including one-shot and 1/128. */
+    {
+        static const uint8_t expected_rates[14] = {
+            255u, 128u, 64u, 43u, 32u, 50u, 16u,
+            11u, 8u, 6u, 4u, 3u, 2u, 1u
+        };
+        for (uint8_t rate = 0u; rate < 14u; ++rate) {
+            assert(lxr_fm1_seq_playback_set_roll_rate(&state, rate));
+            assert(state.roll_rate == expected_rates[rate]);
+        }
+        assert(!lxr_fm1_seq_playback_set_roll_rate(&state, 14u));
+    }
+
+    /* One-shot is an immediate 100-velocity default-note trigger. */
+    memset(&patterns, 0, sizeof(patterns));
+    memset(&state, 0, sizeof(state));
+    assert(lxr_fm1_seq_playback_init(&state, &patterns, 0u));
+    assert(lxr_fm1_seq_playback_set_roll_rate(&state, 0u));
+    patterns.steps[0][1][0].param1_number = 12u;
+    patterns.steps[0][1][0].param1_value = 34u;
+    assert(!lxr_fm1_seq_playback_set_roll(&state, &patterns, 1u, 1u, 0));
+    assert((state.roll_state & 0x02u) == 0u);
+    {
+        lxr_fm1_seq_trigger_event_t immediate;
+        assert(lxr_fm1_seq_playback_set_roll(&state, &patterns, 1u, 1u, &immediate));
+        assert((state.roll_state & 0x02u) != 0u);
+        assert(immediate.track == 1u && immediate.substep == 0u);
+        assert(immediate.volume == LXR_SEQ_ROLL_VOLUME);
+        assert(immediate.note == LXR_SEQ_DEFAULT_NOTE && immediate.is_roll == 1u);
+        assert(immediate.param1_number == 12u && immediate.param1_value == 34u);
+        assert(lxr_fm1_seq_playback_set_roll(&state, &patterns, 1u, 0u, 0));
+        assert((state.roll_state & 0x02u) == 0u);
+    }
+
+    /* Repeating rolls trigger on their rate grid, even when the track is muted
+       or its main-step mask is disabled. */
+    memset(&patterns, 0, sizeof(patterns));
+    memset(&state, 0, sizeof(state));
+    memset(random_values, 0, sizeof(random_values));
+    random_count = 0u;
+    patterns.steps[0][0][0].note = 59u;
+    patterns.steps[0][0][8].note = 67u;
+    assert(lxr_fm1_seq_playback_init(&state, &patterns, 0u));
+    assert(lxr_fm1_seq_playback_set_roll_rate(&state, 8u)); /* every 8 substeps */
+    assert(lxr_fm1_seq_playback_set_roll(&state, &patterns, 0u, 1u, 0));
+    assert(lxr_fm1_seq_playback_set_running(&state, &patterns, 1u));
+    assert(lxr_fm1_seq_playback_advance(&state, &patterns, next_random, 0,
+                                        events, &event_count, &boundary, &pattern_changed));
+    assert(event_count == 1u);
+    assert(events[0].is_roll == 1u && events[0].volume == 100u);
+    assert(events[0].note == 59u && events[0].substep == 0u);
+    state.muted_tracks = 0x01u;
+    for (unsigned i = 0u; i < 8u; ++i) {
+        assert(lxr_fm1_seq_playback_advance(&state, &patterns, next_random, 0,
+                                            events, &event_count, &boundary, &pattern_changed));
+    }
+    assert(state.step_index[0] == 8u);
+    assert(event_count == 1u);
+    assert(events[0].is_roll == 1u && events[0].volume == 100u);
+    assert(events[0].note == 67u && events[0].substep == 8u);
+    assert(lxr_fm1_seq_playback_set_roll(&state, &patterns, 0u, 0u, 0));
+
     return 0;
 }
