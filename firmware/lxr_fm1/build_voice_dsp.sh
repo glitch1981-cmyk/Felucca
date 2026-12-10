@@ -29,12 +29,17 @@ fi
 OUT="$HERE/build/voice_dsp"
 mkdir -p "$OUT"
 rm -f "$OUT"/*.o "$OUT"/*.symbols
+sh "$HERE/prepare_voices.sh"
 CFLAGS="-target $TARGET -std=c11 -fgnu89-inline -Os -ffunction-sections -fdata-sections -Wall -Wextra"
 INCLUDES="-I$HERE/include -I$DSP -I$MIDI -I$SRC"
 for unit in 1PoleLp BufferTools dither ResonantFilter transientGenerator lfo modulationNode DrumVoice Snare CymbalVoice HiHat; do
     echo "CC original $unit.c"
+    UNIT_SOURCE="$DSP/$unit.c"
+    if [ -f "$OUT/prepared/$unit.c" ]; then
+        UNIT_SOURCE="$OUT/prepared/$unit.c"
+    fi
     # shellcheck disable=SC2086
-    "$CC" $CFLAGS $INCLUDES -c "$DSP/$unit.c" -o "$OUT/$unit.o"
+    "$CC" $CFLAGS $INCLUDES -c "$UNIT_SOURCE" -o "$OUT/$unit.o"
     "$OBJDUMP" -t "$OUT/$unit.o" > "$OUT/$unit.symbols"
 done
 for required in initDrumVoice calcDrumVoiceAsync calcDrumVoiceSyncBlock; do
