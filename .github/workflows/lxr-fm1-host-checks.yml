@@ -89,14 +89,14 @@ jobs:
             'cpu/wl82/tools/cfg_tool.bin' \
             'cpu/wl82/tools/cfg/eq_cfg_hw.bin'
           for attempt in 1 2 3; do
-            if git -C "$SDK" fetch --filter=blob:none --depth=1 origin e30b1ee375d1f2993fc23bf92c8b99006a6e5f9d; then
+            if git -C "$SDK" fetch --filter=blob:none --depth=1 origin d179b4484759423312073f5fbb232501aa491047; then
               break
             fi
             if [ "$attempt" -eq 3 ]; then exit 1; fi
             sleep 3
           done
           git -C "$SDK" checkout --detach FETCH_HEAD
-          test "$(git -C "$SDK" rev-parse HEAD)" = e30b1ee375d1f2993fc23bf92c8b99006a6e5f9d
+          test "$(git -C "$SDK" rev-parse HEAD)" = d179b4484759423312073f5fbb232501aa491047
           missing=0
           for file in include_lib/newlib/include/stdio.h include_lib/newlib/include/math.h cpu/wl82/tools/uboot.boot cpu/wl82/tools/cfg_tool.bin cpu/wl82/tools/cfg/eq_cfg_hw.bin; do
             if [ -f "$SDK/$file" ]; then echo "FOUND $file"; else echo "MISSING $file"; missing=1; fi
