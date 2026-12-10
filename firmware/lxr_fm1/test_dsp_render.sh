@@ -20,7 +20,7 @@ SRC="$ROOT/firmware/lxr/mainboard/LxrStm32/src"
 OUT="$HERE/build/dsp_render_test"
 mkdir -p "$OUT"
 "$CC" -std=c11 -fgnu89-inline -Wall -Wextra -Werror \
-    -I"$HERE/include" -I"$DSP" -I"$SRC" \
+    -I"$HERE/include" -I"$DSP" -I"$SRC/MIDI" -I"$SRC" \
     "$HERE/tests/test_dsp_render.c" "$HERE/tests/lxr_test_rng.c" \
     "$HERE/build/dsp_link/lxr_dsp_host.reloc.o" -lm \
     -o "$OUT/test_dsp_render"
