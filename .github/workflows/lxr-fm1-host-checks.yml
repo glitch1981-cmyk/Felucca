@@ -84,9 +84,9 @@ jobs:
           git -C "$SDK" sparse-checkout set \
             'include_lib/newlib/include/**' \
             'include_lib/newlib/pi32v2-lib/**' \
-            'uboot.boot' \
-            'cfg_tool.bin' \
-            'cfg/eq_cfg_hw.bin'
+            'cpu/wl82/tools/uboot.boot' \
+            'cpu/wl82/tools/cfg_tool.bin' \
+            'cpu/wl82/tools/cfg/eq_cfg_hw.bin'
           for attempt in 1 2 3; do
             if git -C "$SDK" fetch --filter=blob:none --depth=1 origin e30b1ee375d1f2993fc23bf92c8b99006a6e5f9d; then
               break
@@ -97,7 +97,7 @@ jobs:
           git -C "$SDK" checkout --detach FETCH_HEAD
           test "$(git -C "$SDK" rev-parse HEAD)" = e30b1ee375d1f2993fc23bf92c8b99006a6e5f9d
           missing=0
-          for file in include_lib/newlib/include/stdio.h include_lib/newlib/include/math.h uboot.boot cfg_tool.bin cfg/eq_cfg_hw.bin; do
+          for file in include_lib/newlib/include/stdio.h include_lib/newlib/include/math.h cpu/wl82/tools/uboot.boot cpu/wl82/tools/cfg_tool.bin cpu/wl82/tools/cfg/eq_cfg_hw.bin; do
             if [ -f "$SDK/$file" ]; then echo "FOUND $file"; else echo "MISSING $file"; missing=1; fi
           done
           test "$missing" -eq 0
