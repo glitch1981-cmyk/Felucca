@@ -216,3 +216,12 @@ sh firmware/lxr_fm1/test_host.sh
 This runs the packed arithmetic/CLZ, detune, deterministic RNG and original
 dither host checks, then prepares the block-render oscillator copy. It does
 not run any pi32v2 target compile or firmware link.
+
+
+## Production RNG adapter boundary
+
+`random_fm1.c` keeps the original LXR `initRng()` and
+`GetRngValue()` calls, delegating hardware access to
+`lxr_fm1_rng_init()` and `lxr_fm1_rng32()`. The provider is deliberately
+not selected yet. The deterministic xorshift32 implementation exists only
+under `tests/` and is never linked into production firmware.
