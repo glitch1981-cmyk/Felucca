@@ -659,3 +659,18 @@ confirm that user-sample storage, scalar/APSR APIs and full sequencer runtime
 are absent while `GetRngValue()` and `midiParser_calcDetune()` remain explicit
 external contracts. This gate is committed but has not been run because the
 pi32v2 toolchain is not installed in the current runtime.
+
+
+### Production RNG interface separated from the provider
+
+Added `random_fm1.c`, which preserves the original LXR
+`initRng()` / `GetRngValue()` API and delegates to the narrow platform
+contract `lxr_fm1_rng_init()` / `lxr_fm1_rng32()`. The adapter has no
+STM32 or FM-1 register access. `build_helpers.sh` compiles this adapter;
+the provider symbols remain unresolved until a production source is chosen.
+
+The host-only deterministic provider now implements that same platform
+contract, so the RNG and original dither tests exercise the adapter path
+rather than bypassing it. The host provider is never included in production
+builds. The production provider is still open: `fm1_ble_rng32()` remains an
+unverified candidate, and no software PRNG has been approved for production.
