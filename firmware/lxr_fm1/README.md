@@ -398,3 +398,27 @@ pi32v2 compiler-runtime arithmetic helpers (`__*sf*` / `__*df*`), C runtime
 application link. The target pass proves target compilation and object
 compatibility only; it does not prove final memory placement, audio timing,
 firmware packaging or real-device playback.
+
+## Verified six-voice render checkpoint
+
+The host regression `test_dsp_render.sh` now builds the pinned original DSP
+object set, links the deterministic RNG provider from `tests/` only, and
+triggers each voice independently through the original `mixer_calcNextSampleBlock()`.
+The current GCC and Clang CI runs both pass the host compatibility suite;
+the Clang render regression reports non-zero output for Drum 1, Drum 2,
+Drum 3, Snare, Cymbal and HiHat. The deterministic provider is never part of
+the production target object manifest.
+
+The pi32v2 target job also compiles the six-voice DSP, the CPU0 ALNK0 host,
+and the pinned BSP's ALNK0 assembly wrapper. The relocatable link now resolves
+`isr_alnk0`; the TIMER5 wrapper is intentionally left to the application's
+system-tick path. Remaining external symbols include the production RNG
+provider, soft-float compiler-runtime helpers, `memset`, and the application's
+fault/vector hooks.
+
+This is still not an integrated application link or an installable image.
+The existing Felucca application already owns ALNK0 and its ISR, so the
+standalone LXR audio-host scaffold must not be linked beside that application
+audio host. Integration must reuse the application's single DMA/ISR path.
+RAM/Flash fit, worst-case audio deadline, final package validity and physical
+FM-1 playback remain unverified.
