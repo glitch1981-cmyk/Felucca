@@ -62,7 +62,7 @@ Required investigation and implementation sequence:
 1. Re-read the original source at the pinned revision and record exact file paths, functions, numeric conventions and relevant source line ranges.
 2. Verify the complete sound-parameter ID space: `END_OF_SOUND_PARAMETERS = 228`, IDs 0–227. The existing parameter map identifies 211 ordinary pointer/type bindings and 17 IDs requiring special handling; do not assume a pointer write is equivalent to the original setter.
 3. Trace the original MIDI CC and CC2 handlers, including conversions, baseline/original-value updates, modulation notifications and any parameter-specific side effects.
-4. Confirm automation destination encoding from original code before implementing the bridge. Existing port notes indicate ordinary destinations below 128 use CC with `data1 = dest + 1`; destinations 128 and above use CC2 with `data1 = dest - 128`. Treat this as a hypothesis to verify against the pinned source, not as permission to hardcode an unverified mapping.
+4. Automation destination encoding has now been verified against upstream `automationNode.c` and `MidiParser.c`: stored destinations 1–127 use CC with `data1 = destination`; 128–254 use CC2 with `data1 = destination - 128`; 0xff is `NO_AUTOMATION`; destination 0 is invalid because the ordinary parser subtracts one. This corrects the earlier port note that incorrectly added one to ordinary CC destinations. The exact target whitelist still must be taken from the original UI target list and parser switch cases.
 5. Connect both automation lanes through the original semantics or a demonstrably equivalent minimal adapter. Do not create an incomplete setter table.
 6. Test destination boundaries, all special IDs, CC/CC2 conversions, value range handling, baseline/restore behavior, and both lanes. Add regression tests.
 7. Run host checks and target build; record exact CI run, artifact and memory figures. Keep hardware-only claims separate.
@@ -84,3 +84,15 @@ At every meaningful milestone:
 - distinguish verified facts from assumptions and pending hardware tests.
 
 When resuming, first inspect the current branch head and this worklog, then continue from the first incomplete task.
+
+## 2026-12-10 automation protocol checkpoint
+
+- Re-read the pinned upstream files directly: `DSPAudio/automationNode.c`, `DSPAudio/automationNode.h`, `DSPAudio/modulationNode.c`, `MIDI/MidiParser.c`, `MIDI/MidiMessages.h`, `MIDI/ParameterArray.c/.h`, and `Sequencer/sequencer.c/.h`.
+- Verified `NO_AUTOMATION = 0xff`; sequencer step destinations are 8-bit, while the automation node itself stores a 16-bit destination.
+- Verified exact CC/CC2 destination arithmetic and the baseline restore index; see `docs/LXR_SEQUENCER_FM1_PORT.md` section “Original automation destination wire protocol — verified”.
+- Corrected the previously inaccurate ordinary-CC offset in the project notes.
+- Added `lxr_fm1_seq_automation_encode()` to the FM-1 adapter. It reproduces upstream status/data1 encoding and rejects destination 0, `NO_AUTOMATION`, and null output.
+- Added host regression checks for boundaries 1, 127, 128 and 254 plus invalid values.
+- Changes committed sequentially on `lxr-v1-fm1`; see commit history. This is a message-encoding slice only, not the completed DSP automation bridge.
+- Still required: source-derived supported-target whitelist, baseline-value store/restore wiring, real `midiParser_ccHandler` semantics or exact equivalent, modulation side effects, and integration of both lanes into actual DSP parameter handlers.
+- Hardware validation remains pending; the user has not flashed the diagnostic firmware.
