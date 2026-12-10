@@ -131,6 +131,37 @@ int main(void)
     assert(playback.step_index[0] == 0u);
     assert(clock.delta_t == 32000.0f);
 
+    /* MIDI 24-PPQ sync: average eight pulses, then advance four substeps per 3 clocks. */
+    assert(lxr_fm1_seq_clock_init(&clock));
+    memset(&playback, 0, sizeof(playback));
+    memset(&mock, 0, sizeof(mock));
+    mock.playback = &playback;
+    mock.patterns = &patterns;
+    playback.running = 1u;
+    playback.step_index[0] = 0xffu;
+    lxr_fm1_seq_clock_set_external_sync(&clock, 1u);
+    lxr_fm1_seq_clock_sync_start(&clock, 0u);
+    {
+        uint16_t measured_bpm = 0u;
+        for (unsigned pulse = 1u; pulse <= 8u; ++pulse) {
+            assert(lxr_fm1_seq_clock_midi_clock_received(&clock, &playback,
+                                                         pulse * 83u, advance_step,
+                                                         &mock, &measured_bpm));
+            if (pulse == 1u)
+                assert(mock.steps == 1u);
+            if (pulse == 2u || pulse == 3u)
+                assert(mock.steps == 1u);
+            if (pulse == 4u)
+                assert(mock.steps == 5u);
+            if (pulse == 7u)
+                assert(mock.steps == 9u);
+        }
+        assert(measured_bpm == 120u);
+        assert(clock.tempo == 120u);
+        assert(clock.sync_clock_count == 2u);
+        assert(mock.steps == 9u);
+    }
+
     lxr_fm1_seq_clock_on_stop(&clock);
     assert(clock.delta_t == 0.0f && clock.last_shuffle == 0.0f);
     lxr_fm1_seq_clock_on_start(&clock);
