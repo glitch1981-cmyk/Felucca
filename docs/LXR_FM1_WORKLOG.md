@@ -96,3 +96,10 @@ When resuming, first inspect the current branch head and this worklog, then cont
 - Changes committed sequentially on `lxr-v1-fm1`; see commit history. This is a message-encoding slice only, not the completed DSP automation bridge.
 - Still required: source-derived supported-target whitelist, baseline-value store/restore wiring, real `midiParser_ccHandler` semantics or exact equivalent, modulation side effects, and integration of both lanes into actual DSP parameter handlers.
 - Hardware validation remains pending; the user has not flashed the diagnostic firmware.
+
+### Automation target-list trace
+
+- Verified original UI target selection in `front/LxrAvr/Menu/Cc2Text.c`: `modTargets[]` has indices 0–204; index 0 is Off, index 1 is the global sample-rate target, and voice-specific ranges are 2–35, 36–69, 70–103, 104–136, 137–170 and 171–204.
+- Verified `front/LxrAvr/Menu/menu.h` documents that the UI stores a `modTargets[]` index and sends the resolved real parameter number to the Cortex.
+- Verified `frontPanelParser.c` `FRONT_SET_P1_DEST` / `FRONT_SET_P2_DEST`: real parameter IDs in 1–126 are incremented before being stored; IDs 128+ are stored unchanged. Off/ID 0 remains zero; ID 127 is not a valid entry in the target table.
+- The UI-to-step conversion and sequencer-node-to-MIDI conversion are distinct stages; both are now documented in `docs/LXR_SEQUENCER_FM1_PORT.md`.
