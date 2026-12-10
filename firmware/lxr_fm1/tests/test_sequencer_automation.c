@@ -38,25 +38,56 @@ static void test_original_destination_encoding(void)
 {
     lxr_fm1_seq_automation_message_t message;
 
-    assert(lxr_fm1_seq_automation_encode(1u, &message));
-    assert(message.status == LXR_SEQ_AUTOMATION_MIDI_CC);
-    assert(message.data1 == 1u); /* Upstream parser resolves parameter ID 0. */
+    /* Exhaustively compare all 256 stored values with the source-derived
+       active modTargets[] whitelist (Off is not an automation destination). */
+    for (uint16_t destination = 0u; destination <= 255u; ++destination) {
+        const uint8_t d = (uint8_t)destination;
+        const uint8_t expected =
+            (uint8_t)(((d >= 2u && d <= 5u) ||
+                       (d >= 7u && d <= 97u) ||
+                       (d >= 100u && d <= 160u) ||
+                       (d >= 173u && d <= 214u) ||
+                       (d >= 221u && d <= 226u)) ? 1u : 0u);
+        message.status = 0x55u;
+        message.data1 = 0x55u;
+        assert(lxr_fm1_seq_automation_encode(d, &message) == expected);
+        if (expected) {
+            assert(message.status == (d >= 128u ?
+                   LXR_SEQ_AUTOMATION_MIDI_CC2 : LXR_SEQ_AUTOMATION_MIDI_CC));
+            assert(message.data1 == (d >= 128u ? (uint8_t)(d - 128u) : d));
+        } else {
+            /* Rejected values must not leak a partially encoded message. */
+            assert(message.status == 0x55u);
+            assert(message.data1 == 0x55u);
+        }
+    }
 
+    /* Explicit CC/CC2 boundaries and gaps in the original target table. */
     assert(lxr_fm1_seq_automation_encode(127u, &message));
     assert(message.status == LXR_SEQ_AUTOMATION_MIDI_CC);
-    assert(message.data1 == 127u); /* Upstream parser resolves parameter ID 126. */
+    assert(message.data1 == 127u);
 
     assert(lxr_fm1_seq_automation_encode(128u, &message));
     assert(message.status == LXR_SEQ_AUTOMATION_MIDI_CC2);
-    assert(message.data1 == 0u); /* Upstream parser resolves parameter ID 128. */
+    assert(message.data1 == 0u);
 
-    assert(lxr_fm1_seq_automation_encode(254u, &message));
+    assert(lxr_fm1_seq_automation_encode(226u, &message));
     assert(message.status == LXR_SEQ_AUTOMATION_MIDI_CC2);
-    assert(message.data1 == 126u); /* Upstream parser resolves parameter ID 254. */
+    assert(message.data1 == 98u);
 
     assert(!lxr_fm1_seq_automation_encode(0u, &message));
+    assert(!lxr_fm1_seq_automation_encode(1u, &message));
+    assert(!lxr_fm1_seq_automation_encode(6u, &message));
+    assert(!lxr_fm1_seq_automation_encode(98u, &message));
+    assert(!lxr_fm1_seq_automation_encode(99u, &message));
+    assert(!lxr_fm1_seq_automation_encode(161u, &message));
+    assert(!lxr_fm1_seq_automation_encode(172u, &message));
+    assert(!lxr_fm1_seq_automation_encode(215u, &message));
+    assert(!lxr_fm1_seq_automation_encode(220u, &message));
+    assert(!lxr_fm1_seq_automation_encode(227u, &message));
+    assert(!lxr_fm1_seq_automation_encode(254u, &message));
     assert(!lxr_fm1_seq_automation_encode(LXR_SEQ_NO_AUTOMATION, &message));
-    assert(!lxr_fm1_seq_automation_encode(1u, 0));
+    assert(!lxr_fm1_seq_automation_encode(2u, 0));
 }
 
 int main(void)
