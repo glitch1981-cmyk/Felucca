@@ -217,10 +217,12 @@ def build_app():
         lxr_obj = FW / "lxr_fm1" / "build" / "dsp_link" / "lxr_dsp_host.reloc.o"
         if not lxr_obj.is_file():
             raise SystemExit("build: LXR DSP object set was not produced")
+        if os.environ.get("FELUCCA_LXR_RNG_HW_PROBE") != "1":
+            raise SystemExit("build: LXR has no production RNG provider yet; the hardware RNG probe must be explicitly enabled for diagnostic builds")
     flags = [*CFLAGS, *HAL_INC, "-Ifirmware/src", "-Ibuild/gen"]
     for flag in ("FELUCCA_FLASH", "FELUCCA_OTA", "FELUCCA_OTA_DRYRUN", "FELUCCA_OTA_RAMONLY", "FELUCCA_CDC",
                  "FELUCCA_UART", "FELUCCA_UAC", "FELUCCA_UAC_TONE", "FELUCCA_UAC_48K", "FELUCCA_ICONS", "FELUCCA_SLICE", "FELUCCA_FM4",
-                 "FELUCCA_CDC_DEFAULT", "FELUCCA_UAC_AS_FIRST", "FELUCCA_UAC_MIDI_LAST", "FELUCCA_CPU2", "FELUCCA_ADPCM", "FELUCCA_LXR"):
+                 "FELUCCA_CDC_DEFAULT", "FELUCCA_UAC_AS_FIRST", "FELUCCA_UAC_MIDI_LAST", "FELUCCA_CPU2", "FELUCCA_ADPCM", "FELUCCA_LXR", "FELUCCA_LXR_AUDIO_TEST"):
         v = os.environ.get(flag)    # unset: the default in firmware/src/felucca.c
         if v in ("0", "1"):
             flags.append(f"-D{flag}={v}")
@@ -254,6 +256,20 @@ def build_app():
     link_objects.append(OUT / "felucca.o")
     if lxr_obj is not None:
         link_objects.append(lxr_obj)
+        tc("cc", "-std=c11", "-Os", "-ffunction-sections", "-fdata-sections",
+           "-Ifirmware/lxr_fm1/include", "-c", FW / "lxr_fm1" / "lxr_fm1_rng_hw_probe.c",
+           "-o", OUT / "lxr_fm1_rng_hw_probe.o")
+        link_objects.append(OUT / "lxr_fm1_rng_hw_probe.o")
+        if os.environ.get("FELUCCA_LXR_AUDIO_TEST") == "1":
+            tc("cc", "-mcpu=r3", "-mfprev1", "-ffp-contract=off", "-std=c11", "-fgnu89-inline",
+               "-Os", "-ffunction-sections", "-fdata-sections",
+               "-Ifirmware/lxr_fm1/include",
+               "-Ifirmware/lxr/mainboard/LxrStm32/src/DSPAudio",
+               "-Ifirmware/lxr/mainboard/LxrStm32/src/MIDI",
+               "-Ifirmware/lxr/mainboard/LxrStm32/src",
+               "-c", FW / "lxr_fm1" / "lxr_fm1_test_trigger.c",
+               "-o", OUT / "lxr_fm1_test_trigger.o")
+            link_objects.append(OUT / "lxr_fm1_test_trigger.o")
     tc("pi32v2/bin/ld", "-T", FW / "app.ld", *link_objects, "-o", elf)
     for sect in ("text.bin", "data.bin", "ramtext.bin", "c1text.bin"):   # (c1text.bin: before the BSP, its own section)
         (OUT / sect).unlink(missing_ok=True)
