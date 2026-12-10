@@ -47,7 +47,6 @@ echo "CC FM-1 midi_detune_compat.c"
 "$CC" $CFLAGS -I"$INC" -c "$HERE/midi_detune_compat.c" -o "$OUT/midi_detune_compat.o"
 
 
-echo "NOTE: compile-only; no final link, audio host, image, or device test."
 
 # Preserve the upstream initRng()/GetRngValue() API while delegating to a
 # separate platform provider. The provider symbols intentionally stay external.
