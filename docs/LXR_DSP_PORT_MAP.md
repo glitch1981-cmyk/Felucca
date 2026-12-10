@@ -649,3 +649,13 @@ oscillator calls only `midiParser_calcDetune()`. It replaces
 `SEQ_DEFAULT_NOTE = 63` constant. This avoids importing MIDI transport,
 sequencer state, global voice declarations or their hardware dependencies
 into the oscillator compile. The host detune test also asserts the constant.
+
+
+### Block-render oscillator compile gate
+
+Added `build_oscillator.sh`. It prepares the pinned oscillator copy,
+compiles it with the pi32v2 compiler, and inspects the object symbol table to
+confirm that user-sample storage, scalar/APSR APIs and full sequencer runtime
+are absent while `GetRngValue()` and `midiParser_calcDetune()` remain explicit
+external contracts. This gate is committed but has not been run because the
+pi32v2 toolchain is not installed in the current runtime.
