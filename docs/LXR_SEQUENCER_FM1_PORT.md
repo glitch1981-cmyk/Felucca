@@ -94,3 +94,14 @@ On destination change, upstream restores the previous destination by reading `mi
 The previous port note claiming ordinary destinations use `data1 = destination + 1` was incorrect for sequencer automation. That offset describes neither `autoNode_setDestination()` nor `autoNode_updateValue()`; the source code above is authoritative.
 
 The FM-1 adapter now has a pure `lxr_fm1_seq_automation_encode()` helper for this exact wire conversion. Host tests cover destinations 1, 127, 128, 254 and reject 0, `NO_AUTOMATION`, and null output. This only validates message encoding. Actual source-derived target whitelist, original baseline lookup, CC/CC2 dispatch into the real LXR handler, modulation side effects, and both lane callbacks remain to be integrated and tested.
+
+
+### Where the stored destination comes from in the original UI
+
+The source also explains why the stored destination is offset only for the lower range:
+
+- `front/LxrAvr/Menu/Cc2Text.c` defines the authoritative `modTargets[]` table: index 0 is `PAR_NONE` (Off), index 1 is the global voice-decimation/sample-rate target, and indices 2–204 are voice-specific targets. `modTargetVoiceOffsets[]` partitions the voice ranges as 2–35, 36–69, 70–103, 104–136, 137–170, and 171–204.
+- `front/LxrAvr/Menu/menu.h` documents that the automation destination UI stores an index into `modTargets[]`, and translates that entry to its real parameter number when sending it to the Cortex.
+- `mainboard/LxrStm32/src/MIDI/frontPanelParser.c`, `FRONT_SET_P1_DEST` and `FRONT_SET_P2_DEST` (lines 453–475), receives the real parameter number. If it is nonzero and below 128, it increments it before storing it in the sequencer step; values 128 and above are stored unchanged.
+
+Therefore the original UI-to-step conversion is exactly: `destination = parameter_id + 1` for parameter IDs 1–126, and `destination = parameter_id` for IDs 128 and above. Parameter ID 0 is the Off entry and ID 127 is not present as a valid target in the source table. The later sequencer automation-node-to-MIDI conversion sends the stored destination unchanged as the CC number for the lower range, or subtracts 128 for CC2. Do not collapse these two different conversion boundaries into one generic parameter-ID offset.
