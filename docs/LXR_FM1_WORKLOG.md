@@ -136,3 +136,13 @@ When resuming, first inspect the current branch head and this worklog, then cont
 - The automation-node test passed under both host compilers. Clang's six-voice mixer render test also passed.
 - Diagnostic artifact `lxr-fm1-diagnostic` was uploaded (764,269 bytes; archive size). This remains a diagnostic package, not proof of physical FM-1 playback.
 - No hardware test has been performed.
+
+
+### Source audit — CC/CC2 handler coverage
+
+- Rechecked the pinned AVR modTargets[], STM32 ParamEnums, MidiMessages.h, MidiParser.c, ParameterArray.c, and frontPanelParser.c together.
+- All 204 non-Off targets resolve to original parameter-array entries. 198 have direct CC/CC2 switch cases.
+- Found six original PAR_VEL_DEST_1..6 targets (IDs 149..154) whose CC2 enum exists but whose midiParser_ccHandler() switch has no matching cases. The native front-panel path instead calls modNode_setDestination() through FRONT_CC_VELO_TARGET.
+- FM-1 bridge must use that same destination-change routine/semantics, not a raw byte write, so old-target restore and original-value capture are retained.
+- CI run [48628230887](https://github.com/glitch1981-cmyk/Felucca/actions/runs/48628230887), commit 0f10b2c: GCC host checks, Clang host checks, and target-pi32v2 all passed.
+- Still not claimed: live automation-to-DSP bridge, physical FM-1 audio/control verification.
