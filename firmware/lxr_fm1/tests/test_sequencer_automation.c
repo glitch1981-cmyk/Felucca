@@ -143,6 +143,25 @@ int main(void)
     assert(state.nodes[2][0].destination == LXR_SEQ_NO_AUTOMATION);
     assert(!lxr_fm1_seq_automation_reset_track(&state, 7u, restore, &mock));
 
+    /*
+     * Invalid destinations are rejected atomically: neither lane applies,
+     * no prior destination is restored, and lane state remains unchanged.
+     */
+    event.track = 2u;
+    event.param1_number = 12u;
+    event.param1_value = 90u;
+    event.param2_number = 98u; /* gap in the original whitelist */
+    event.param2_value = 91u;
+    {
+        const uint8_t old_restore_count = mock.restore_count;
+        const uint8_t old_apply_count = mock.apply_count;
+        assert(!lxr_fm1_seq_automation_process(&state, &event, restore, apply, &mock));
+        assert(mock.restore_count == old_restore_count);
+        assert(mock.apply_count == old_apply_count);
+        assert(state.nodes[2][0].destination == LXR_SEQ_NO_AUTOMATION);
+        assert(state.nodes[2][1].destination == LXR_SEQ_NO_AUTOMATION);
+    }
+
     event.track = 7u;
     assert(!lxr_fm1_seq_automation_process(&state, &event, restore, apply, &mock));
     return 0;
