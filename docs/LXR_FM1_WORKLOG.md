@@ -1,0 +1,86 @@
+# LXR → FM-1 project worklog
+
+This file is the durable handoff point for continuing work without relying on chat history.
+
+## Project identity and working rules
+
+- Repository: `glitch1981-cmyk/Felucca`.
+- Active branch: `lxr-v1-fm1` only. Do not create parallel branches for routine work.
+- Upstream source of truth: original Sonic Potions LXR source, pinned in this project at `dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`.
+- Port original behavior; do not replace it with a lookalike implementation.
+- Preserve the six original LXR voices, built-in Crash, original DSP algorithms, and original mixer behavior.
+- No WAV/sample import, SD/FAT/sample subsystem, or unrelated XOX/AMI/CLAY/Drone code in this port.
+- FM-1-specific code belongs in adapters/bridges around the original implementation. Any deviation from upstream behavior must be documented and justified.
+- Record meaningful implementation decisions, source references, tests, CI runs, memory results, and known limitations here and in the relevant technical documents.
+
+## Current repository checkpoint
+
+- Last verified branch head before this worklog: `d9a725df45fcb6a709e613b7f5e4de9d8f66c48d`.
+- Commit: `feat: add timer-seeded LXR audio RNG provider`.
+- The branch head was checked on 2026-12-10 before this worklog commit.
+- Timer-seeded xorshift32 RNG is a deterministic-seed pseudo-random provider, not cryptographic entropy and not a claim of true hardware entropy.
+
+## Existing technical records
+
+- `docs/LXR_DSP_PORT_MAP.md` — DSP source inventory, audio bridge, mixer and hardware constraints.
+- `docs/LXR_PARAMETER_MAP.md` — original parameter IDs and binding inventory.
+- `docs/LXR_SEQUENCER_FM1_PORT.md` — sequencer architecture and FM-1 port status.
+- `docs/LXR_PORT.md` — broader port notes.
+
+Keep these documents synchronized when the corresponding implementation changes.
+
+## Confirmed implementation and validation status
+
+- The six original LXR voices and original mixer have host-side render coverage.
+- The FM-1 audio bridge and ALNK0 DMA path have been prepared; the adapter converts the original stereo int16 mixer output to the FM-1 signed 32-bit, 24-bit-left-justified format.
+- Sequencer modules have been ported in stages and host-tested, but runtime callback seams still need connection to actual DSP, UI and MIDI handlers.
+- Timer4-seeded RNG provider is selected for the diagnostic build; host tests cover deterministic output for injected seeds.
+- CI run previously recorded: [run 48619480631](https://github.com/glitch1981-cmyk/Felucca/actions/runs/48619480631). GCC and Clang host checks and target-pi32v2 build passed; six-voice mixer render test passed. Diagnostic package was produced.
+- That CI result predates this worklog and must not be treated as proof that later changes pass.
+
+## Hardware validation: not yet done
+
+The user has not yet flashed the diagnostic image to a physical FM-1. Therefore the following remain unverified on hardware:
+- actual audible playback and sound quality;
+- ALNK0 sample clock/rate and DMA stability;
+- real-time deadlines, underruns and long-run stability;
+- physical control and MIDI integration.
+
+Never describe the port as hardware-verified or production-ready until these tests are actually performed and recorded.
+
+## Immediate next task: original LXR automation → FM-1 DSP
+
+Work from the pinned upstream source, especially:
+- `ParameterArray.h/.c`;
+- `MidiParser.c`;
+- `automationNode.c`;
+- `modulationNode.c`;
+- the original parameter destination/source mappings and their side effects.
+
+Required investigation and implementation sequence:
+
+1. Re-read the original source at the pinned revision and record exact file paths, functions, numeric conventions and relevant source line ranges.
+2. Verify the complete sound-parameter ID space: `END_OF_SOUND_PARAMETERS = 228`, IDs 0–227. The existing parameter map identifies 211 ordinary pointer/type bindings and 17 IDs requiring special handling; do not assume a pointer write is equivalent to the original setter.
+3. Trace the original MIDI CC and CC2 handlers, including conversions, baseline/original-value updates, modulation notifications and any parameter-specific side effects.
+4. Confirm automation destination encoding from original code before implementing the bridge. Existing port notes indicate ordinary destinations below 128 use CC with `data1 = dest + 1`; destinations 128 and above use CC2 with `data1 = dest - 128`. Treat this as a hypothesis to verify against the pinned source, not as permission to hardcode an unverified mapping.
+5. Connect both automation lanes through the original semantics or a demonstrably equivalent minimal adapter. Do not create an incomplete setter table.
+6. Test destination boundaries, all special IDs, CC/CC2 conversions, value range handling, baseline/restore behavior, and both lanes. Add regression tests.
+7. Run host checks and target build; record exact CI run, artifact and memory figures. Keep hardware-only claims separate.
+
+## Sequencer constraints to preserve
+
+- Original LXR sequencer has seven tracks, eight patterns, and 128 substeps per track; 16 visible main steps each contain eight subdivisions.
+- Step data includes active/volume, probability, MIDI note, and two automation destination/value pairs.
+- Preserve original pattern change, track length/rotation, roll, record/erase, live note entry and MIDI sync behavior.
+- Track 7 reuses the original HiHat DSP voice with longer decay and closed-hat choking behavior.
+- Do not simplify this to a basic 16-step sequencer.
+
+## Update protocol
+
+At every meaningful milestone:
+- commit source and tests to `lxr-v1-fm1`;
+- update this worklog with commit SHA, changed files, upstream source references, test commands/results, CI run URL, memory measurements and remaining risks;
+- update the relevant technical map;
+- distinguish verified facts from assumptions and pending hardware tests.
+
+When resuming, first inspect the current branch head and this worklog, then continue from the first incomplete task.
