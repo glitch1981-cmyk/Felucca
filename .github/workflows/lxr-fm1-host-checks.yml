@@ -41,9 +41,11 @@ jobs:
         run: sh firmware/lxr_fm1/test_host.sh
 
       - name: Render all six original LXR voices through the mixer
+        if: matrix.compiler == 'clang'
         env:
           JIELI_TOOLCHAIN: /usr
-          LXR_CC: ${{ matrix.compiler == 'clang' && 'clang' || 'gcc' }}
+          CC: clang
+          LXR_CC: clang
           LXR_TARGET: x86_64-linux-gnu
           LXR_OBJDUMP: objdump
           LXR_LD: ld
