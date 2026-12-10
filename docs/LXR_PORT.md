@@ -264,3 +264,17 @@ permit), then implement explicit adapters for note/detune, random, ARM
 saturation/overflow behavior, trigger side effects and the single-stereo
 FM-1 output boundary. Keep the original six voice algorithms and built-in
 Crash asset unchanged. No sequencer/UI integration in this stage.
+
+## FM-1 software mixer decision — 2026-12-10
+
+User-approved architecture decision:
+
+- Do not port the original LXR `mixer.c` hardware-routing implementation as the FM-1 mixer. It is coupled to STM32 GPIO jack detection, trigger hardware, and the original two-DAC output topology.
+- Implement a dedicated FM-1 software mixer/host boundary on CPU0. It will receive the six original LXR voice outputs and perform per-voice level control, bus summing, master gain, and safe output conversion for the FM-1 ALNK0 stereo DMA buffer.
+- Preserve the original LXR voice DSP algorithms and their internal render/update cadence. The mixer is an integration/output layer; it must not rewrite voice synthesis or parameter behavior.
+- Keep the original two internal LXR stereo buses distinct until the FM-1 output stage. At that boundary, route/sum them according to the verified original routing semantics, then convert to the pinned BSP's signed 32-bit, 24-bit-left-justified stereo format with explicit saturation and headroom.
+- Prefer software implementation using the FM-1 CPU and memory. No extra physical mixer hardware is required. If a desired feature cannot be implemented within FM-1 hardware interfaces, implement it in software where CPU/RAM/deadline measurements permit.
+- Before enabling per-voice controls or effects in the host, verify the actual voice buffer format, bus routing, gain staging, clipping behavior, and render-time budget. Do not assume that adding a second gain stage is sonically transparent.
+- Required tests: unity-gain bit-exact/pass-through behavior where representable; each voice independently routed; both original buses combined without overflow; positive/negative full-scale saturation; master mute/unity/headroom; DMA buffer boundary and timing tests.
+
+This is an architecture decision, not an implementation milestone. No FM-1 mixer code, audio host, build, flash, or device-audio test is claimed by this record.
