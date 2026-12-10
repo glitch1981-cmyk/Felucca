@@ -14,13 +14,15 @@
 #define OUTPUT_DMA_SIZE 16
 #define DMA_MASK ((OUTPUT_DMA_SIZE * 2) - 1)
 
-/* PROVISIONAL ONLY: 24 MHz / 544 = 44,117.647 Hz is an earlier clock
- * estimate, not yet verified against the exact pinned BSP setup or a physical
- * FM-1 measurement. Do not treat this as the accepted production sample rate.
- * Before enabling the audio host, verify the ALNK0 clock/divider on the pinned
- * BSP and hardware, then set REAL_FS from that evidence. The original LXR
- * reference rate is 44,002.757 Hz; do not silently assume either value. */
-#define REAL_FS ((float)(24000000.0f / 544.0f))
+/* Until the FM-1 ALNK0 clock is verified on the pinned BSP and hardware,
+ * retain the exact original LXR DSP reference rate. This is not a claim that
+ * the physical FM-1 output runs at this rate. A measured host rate must be
+ * handled explicitly at the audio boundary; do not substitute the unverified
+ * 24 MHz / 544 estimate (44,117.647 Hz) here. */
+#ifndef LXR_FM1_REAL_FS
+#define LXR_FM1_REAL_FS 44002.7573529412f
+#endif
+#define REAL_FS ((float)LXR_FM1_REAL_FS)
 #define REAL_FS2 (REAL_FS / 2.0f)
 
 /* Original stock DSP feature switches. */
