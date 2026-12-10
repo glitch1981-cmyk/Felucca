@@ -65,6 +65,7 @@ int main(void)
     /* Automation records only to active steps, unless a step is armed. */
     patterns.main_steps[0][3] = 1u;
     patterns.steps[0][3][0].volume = (uint8_t)(LXR_SEQ_STEP_ACTIVE_MASK | 50u);
+    patterns.steps[0][3][0].param2_number = LXR_SEQ_NO_AUTOMATION;
     assert(lxr_fm1_seq_record_automation(&patterns, &playback, 3u, 0u, 12u, 77u,
                                          LXR_SEQ_QUANT_NONE, 1u, 0u, -1, -1));
     assert(patterns.steps[0][3][0].param1_number == 12u);
