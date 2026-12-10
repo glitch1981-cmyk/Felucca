@@ -30,6 +30,7 @@
  * POSSIBILITY OF SUCH DAMAGE.
  */
 #include "lxr_fm1_sequencer_edit.h"
+#include <string.h>
 
 static uint8_t valid_track_pattern(const lxr_fm1_pattern_set_t *set,
                                    uint8_t pattern, uint8_t track)
@@ -255,5 +256,19 @@ uint8_t lxr_fm1_seq_copy_pattern(lxr_fm1_pattern_set_t *set,
             set->length_rotate[source_pattern][track].value;
     }
     /* Upstream seq_copyPattern deliberately leaves PatternSetting unchanged. */
+    return 1u;
+}
+
+uint8_t lxr_fm1_seq_activate_tmp_pattern(lxr_fm1_pattern_set_t *set,
+                                         uint8_t active_pattern,
+                                         const lxr_fm1_temp_pattern_t *temp)
+{
+    if (set == 0 || temp == 0 || active_pattern >= LXR_SEQ_NUM_PATTERNS)
+        return 0u;
+    memcpy(set->steps[active_pattern], temp->steps, sizeof(temp->steps));
+    memcpy(set->main_steps[active_pattern], temp->main_steps, sizeof(temp->main_steps));
+    set->settings[active_pattern] = temp->settings;
+    memcpy(set->length_rotate[active_pattern], temp->length_rotate,
+           sizeof(temp->length_rotate));
     return 1u;
 }
