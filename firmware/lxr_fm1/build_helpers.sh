@@ -40,5 +40,12 @@ for unit in Decay snapEg SlopeEg2 distortion; do
     "$CC" $CFLAGS $INCLUDES -c "$DSP/$unit.c" -o "$OUT/$unit.o"
 done
 
-echo "PASS: platform-independent LXR helper translation units compiled."
+
 echo "NOTE: compile-only; no final link, audio host, image, or device test."
+
+# The oscillator's only MidiParser dependency is this source-identical,
+# hardware-independent detune helper. Do not compile the full MidiParser.c.
+echo "CC FM-1 midi_detune_compat.c"
+"$CC" $CFLAGS -I"$INC" -c "$HERE/midi_detune_compat.c" -o "$OUT/midi_detune_compat.o"
+
+echo "PASS: platform-independent LXR helpers and oscillator detune adapter compiled."
