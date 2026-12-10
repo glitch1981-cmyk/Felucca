@@ -132,3 +132,52 @@ FM-1 implementation decision:
 - This is a source-identified gap in the original MIDI CC2 handler, not a newly introduced FM-1 regression. Preserve the original user-visible semantics rather than copying the handler's no-op behavior into the port.
 
 Coverage count is source-derived and does not claim that the FM-1 automation-to-DSP bridge is implemented yet. The live bridge, original-value store, and physical-device behavior remain open verification items.
+
+
+## 2026-12-10 supported-target dispatch decomposition
+
+Re-read the pinned upstream implementations directly:
+- `mainboard/LxrStm32/src/MIDI/MidiParser.c`, `midiParser_ccHandler()`;
+- `mainboard/LxrStm32/src/MIDI/ParameterArray.c`, `paramArray_setParameter()` and `parameterArray_init()`;
+- `mainboard/LxrStm32/src/DSPAudio/modulationNode.c`, `modNode_originalValueChanged()`, `modNode_resetTargets()`, and `modNode_setDestination()`;
+- `mainboard/LxrStm32/src/DSPAudio/automationNode.c`, `autoNode_setDestination()` and `autoNode_updateValue()`.
+
+### Wire and baseline invariants
+
+- Stored automation destination 2..127 is an ordinary CC: `data1 = destination`, parser parameter index is `data1 - 1`. The original-value byte is stored/read at index `destination`.
+- Stored destination 128..226 is CC2: `data1 = destination - 128`, parser parameter index is `data1 + 128`, which equals the stored destination. The original-value byte is stored/read at that same index.
+- The original automation node reads `midiParser_originalCcValues[destination]` when restoring an old destination and calls the same `midiParser_ccHandler(msg, 0)` used for applying automation. Both CC and CC2 handler paths call `modNode_originalValueChanged(paramNr)` after their switch, even when `updateOriginalValue == 0`.
+- `modNode_originalValueChanged()` refreshes the baseline of every velocity and LFO modulator currently targeting the changed parameter. This notification is not optional.
+- `paramArray_setParameter()` is only a typed pointer restore primitive. It does not reproduce the CC handler's DSP conversions/setters and does not support `TYPE_SPECIAL_P` writes.
+
+### Supported destination classes and original side effects
+
+| Stored destination / original parameter class | Original behavior that must be retained |
+|---|---|
+| 2..5, 7 and 20..26 (waveform selectors) | Byte/enum writes to the corresponding oscillator waveform fields. |
+| Coarse/fine oscillator and FM frequency targets | Update the correct 16-bit `midiFreq` half and call `osc_recalcFreq()`; never write `modNodeValue` as a substitute. |
+| Filter cutoff/resonance, pan, drive | Preserve `valueShaperF2F`, `SVF_directSetFilterValue`, `SVF_setReso`, voice-specific pan functions, distortion shape and `SVF_setDrive` paths. |
+| Envelope attack/decay/slope, pitch envelope and pitch-mod amount | Preserve `slopeEg2_setAttack/Decay/Slope`, `slopeEg2_calcDecay`, `DecayEg_setDecay/Slope`, and `calcPitchModAmount()`. |
+| Voice volume, FM amounts, mix, volume-mod enable and velocity-mod amount | Preserve the source's normalized `value / 127.f` conversions and byte/boolean writes. |
+| Decimation | Preserve `valueShaperI2F(value, -0.7f)` and the per-voice/all-voice destination indexing. |
+| LFO frequency, amount, waveform, retrigger, sync and phase offset | Preserve `lfo_setFreq()`, `lfo_setSync()`, the correct LFO instance, and the 32-bit phase scaling. |
+| Transient waveform, volume and pitch | Preserve `transient_setWaveform()`, normalized volume and the original pitch formula `1.f + ((value / 33.9f) - 0.75f)`. |
+| MIDI note override 221..226 | Direct byte assignment to the selected voice's note-override slot. |
+
+### Six velocity destination selectors are a separate protocol
+
+- Stored destinations 149..154 correspond to `PAR_VEL_DEST_1..6`. The ordinary original CC2 switch has no cases for `CC2_VEL_DEST_1..6`; the switch default is a no-op.
+- Their actual original front-panel path is the dedicated velocity-target message and `modNode_setDestination(&velocityModulators[index], target)`, not a raw parameter-array write.
+- `modNode_setDestination()` first calls `modNode_resetTargets()`, restores the previous destination, changes the selected modulator's destination, and captures the new target's original value. This behavior must be retained if these six automation destinations are supported. Until the dedicated target-value decoding is source-verified and implemented, these six IDs must be rejected by the live bridge rather than silently accepted as working automation.
+
+### Dependency boundary
+
+The 45 undefined symbols from the isolated full parser function fall into two groups:
+- **Needed by sound-target dispatch:** original voice state and sound setters, filter/envelope/LFO/oscillator/transient functions, mixer decimation state, velocity modulator state, and `modNode_originalValueChanged()`.
+- **Pulled in by unrelated branches of the monolithic parser function:** sequencer transport/record/mute/pattern operations, front-panel UART, MIDI/USB routing, clock/MTC state, and note-trigger dispatch.
+
+Do not satisfy the second group with empty stubs and then claim the full handler is integrated. The next implementation should extract a small, explicitly whitelisted sound-parameter dispatcher from the original CC/CC2 switch semantics, retain the real DSP calls and modulation notification, and exclude unrelated parser transport branches by construction.
+
+### Current implementation boundary
+
+The current `lxr_fm1_sequencer_automation_process()` remains an orchestration layer with injected `restore` and `apply` callbacks. It validates the whitelist and calls both lanes in order, but it does not itself read `midiParser_originalCcValues`, dispatch original DSP setters, or update modulation baselines. This must not be described as a completed automation-to-DSP bridge.
