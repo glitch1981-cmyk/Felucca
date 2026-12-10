@@ -33,22 +33,20 @@ int main(void)
     int16_t bus_b[OUTPUT_DMA_SIZE * 2u];
     uint32_t voice, block, i;
 
-    if (!lxr_fm1_dsp_init()) {
-        fputs("FAIL: LXR DSP initialization\n", stderr);
-        return 1;
-    }
-
     for (voice = 0; voice < 6u; ++voice) {
         int32_t peak = 0;
-        for (i = 0; i < 6u; ++i)
-            mixer_audioRouting[i] = 0u;  /* all other voices go to bus A */
-        mixer_audioRouting[voice] = 1u;   /* isolate this voice on bus B */
+        if (!lxr_fm1_dsp_init()) {
+            fputs("FAIL: LXR DSP initialization\n", stderr);
+            return 1;
+        }
+        /* mixer_init restores the stock default route (DAC1 stereo -> bus B).
+         * Reinitializing isolates the current voice from every previous tail. */
         trigger_voice(voice);
 
         for (block = 0; block < 128u; ++block) {
             mixer_calcNextSampleBlock(bus_a, bus_b);
             for (i = 0; i < OUTPUT_DMA_SIZE * 2u; ++i) {
-                int32_t v = bus_a[i];
+                int32_t v = bus_b[i];
                 if (v < 0) v = -v;
                 if (v > peak) peak = v;
             }
