@@ -1,0 +1,122 @@
+#include <assert.h>
+#include <string.h>
+#include "../include/lxr_fm1_sequencer_clock.h"
+
+static lxr_fm1_pattern_set_t patterns;
+
+typedef struct {
+    lxr_fm1_seq_playback_t *playback;
+    uint32_t steps;
+    uint32_t midi_clocks;
+} mock_t;
+
+static void advance_step(void *context)
+{
+    mock_t *mock = (mock_t *)context;
+    for (unsigned i = 0u; i < LXR_SEQ_NUM_TRACKS; ++i)
+        mock->playback->step_index[i]++;
+    mock->playback->master_step_count++;
+    mock->steps++;
+}
+
+static void send_midi_clock(void *context)
+{
+    mock_t *mock = (mock_t *)context;
+    mock->midi_clocks++;
+}
+
+int main(void)
+{
+    lxr_fm1_seq_clock_t clock;
+    lxr_fm1_seq_playback_t playback;
+    mock_t mock;
+    uint32_t now;
+
+    memset(&patterns, 0, sizeof(patterns));
+    memset(&playback, 0, sizeof(playback));
+    memset(&mock, 0, sizeof(mock));
+    mock.playback = &playback;
+    playback.running = 1u;
+    for (unsigned i = 0u; i < LXR_SEQ_NUM_TRACKS; ++i)
+        playback.step_index[i] = 0xffu;
+
+    assert(lxr_fm1_seq_clock_init(&clock));
+    assert(clock.tempo == 120u && clock.delta_t == 0.0f);
+    assert(!lxr_fm1_seq_clock_set_tempo(&clock, 0u));
+    assert(lxr_fm1_seq_clock_set_tempo(&clock, 120u));
+
+    /* Internal clock: 96-PPQ timer, /3 sequencer steps, /4 outgoing MIDI clock. */
+    assert(lxr_fm1_seq_clock_tick(&clock, &playback, 0u,
+                                  advance_step, send_midi_clock, &mock));
+    assert(mock.steps == 1u && mock.midi_clocks == 1u);
+    now = 0u;
+    for (unsigned i = 0u; i < 12u; ++i) {
+        now += 21u; /* SysTick is 0.25 ms; 21 ticks ~= 5.25 ms. */
+        assert(lxr_fm1_seq_clock_tick(&clock, &playback, now,
+                                      advance_step, send_midi_clock, &mock));
+    }
+    assert(mock.steps == 5u);       /* initial step plus 4 per 12 timer ticks */
+    assert(mock.midi_clocks == 4u); /* initial MIDI clock plus 3 per 12 ticks */
+
+    /* External MIDI sync aligns to the next 4-step boundary, then advances 4. */
+    assert(lxr_fm1_seq_clock_init(&clock));
+    memset(&playback, 0, sizeof(playback));
+    memset(&mock, 0, sizeof(mock));
+    mock.playback = &playback;
+    playback.running = 1u;
+    playback.step_index[0] = 0u;
+    assert(lxr_fm1_seq_clock_reset_and_tick(&clock, &playback, 100u,
+                                            advance_step, &mock));
+    assert(mock.steps == 4u);
+    assert(playback.step_index[0] == 4u);
+    assert(clock.prescale_counter == 0u);
+    assert(clock.last_tick == 100u);
+
+    /* Shuffle delays the sync step, then the internal clock releases it. */
+    assert(lxr_fm1_seq_clock_init(&clock));
+    memset(&playback, 0, sizeof(playback));
+    memset(&mock, 0, sizeof(mock));
+    mock.playback = &playback;
+    playback.running = 1u;
+    playback.step_index[0] = 3u;
+    playback.master_step_count = 4u;
+    lxr_fm1_seq_clock_set_shuffle(&clock, 0.5f);
+    lxr_fm1_seq_clock_set_external_sync(&clock, 1u);
+    assert(lxr_fm1_seq_clock_reset_and_tick(&clock, &playback, 100u,
+                                            advance_step, &mock));
+    assert(mock.steps == 0u);
+    assert(clock.delayed_sync_step_flag == 1u);
+    assert(clock.delta_t > 41.0f && clock.delta_t < 42.0f);
+    assert(lxr_fm1_seq_clock_tick(&clock, &playback, 142u,
+                                  advance_step, send_midi_clock, &mock));
+    assert(mock.steps == 1u);
+    assert(playback.step_index[0] == 4u);
+    assert(clock.delayed_sync_step_flag == 0u);
+    assert(mock.midi_clocks == 0u);
+
+    /* Trigger-expansion master steps position every track independently. */
+    assert(lxr_fm1_seq_clock_init(&clock));
+    memset(&playback, 0, sizeof(playback));
+    memset(&mock, 0, sizeof(mock));
+    mock.playback = &playback;
+    playback.running = 1u;
+    playback.active_pattern = 0u;
+    playback.last_master_step[0] = 0u; /* 16-step track */
+    patterns.length_rotate[0][1].fields.length = 4u; /* 4-step track */
+    playback.last_master_step[1] = 28u;
+    assert(lxr_fm1_seq_clock_trigger_next_master_step(&clock, &playback, &patterns, 4u));
+    assert(playback.step_index[0] == 127u && playback.last_master_step[0] == 4u);
+    assert(playback.step_index[1] == 27u && playback.last_master_step[1] == 0u);
+    assert(clock.delta_t == -1.0f);
+    assert(lxr_fm1_seq_clock_tick(&clock, &playback, 0u,
+                                  advance_step, send_midi_clock, &mock));
+    assert(mock.steps == 1u);
+    assert(playback.step_index[0] == 0u);
+    assert(clock.delta_t == 32000.0f);
+
+    lxr_fm1_seq_clock_on_stop(&clock);
+    assert(clock.delta_t == 0.0f && clock.last_shuffle == 0.0f);
+    lxr_fm1_seq_clock_on_start(&clock);
+    assert(clock.prescale_counter == 0u);
+    return 0;
+}
