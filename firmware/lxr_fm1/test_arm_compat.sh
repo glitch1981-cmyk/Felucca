@@ -14,4 +14,4 @@ mkdir -p "$TMP"
     "$HERE/tests/test_arm_compat.c" \
     -o "$TMP/test_arm_compat"
 "$TMP/test_arm_compat"
-echo "PASS: packed QADD16/QSUB16 compatibility tests"
+echo "PASS: packed QADD16/QSUB16 and CMSIS CLZ compatibility tests"
