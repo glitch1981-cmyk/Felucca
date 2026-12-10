@@ -48,3 +48,14 @@ jobs:
           LXR_TARGET: x86_64-linux-gnu
           LXR_OBJDUMP: objdump
         run: sh firmware/lxr_fm1/build_oscillator.sh
+
+      - name: Compile prepared mixer and render adapter with host Clang
+        if: matrix.compiler == 'clang'
+        env:
+          JIELI_TOOLCHAIN: /usr
+          LXR_CC: clang
+          LXR_TARGET: x86_64-linux-gnu
+          LXR_OBJDUMP: objdump
+        run: |
+          sh firmware/lxr_fm1/build_mixer.sh
+          sh firmware/lxr_fm1/build_render_adapter.sh
