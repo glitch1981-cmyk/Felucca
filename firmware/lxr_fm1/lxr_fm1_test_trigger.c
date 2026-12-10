@@ -18,7 +18,7 @@ void lxr_fm1_test_trigger_next(void)
     case 3u: Snare_trigger(120u, 63u); break;
     case 4u: Cymbal_trigger(110u, 63u); break;
     case 5u: HiHat_trigger(127u, 0u, 63u); break;
-    default: return;
+    default: voice = 0u; break;
     }
-    ++voice;
+    voice = (uint8_t)((voice + 1u) % 6u);
 }
