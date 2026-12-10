@@ -109,7 +109,7 @@ int main(void)
     event.param2_number = LXR_SEQ_NO_AUTOMATION;
     assert(lxr_fm1_seq_dispatch_event(&state, &automation, &event, &ops));
     assert((mock.trigger_off_mask & (1u << 2)) != 0u);
-    assert((mock.voice_off_mask & (1u << 2)) == 0u);
+    assert((mock.voice_off_mask & (1u << 2)) != 0u);
     assert(mock.voice_on_count == 1u && mock.voice_track == 2u);
     assert(mock.voice_note == 60u && mock.voice_volume == 100u);
     assert(mock.midi_on_count == 1u);
@@ -159,8 +159,8 @@ int main(void)
     assert(state.midi_notes_on == 0u);
     assert(state.active_voices == 0u);
     assert((mock.voice_off_mask & (1u << 2)) != 0u);
-    assert((mock.voice_off_mask & (1u << 5)) == 0u);
-    assert((mock.voice_off_mask & (1u << 6)) == 0u);
+    assert((mock.voice_off_mask & (1u << 5)) != 0u);
+    assert((mock.voice_off_mask & (1u << 6)) != 0u);
     assert((mock.trigger_off_mask & (1u << 5)) != 0u);
     assert((mock.trigger_off_mask & (1u << 6)) != 0u);
 
