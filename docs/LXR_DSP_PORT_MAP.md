@@ -4,6 +4,13 @@
 **Target BSP:** `hugelton/felucca-bsp`, commit `9670b5d34082700d0a7413eb6264abe1756c0ece`.
 **Working target:** `glitch1981-cmyk/Felucca`, branch `lxr-v1-fm1`.
 
+## Current FM-1 scope
+
+- Keep all six original LXR voices, their block-render DSP algorithms and the built-in Crash sample.
+- Exclude user WAV import, SD/FAT scanning, STM32 SampleMemory storage and user-sample playback. Any earlier audit text below that proposes a user-sample provider is historical and superseded by this decision.
+- Use the block-render oscillator APIs called by the six voices. The unused single-sample oscillator APIs are excluded from the FM-1 source copy; the upstream LXR submodule remains unchanged.
+- Do not import XOX/AMI/CLAY/Drone code or the original LXR sequencer into this DSP stage.
+
 ## Source-build findings
 
 The upstream LXR root Makefile builds two independent firmware images (STM32 Cortex-M4 and AVR front panel) and combines them with FirmwareImageBuilder. The STM32 Makefile discovers and compiles every C/C++/assembly source under `mainboard/LxrStm32`; it is not a suitable build manifest for this port.
@@ -149,7 +156,7 @@ The original voice initializers establish non-neutral defaults that must be pres
 
 ### Still open before compiling the host
 
-1. Complete call-graph closure for every helper/table and compile-time define, including sample-ROM/user-sample dependencies and all conditional paths.
+1. Complete call-graph closure for every helper/table and compile-time define, confirming excluded sample-ROM/user-sample dependencies are absent from the FM-1 source copy.
 2. Determine which MIDI/sequencer symbols can be represented by narrow compatibility headers/functions without changing DSP calculations.
 3. Inspect the pinned FM-1 BSP audio example's linker, startup, build and packaging scripts.
 4. Confirm actual FM-1 sample rate, then derive the LXR block deadline for the selected block size.
@@ -159,7 +166,7 @@ The original voice initializers establish non-neutral defaults that must be pres
 
 - `DSPAudio/Samples.c` contains the embedded `crashSample[32768]` waveform used by the crash/sample oscillator path. Keep the original sample bytes unchanged.
 - Oscillator waveform IDs `0x00..0x05` are the built-in synthesis/noise/crash choices; IDs from `OSC_SAMPLE_START = 0x06` address user samples.
-- User-sample playback is not self-contained in `Oscillator.c`: it calls `sampleMemory_getNumSamples()` and `sampleMemory_getSampleInfo()`. The original `SampleMemory.c` depends on `Hardware/SD_FAT/SPI_routines.h` and writes sample metadata through STM32-specific `FLASH_If_*` routines into fixed STM32 flash addresses. A faithful FM-1 port must provide an equivalent sample catalog/data provider and preserve one-shot sample playback; a dummy provider that always returns zero would remove an original oscillator feature and is not an acceptable final implementation.
+- User-sample playback in the upstream source calls `sampleMemory_getNumSamples()` and `sampleMemory_getSampleInfo()`, but this feature is explicitly excluded from the FM-1 product scope. Do not port `SampleMemory.c`, the SD/FAT import path or an equivalent sample catalog/provider. The FM-1 oscillator preparation step removes these dependencies while preserving the separate built-in Crash path.
 - The STM32 sample storage path comprises `SampleMemory.c/.h` and `flash_if.c/.h`, plus the SD/FAT import path. The FM-1 storage layout and safe flash regions must be resolved before this path is integrated; do not reuse STM32 flash addresses.
 - `DSPAudio/random.c` is only a wrapper around the STM32 hardware RNG (`RCC_AHB2PeriphClockCmd`, `RNG_Cmd`, `RNG_GetRandomNumber`). Random oscillator/LFO behavior therefore has a hardware dependency. Replace only the random-number provider with an FM-1-compatible source while retaining the original call contract and verifying distribution/sequence-dependent DSP behavior.
 - `Oscillator.h` also includes the STM32 header and SampleRom header. This confirms that the oscillator's public header currently leaks both platform and storage dependencies; isolate those declarations in a narrow FM-1 compatibility boundary rather than importing the STM32 HAL or the whole SD subsystem into the DSP host.
@@ -224,7 +231,7 @@ Pinned BSP API inspected directly from `hugelton/felucca-bsp` commit `9670b5d340
 | Original dependency | FM-1 host contract |
 |---|---|
 | `GetRngValue()` / `initRng()` | Supply a 32-bit random provider with appropriate distribution and initialization. No matching RNG service was found in the inspected pinned BSP; choose and validate a target source before compiling noise paths. |
-| `sampleMemory_getNumSamples()` / `sampleMemory_getSampleInfo()` | Supply sample count, metadata and signed 16-bit sample data through a platform-neutral provider. Do not return zero permanently: that would remove user-sample oscillator playback. |
+| `sampleMemory_getNumSamples()` / `sampleMemory_getSampleInfo()` | Excluded from FM-1. Remove these references from the oscillator copy; do not add a dummy or production sample provider. |
 | `midiParser_calcDetune()` | Provide the exact original fine-detune conversion as a small DSP compatibility function; do not import the MIDI parser. |
 | `MidiNoteFrequencies[]`, `SEQ_DEFAULT_NOTE` | Keep the original frequency table and default-note constant available without linking the sequencer. |
 | `trigger_isGateModeOn()`, `trigger_triggerVoice()`, `voiceControl_noteOff()` | Gate disabled for DSP-only host; retain no-op hardware-side adapter functions for link closure, then implement real trigger behavior only with the later control/sequencer integration. |
@@ -232,10 +239,9 @@ Pinned BSP API inspected directly from `hugelton/felucca-bsp` commit `9670b5d340
 
 ### Source issues requiring golden-reference tests (not silently corrected)
 
-1. User-sample bounds check currently tests `waveform - OSC_SAMPLE_START > sampleMemory_getNumSamples()`. Since the count is a number of samples and the metadata array is indexed from zero, the equality case appears to permit an out-of-range index. Confirm against actual sample-bank conventions before changing.
-2. Interpolated user-sample and crash-sample paths read `sampleData[itg++]` / `crashSample[itg++]` and then read the next element. The final-sample boundary therefore needs explicit guard/padding verification; the original sample import does not visibly add a guard sample.
-3. The original sample oscillator is one-shot: phase advances only while the computed index is below `SampleInfo.size`. Preserve this exact behavior, including end-of-sample handling, in the initial golden tests.
-4. Several original interpolation expressions use `(phase & 20000) * 0.00000762939453125f`; preserve the source expression for the first baseline. Do not normalize it to a conventional phase mask without reference-output evidence.
+1. User-sample bounds and one-shot behavior are out of FM-1 scope because user-sample playback is excluded.
+2. Built-in Crash interpolation reads the next table value when interpolation is enabled. Verify the final-table boundary and any required guard/padding in the Crash-only golden tests.
+3. Several original interpolation expressions use `(phase & 20000) * 0.00000762939453125f`; preserve the source expression for the first baseline. Do not normalize it to a conventional phase mask without reference-output evidence.
 
 These are audit findings and test targets, not approved DSP changes.
 
@@ -256,8 +262,8 @@ Source: original LXR v1 `MidiParser.c`, `MidiNoteNumbers.h`, and `Sequencer/sequ
 ### Scalar-vs-block oscillator path
 
 - The mixer voice renderers call the block oscillator functions. Repository-wide code search found no call site for the public scalar `calcNextOscSample()` / `calcNextOscSampleFm()` outside their declarations/definitions.
-- Nevertheless, `Oscillator.c` compiles the scalar `calcNoise()` path, which reads ARM `APSR.V` after a 32-bit phase addition. The block noise path instead detects unsigned wrap using `lastPhase > phase`.
-- If the scalar API remains compiled, replace the APSR read with an explicit, tested signed-overflow predicate for the same 32-bit addition; do not conflate this with the block path's unsigned-wrap predicate. Add test vectors for positive/negative signed overflow, unsigned wrap without signed overflow, and phase reset (`phase == phaseInc`).
+- The scalar `calcNoise()` API reads ARM `APSR.V`, while the active `calcNoiseBlock()` path detects unsigned wrap using `lastPhase > phase`.
+- Source search found no external call sites for the scalar APIs; the FM-1 source-preparation step removes them. Do not port or emulate the APSR read. Preserve the block noise path exactly.
 - The scalar noise code also leaves the previous output unchanged when a phase wrap occurs but the random value is `<= 0x00ff`; when no wrap occurs it sets output to zero. Preserve this detail in any scalar compatibility implementation.
 
 ### Random provider decision still open
@@ -282,7 +288,7 @@ Source snapshot: `SonicPotions/LXR` commit `dee49689f3f0cdf8f9b7b5e79628cfdca1b7
 
 - Keep the original DSP-facing contract `sampleMemory_getNumSamples()` and `sampleMemory_getSampleInfo(index)`, but do not preserve raw STM32 addresses.
 - Replace `SampleInfo.offset` semantics at the platform boundary with a safe FM-1 sample-data accessor or a resolved RAM pointer. A raw integer address cannot be assumed valid on the FM-1 memory map.
-- Preserve signed 16-bit sample data and sample-count units exactly. Keep the six-voice DSP and user-sample one-shot behavior unchanged.
+- User-sample storage and one-shot playback are not ported. Keep the six-voice DSP and built-in Crash path unchanged.
 - A RAM-backed catalog is the simplest first implementation only if the full catalog fits the measured RAM budget. Otherwise use a supported storage/read mechanism and cache/pin sample data before audio rendering; do not perform FAT or blocking storage reads inside the audio ISR.
 - Establish an explicit import format: WAV PCM, mono, signed 16-bit little-endian; validate RIFF/WAVE, fmt and data chunks, channel count, bit depth, and length. Either reject unsupported formats or convert them off the audio thread. The original firmware did not perform these validations, so this is an FM-1 storage-layer requirement, not a DSP algorithm change.
 - Preserve sample enumeration deterministically by sorting names or writing a manifest; the original FAT enumeration order is not stable across card implementations.
@@ -291,11 +297,7 @@ Source snapshot: `SonicPotions/LXR` commit `dee49689f3f0cdf8f9b7b5e79628cfdca1b7
 
 ### Confirmed source hazards
 
-1. The oscillator's user-sample bounds check uses `index > sampleCount`, not `index >= sampleCount`. The equality case can request metadata at index `sampleCount`, one past the last valid entry. Treat as a confirmed source defect to fix at the FM-1 sample-provider boundary and cover with tests.
-2. Interpolated playback reads `sampleData[itg++]` and then `sampleData[itg]`; at the final sample this can read beyond the sample. A guard sample or a final-index clamp is required. This must be fixed without changing the audible interpolation curve for in-range samples.
-3. `findDataChunk()` searches for the ASCII bytes `data` without validating the RIFF/WAVE container or `fmt` chunk. A malformed/unsupported WAV can be imported as if it were compatible PCM.
-4. Directory enumeration is unsorted, so waveform sample numbers can refer to different files if FAT order changes.
-5. Sample length and read APIs use mixed units: `sd_getActiveSampleLength()` reports bytes; `sd_readSampleData(data,size)` takes a count of 16-bit words and internally requests `size * 2` bytes; `SampleInfo.size` stores 16-bit sample count. The FM-1 importer must make each unit explicit.
+The sample-import, catalog-index, FAT-order and one-shot bounds hazards above are historical findings for the excluded user-sample feature. They are not FM-1 implementation tasks. The only sample asset retained in this port is the built-in Crash table, whose interpolation boundary is covered separately.
 
 ### Crash sample is separate
 
@@ -457,7 +459,7 @@ Inspected the pinned original files at `SonicPotions/LXR@dee49689f3f0cdf8f9b7b5e
 
 1. Determine the upstream build's C inline mode and compile flags; compile the original `BufferTools.c` with the current FM-1 headers using the pinned pi32v2 compiler.
 2. Inspect the resulting object/undefined-symbol list to determine whether `dither_process()` and `GetRngValue()` remain link dependencies when `USE_AMP_FILTER` is disabled.
-3. Compile the original `lfo.c` and `Oscillator.c` only after the RNG and note/detune/APSR interfaces are explicit. Add a seeded RNG test provider before any audio golden tests.
+3. Compile the block-render oscillator copy after the RNG and note/detune interfaces are explicit. The single-sample APSR path is removed because no voice calls it. Add a seeded RNG test provider before audio golden tests.
 4. Keep the production hardware RNG adapter blocked until physical FM-1 validation is available.
 
 This checkpoint records source-level findings only. No RNG hardware test, pi32v2 compile, DSP link, firmware image, flash or audio-device test has been performed.
@@ -530,7 +532,7 @@ Inspected the pinned `Oscillator.c/.h`, `lfo.c/.h`, `random.c/.h`, `MidiParser.c
 - The pinned detune function is a small exact formula using `SEMITONE_UP = 1.0594630943592952645618252949463f`; it computes `frac = value / 127.f - 0.5f`, then `cent = 1 + frac * (SEMITONE_UP - 1)`. Preserve the original expression and float precision; do not substitute a conventional +/-50-cent implementation or the unused `SEMITONE_DOWN` constant.
 - `MidiNoteFrequencies[128]` is a static frequency table in `MidiNoteNumbers.h`; `SEQ_DEFAULT_NOTE` is the compile-time value 63. These can be isolated from the MIDI/sequencer runtime, but their values must remain source-identical.
 - `fast_log2()` calls CMSIS `__CLZ`. The pinned ARM implementation uses the hardware `CLZ` instruction, whose defined result for zero is 32. Any FM-1 replacement must preserve that edge case; plain `__builtin_clz(0)` is not a safe substitute.
-- The APSR V-flag read is confined to the single-sample `calcNoise()` path. Source search found no external call sites for `calcNextOscSample()`, `calcNextOscSampleFm()` or their single-sample helpers; the six original voices call the block-render APIs. The original LXR Makefile also links with `--gc-sections`, so this unreferenced single-sample path is discarded in the original build. The FM-1 preparation script now removes those dead APIs and their `calcNoise()` dependency while retaining `calcNoiseBlock()` unchanged. Therefore no APSR emulation is required for the active block-render path. This is a source-callsite conclusion; pi32v2 compilation and device verification are still pending.
+- The APSR V-flag read is confined to the single-sample `calcNoise()` path. Source search found no external call sites for `calcNextOscSample()`, `calcNextOscSampleFm()` or their single-sample helpers; the six original voices call the block-render APIs. The original LXR Makefile also links with `--gc-sections`, so this unreferenced single-sample path is discarded in the original build. The FM-1 preparation script removes those dead APIs and their `calcNoise()` dependency while retaining `calcNoiseBlock()` unchanged. No APSR emulation is required for the active block-render path.
 
 ### LFO
 
@@ -544,7 +546,7 @@ Inspected the pinned `Oscillator.c/.h`, `lfo.c/.h`, `random.c/.h`, `MidiParser.c
 - `initRng()` is called by original `main.c` during startup. FM-1 host startup must initialize its selected provider before any DSP or sequencer call site can request a value.
 - The adapter contract remains a full unsigned 32-bit return value. Test-only deterministic seeded values are suitable for repeatable tests but do not reproduce the original STM32 hardware RNG sequence or establish production noise equivalence.
 
-No oscillator, LFO, MIDI, sequencer or RNG source has been ported or modified in this checkpoint. The APSR V-flag behavior and production RNG source remain explicit blockers; no pi32v2 compile or device audio test has been performed.
+The upstream LXR submodule remains unchanged. FM-1-only support now includes the exact detune adapter, host-only deterministic RNG provider, and a source-preparation script that retains block-render oscillator code while excluding user samples and unused single-sample APIs. The production RNG source remains unresolved. No pi32v2 compile, complete DSP link or device audio test has been performed.
 
 
 ### Final-link correction — dither is not garbage-collected
@@ -561,7 +563,7 @@ The original LXR Makefile does use `-Wl,--gc-sections`, but the FM-1 application
 
 ### APSR flag investigation note
 
-A local compiler probe was run with Clang 17 targeting ARM Cortex-M4/Thumb, using the same essential sequence as `calcNoise()`: a `uint32_t` phase addition followed by an inline-assembly `MRS APSR`. At `-O3`, Clang emitted a plain `ADD` (not flag-setting `ADDS`) before `MRS`. This demonstrates that reading APSR after a C unsigned addition does not, by itself, guarantee that the V flag describes that addition. It does **not** establish what the original ARM GCC version emitted for the LXR firmware. The original GCC binary/toolchain is not present here, so the exact legacy behavior remains unverified. Do not synthesize a software V flag or change the noise retrigger logic until the original compiler behavior is pinned.
+A local Clang 17 ARM-target probe showed that a C unsigned addition followed by `MRS APSR` may compile to a plain `ADD`, not `ADDS`; the original GCC code-generation behavior was not established. This investigation is now historical only: the FM-1 block-render source copy excludes the unreferenced single-sample `calcNoise()` path, so no APSR emulation is needed for the active six-voice render path.
 
 The CMSIS `__CLZ` dependency has now been implemented in `lxr_arm_compat.h` with the ARM-defined zero result of 32, and host assertions cover 0, 1, 0x00010000, 0x7fffffff and 0x80000000. The expanded test passed under native GCC 14 and Clang 17. This is host-only verification; the pi32v2 target compile is still pending.
 
