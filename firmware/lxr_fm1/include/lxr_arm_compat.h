@@ -6,6 +6,18 @@
 #define LXR_FM1_ARM_COMPAT_H
 #include <stdint.h>
 
+/* CMSIS __CLZ semantics: the ARM CLZ instruction returns 32 for zero. */
+static inline uint8_t __CLZ(uint32_t value)
+{
+    uint8_t count = 0;
+    if (value == 0u) return 32u;
+    while ((value & 0x80000000u) == 0u) {
+        value <<= 1;
+        ++count;
+    }
+    return count;
+}
+
 static inline int32_t lxr_fm1_signed_lane(uint32_t value)
 {
     value &= 0xffffu;
