@@ -28,7 +28,7 @@ if [ ! -x "$OBJDUMP" ] && ! command -v "$OBJDUMP" >/dev/null 2>&1; then
     exit 1
 fi
 sh "$HERE/prepare_mixer.sh"
-CFLAGS="-target $TARGET -std=c11 -fgnu89-inline -Os -ffunction-sections -fdata-sections -Wall -Wextra"
+CFLAGS="-target $TARGET ${LXR_CPU_FLAGS:-} -std=c11 -fgnu89-inline -Os -ffunction-sections -fdata-sections -Wall -Wextra"
 INCLUDES="-I$INC -I$DSP -I$SRC/MIDI -I$SRC"
 echo "CC prepared original mixer.c"
 # shellcheck disable=SC2086
