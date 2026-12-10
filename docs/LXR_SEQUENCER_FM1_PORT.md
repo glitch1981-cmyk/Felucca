@@ -105,3 +105,22 @@ The source also explains why the stored destination is offset only for the lower
 - `mainboard/LxrStm32/src/MIDI/frontPanelParser.c`, `FRONT_SET_P1_DEST` and `FRONT_SET_P2_DEST` (lines 453–475), receives the real parameter number. If it is nonzero and below 128, it increments it before storing it in the sequencer step; values 128 and above are stored unchanged.
 
 Therefore the original UI-to-step conversion is exactly: `destination = parameter_id + 1` for parameter IDs 1–126, and `destination = parameter_id` for IDs 128 and above. Parameter ID 0 is the Off entry and ID 127 is not present as a valid target in the source table. The later sequencer automation-node-to-MIDI conversion sends the stored destination unchanged as the CC number for the lower range, or subtracts 128 for CC2. Do not collapse these two different conversion boundaries into one generic parameter-ID offset.
+
+
+## Exact original automation target whitelist — verified and enforced
+
+The pinned AVR source `front/LxrAvr/Menu/Cc2Text.c` contains 205 active `modTargets[]` entries including Off. Resolving each active entry through the pinned STM32 `ParameterArray.h` enum yields 204 unique non-Off parameter IDs. The original `frontPanelParser.c` conversion then produces these stored step destinations:
+
+`2–5, 7–97, 100–160, 173–214, 221–226`.
+
+This excludes Off/ID 0, reserved IDs 5/97/98/127 where applicable, the unexposed LFO voice/target selectors, and all other values not present in the active UI target list. The generic CC/CC2 wire ranges are not themselves a valid-target whitelist.
+
+The FM-1 automation encoder now checks this exact whitelist before emitting a message. It rejects all other 8-bit destinations, including destination 1, 6, 98, 99, 161–172, 215–220, 227–254, and 255. Host regression tests exhaustively check all 256 possible stored values and verify the corresponding CC/CC2 status/data1 encoding for every accepted value.
+
+Sources:
+- `front/LxrAvr/Menu/Cc2Text.c`: active `modTargets[]` entries and `modTargetVoiceOffsets[]` ranges 2–35, 36–69, 70–103, 104–136, 137–170, 171–204.
+- `mainboard/LxrStm32/src/MIDI/ParameterArray.h`: numeric `ParamEnums` values.
+- `mainboard/LxrStm32/src/MIDI/frontPanelParser.c`: `FRONT_SET_P1_DEST` / `FRONT_SET_P2_DEST` lower-range +1 conversion.
+- Pinned upstream revision: `dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`.
+
+This whitelist gate prevents unsupported targets from reaching the later DSP bridge. It does not yet implement the original CC/CC2 parameter-specific DSP setters or baseline restore.
