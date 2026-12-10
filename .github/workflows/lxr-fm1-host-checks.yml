@@ -71,7 +71,7 @@ jobs:
           echo "JIELI_TOOLCHAIN=$RUNNER_TEMP/jieli/toolchain" >> "$GITHUB_ENV"
 
       - name: Inspect target binutils layout
-        run: find "$RUNNER_TEMP/jieli/toolchain" -maxdepth 5 -type f | grep -E '/(nm|llvm-nm|objdump|ld)$' || true
+        run: find -L "$RUNNER_TEMP/jieli/toolchain" -maxdepth 5 \( -name nm -o -name llvm-nm -o -name objdump -o -name ld \) -print
 
       - name: Compile and relocatably link DSP plus ALNK0 host for pi32v2
         run: sh firmware/lxr_fm1/build_target_objects.sh
