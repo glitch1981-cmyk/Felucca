@@ -32,6 +32,9 @@
 #define LXR_SEQ_NUM_STEPS        128u
 #define LXR_SEQ_MAIN_STEPS       16u
 #define LXR_SEQ_SUBSTEPS         8u
+#define LXR_SEQ_NO_AUTOMATION       0xffu
+#define LXR_SEQ_DEFAULT_VOLUME      100u
+#define LXR_SEQ_DEFAULT_PROBABILITY 127u
 #define LXR_SEQ_DEFAULT_NOTE     63u
 #define LXR_SEQ_STEP_ACTIVE_MASK 0x80u
 #define LXR_SEQ_STEP_VOLUME_MASK 0x7fu
