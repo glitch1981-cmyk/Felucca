@@ -33,7 +33,7 @@
 
 ## Clock and block-size adaptation
 
-- The existing Felucca FM-1 audio integration declares TIMER4 ticks per I2S frame as 544 at 24 MHz, i.e. 44,117.647 Hz. This is a host-side reference to verify against the pinned BSP/real hardware before finalizing LXR's sample-rate constant.
+- An earlier integration estimate used 544 TIMER4 ticks per I2S frame at 24 MHz (44,117.647 Hz). This has not been verified against the pinned BSP's actual clock setup or a physical FM-1 and must not be treated as the sample rate.
 - Original LXR uses `REAL_FS = 44002.7573529412f`. Although `config.h` initially defines `OUTPUT_DMA_SIZE = 32`, `AudioCodecManager.h` sets `DMA_MODE_ACTIVE = 1`, so `config.h` overrides the effective block size to **16 frames**.
 - The original LFO dispatch rate is therefore `REAL_FS / 16 ≈ 2750.17 Hz`, not ~1375 Hz. Preserve this 16-frame update cadence when batching calls into the FM-1 DMA buffer.
 - Establish the actual FM-1 rate and half-buffer frame count before calculating the deadline; derive only the FM-1 output boundary from those measured values. Do not silently alter the original DSP update cadence.
@@ -112,7 +112,7 @@ Pinned BSP source: `hugelton/felucca-bsp` at `9670b5d34082700d0a7413eb6264abe175
 - The build extracts `.text`, `.data`, and `.ram_text` separately and assembles the flat image using linker symbols. The RAM-text region is required for code that must execute while flash is busy.
 - Packaging is separate from compiling. The BSP README requires the update loader package entry `ota.bin`, then `tools/fm1pkg.py` and `tools/fm1_install.py`; a raw loader binary is not a valid package entry.
 - The pinned `boards/fm1/fm1_audio.h` exposes the ALNK0 double-buffer API and describes signed `int32_t` stereo samples in 24-bit left-justified format. Do not substitute the newer BSP's changed Q23/right-justified contract: this project is pinned to the older commit above.
-- The pinned BSP snapshot does not contain the later `docs/BOARD_IO.md` audio-rate contract or `FM1_AUDIO_RATE` API. The nominal/actual FM-1 sample rate therefore remains a verification item; the 544-tick / 24 MHz figure is a current reference, not yet confirmed against this pinned source and real device.
+- The pinned BSP snapshot does not contain the later `docs/BOARD_IO.md` audio-rate contract or `FM1_AUDIO_RATE` API. The nominal/actual FM-1 sample rate therefore remains unverified. The 544-tick / 24 MHz figure is only an earlier estimate and is not used for `REAL_FS`; the FM-1 shim retains the original LXR reference rate until a measured host rate is available.
 
 ### Updated exact state
 
@@ -299,3 +299,14 @@ User-approved direction for the product interface:
 - Corrected the DSP port map's top-level block-size statement: the effective original LXR active block is 16 frames, not 32.
 - Latest branch commit: `70a2ea89bdf78a47a78beaa7f2b164cb0c306d6d`; branch HEAD was checked against this exact commit.
 - Next: run the compatibility tests with pi32v2, compile original `BufferTools.c` against the adapter, and close its dither/RNG references before admitting it into the voice build.
+
+
+## CPU0 ALNK0 host checkpoint — 2026-12-10
+
+- Added a CPU0 ALNK0 double-buffer host scaffold in `firmware/lxr_fm1/audio_host.c`. It follows the pinned BSP's pending/ack/free-half ISR sequence, allocates two 16-frame stereo halves, clears the DMA buffer before start, and stops audio on renderer failure.
+- Added `render_adapter.c` to call the original LXR `mixer_calcNextSampleBlock()` with two separate stereo int16 scratch buses. The two buses are combined only at the final FM-1 output boundary.
+- Re-read the pinned BSP audio header and corrected a format mismatch: ALNK0 is signed 24-bit left-justified in int32 words. The output adapter now uses the upper 24 bits (low eight bits zero) and saturates to `0x80000000..0x7FFFFF00`; it no longer emits right-justified Q23.
+- Added source preparation for the original mixer. Only STM32 jack GPIO selection and trigger/sequencer phase side effects are isolated; original routing enum and two software buses remain.
+- Added a BPM-only provider for the original LFO sync code, defaulting to the original startup tempo of 120 BPM. This is not a sequencer implementation.
+- Updated the host CI matrix to compile the prepared mixer and render adapter under Clang in addition to the oscillator. The new CI run is in progress at this checkpoint.
+- The pinned LXR submodule remains unchanged. No six-voice DSP link, pi32v2 firmware link/package, physical audio playback, or device timing measurement has been completed. The renderer symbol is intentionally unresolved until the DSP graph and initialization are ported.
