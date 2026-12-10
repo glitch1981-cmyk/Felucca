@@ -68,6 +68,7 @@ jobs:
         run: |
           git submodule update --init firmware/lxr
           git submodule update --init firmware/bsp
+          git submodule update --init firmware/engines
 
       - name: Install JieLi pi32v2 toolchain
         run: |
