@@ -7,6 +7,7 @@
  * complete upstream license terms and disclaimer.
  */
 #include "lxr_fm1_sequencer_playback.h"
+#include "lxr_fm1_sequencer_edit.h"
 
 static uint8_t effective_length(const lxr_fm1_pattern_set_t *patterns,
                                 uint8_t pattern, uint8_t track)
@@ -45,6 +46,7 @@ uint8_t lxr_fm1_seq_playback_init(lxr_fm1_seq_playback_t *state,
     state->active_pattern = active_pattern;
     state->pending_pattern = active_pattern;
     state->load_pending_flag = 0u;
+    state->new_pattern_available = 0u;
     state->reset_bar_on_pattern_change = 0u;
     state->muted_tracks = 0u;
     state->running = 0u;
@@ -106,6 +108,12 @@ uint8_t lxr_fm1_seq_playback_set_roll(lxr_fm1_seq_playback_t *state,
     return 1u;
 }
 
+void lxr_fm1_seq_playback_set_new_pattern_available(lxr_fm1_seq_playback_t *state, uint8_t available)
+{
+    if (state != 0)
+        state->new_pattern_available = (uint8_t)(available != 0u);
+}
+
 uint8_t lxr_fm1_seq_playback_set_next_pattern(lxr_fm1_seq_playback_t *state, uint8_t pattern)
 {
     if (state == 0 || pattern >= LXR_SEQ_NUM_PATTERNS)
@@ -142,7 +150,8 @@ uint8_t lxr_fm1_seq_playback_set_running(lxr_fm1_seq_playback_t *state,
 }
 
 uint8_t lxr_fm1_seq_playback_advance(lxr_fm1_seq_playback_t *state,
-                                     const lxr_fm1_pattern_set_t *patterns,
+                                     lxr_fm1_pattern_set_t *patterns,
+                                     const lxr_fm1_temp_pattern_t *temp_pattern,
                                      lxr_fm1_seq_random_fn next_random,
                                      void *random_context,
                                      lxr_fm1_seq_trigger_event_t events[LXR_SEQ_MAX_STEP_EVENTS],
@@ -197,6 +206,12 @@ uint8_t lxr_fm1_seq_playback_advance(lxr_fm1_seq_playback_t *state,
             if (state->reset_bar_on_pattern_change)
                 state->bar_counter = 0u;
             state->load_pending_flag = 0u;
+            if (state->new_pattern_available) {
+                if (temp_pattern == 0 ||
+                    !lxr_fm1_seq_activate_tmp_pattern(patterns, state->active_pattern, temp_pattern))
+                    return 0u;
+                state->new_pattern_available = 0u;
+            }
             state->active_pattern = state->pending_pattern;
             set_step_indices_to_pattern_start(state, patterns);
             if (pattern_changed != 0)
