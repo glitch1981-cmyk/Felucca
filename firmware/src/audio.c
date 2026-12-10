@@ -40,11 +40,22 @@ static uint32_t audio_cpu_rem;                         /* keep the fractional II
 static __attribute__((noinline)) void uac_tap_q15(int32_t *out, uint32_t n)
 {
     uint32_t i;
+#if FELUCCA_LXR
+    /* LXR sums two signed-16-bit stereo buses into the app's 32-bit Q15
+     * workspace. Match the DAC's 24-bit scaling so the USB tap cannot clip
+     * when both original LXR buses carry signal. */
+    for (i = 0; i < 2u * n; i++)
+        out[i] *= 1 << OUT_SHIFT;
+    uac_tap(out, n);
+    for (i = 0; i < 2u * n; i++)
+        out[i] >>= OUT_SHIFT;
+#else
     for (i = 0; i < 2u * n; i++)
         out[i] *= 256;
     uac_tap(out, n);
     for (i = 0; i < 2u * n; i++)
         out[i] >>= 8;
+#endif
 }
 #endif
 
@@ -76,9 +87,18 @@ static void audio_block(int32_t *out, uint32_t n)       /* mix (fx.c), then Q15 
 #endif
     if (fx_usb_fixed)                                   /* USB LEVEL FIXED: USB took the full level, the DAC */
         usb_fixed_dac(out, n);                          /* (speaker, headphones) gets MASTER's (fx.c) */
-    if (!scope_mix)                                     /* the HOME scope (SCOPE OUT): the music, before the click */
-        for (i = 1; i < n; i += 2u)                     /* (MIX: fx.c mix_block took it) */
+    if (!scope_mix) {                                   /* the HOME scope (SCOPE OUT): the music, before the click */
+        for (i = 1; i < n; i += 2u) {
+#if FELUCCA_LXR
+            int32_t sample = out[2u * i];
+            if (sample > 32767) sample = 32767;
+            if (sample < -32768) sample = -32768;
+            scope_buf[scope_w++ & (SCOPE_N - 1u)] = (int16_t)sample;
+#else
             scope_buf[scope_w++ & (SCOPE_N - 1u)] = (int16_t)out[2u * i];
+#endif
+        }
+    }
     click_render(out, n);                               /* the metronome (click.c): the DAC only, not USB */
     for (i = 0; i < n; i++) {
         out[2u * i] *= 1 << OUT_SHIFT;
