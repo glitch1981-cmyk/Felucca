@@ -56,7 +56,7 @@ uint8_t lxr_fm1_seq_playback_init(lxr_fm1_seq_playback_t *state,
 
 uint8_t lxr_fm1_seq_playback_set_next_pattern(lxr_fm1_seq_playback_t *state, uint8_t pattern)
 {
-    if (state == 0 || pattern > 9u)
+    if (state == 0 || pattern >= LXR_SEQ_NUM_PATTERNS)
         return 0u;
     state->pending_pattern = pattern;
     state->load_pending_flag = 1u;
@@ -103,7 +103,7 @@ uint8_t lxr_fm1_seq_playback_advance(lxr_fm1_seq_playback_t *state,
     uint8_t boundary = 0u;
 
     if (state == 0 || patterns == 0 || events == 0 || event_count == 0 ||
-        state->active_pattern >= LXR_SEQ_NUM_PATTERNS || state->pending_pattern > 9u || next_random == 0)
+        state->active_pattern >= LXR_SEQ_NUM_PATTERNS || state->pending_pattern >= LXR_SEQ_NUM_PATTERNS || next_random == 0)
         return 0u;
 
     *event_count = 0u;
@@ -128,12 +128,14 @@ uint8_t lxr_fm1_seq_playback_advance(lxr_fm1_seq_playback_t *state,
         if (state->active_pattern == state->pending_pattern) {
             const lxr_fm1_pattern_setting_t *setting =
                 &patterns->settings[state->active_pattern];
+            if (setting->next_pattern > 9u)
+                return 0u;
             if ((state->bar_counter % ((uint16_t)setting->change_bar + 1u)) == 0u)
                 state->pending_pattern = setting->next_pattern;
             else
                 state->pending_pattern = state->active_pattern;
 
-            if (state->pending_pattern == 8u || state->pending_pattern == 9u) {
+            if (state->pending_pattern >= 8u) {
                 const uint8_t limit = (uint8_t)(state->pending_pattern - 8u + 2u);
                 state->pending_pattern = (uint8_t)(next_random(random_context) % limit);
             }
