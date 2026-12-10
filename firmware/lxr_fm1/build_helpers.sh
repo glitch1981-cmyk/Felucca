@@ -29,7 +29,7 @@ fi
 
 mkdir -p "$OUT"
 rm -f "$OUT"/*.o
-CFLAGS="-target $TARGET -std=c11 -fgnu89-inline -Os -ffunction-sections -fdata-sections -Wall -Wextra"
+CFLAGS="-target $TARGET ${LXR_CPU_FLAGS:-} -std=c11 -fgnu89-inline -Os -ffunction-sections -fdata-sections -Wall -Wextra"
 INCLUDES="-I$INC -I$DSP -I$SRC"
 
 # These four modules are self-contained DSP helpers. They contain no STM32
