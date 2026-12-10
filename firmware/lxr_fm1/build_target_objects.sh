@@ -30,7 +30,8 @@ TARGET="${LXR_TARGET:-pi32v2}"
 "$CC" -target "$TARGET" -std=c11 -Os -ffunction-sections -fdata-sections -Wall -Wextra \
     -I"$HERE/include" -c "$HERE/src/lxr_fm1_sequencer_playback.c" \
     -o "$OUT/lxr_fm1_sequencer_playback.o"
-"$CC" -target "$TARGET" -std=c11 -Os -ffunction-sections -fdata-sections -Wall -Wextra \
+"$CC" -target "$TARGET" -mcpu=r3 -mfprev1 -ffp-contract=off -std=c11 -Os \
+    -ffunction-sections -fdata-sections -Wall -Wextra \
     -I"$HERE/include" -c "$HERE/src/lxr_fm1_sequencer_clock.c" \
     -o "$OUT/lxr_fm1_sequencer_clock.o"
 
