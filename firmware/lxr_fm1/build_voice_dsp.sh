@@ -30,7 +30,7 @@ OUT="$HERE/build/voice_dsp"
 mkdir -p "$OUT"
 rm -f "$OUT"/*.o "$OUT"/*.symbols
 sh "$HERE/prepare_voices.sh"
-CFLAGS="-target $TARGET -std=c11 -fgnu89-inline -Os -ffunction-sections -fdata-sections -Wall -Wextra"
+CFLAGS="-target $TARGET ${LXR_CPU_FLAGS:-} -std=c11 -fgnu89-inline -Os -ffunction-sections -fdata-sections -Wall -Wextra"
 INCLUDES="-I$HERE/include -I$DSP -I$MIDI -I$SRC"
 for unit in 1PoleLp BufferTools dither ResonantFilter transientGenerator lfo modulationNode DrumVoice Snare CymbalVoice HiHat; do
     echo "CC original $unit.c"
