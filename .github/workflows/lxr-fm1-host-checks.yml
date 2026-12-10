@@ -39,3 +39,12 @@ jobs:
         env:
           CC: ${{ matrix.compiler == 'clang' && 'clang' || 'gcc' }}
         run: sh firmware/lxr_fm1/test_host.sh
+
+      - name: Compile block oscillator with host Clang
+        if: matrix.compiler == 'clang'
+        env:
+          JIELI_TOOLCHAIN: /usr
+          LXR_CC: clang
+          LXR_TARGET: x86_64-linux-gnu
+          LXR_OBJDUMP: objdump
+        run: sh firmware/lxr_fm1/build_oscillator.sh
