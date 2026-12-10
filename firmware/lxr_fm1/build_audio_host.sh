@@ -30,18 +30,24 @@ INCLUDES="-I$HERE/include -I$BSP/chip -I$BSP/boards/fm1"
 echo "CC CPU0 ALNK0 audio host"
 # shellcheck disable=SC2086
 "$CC" $CFLAGS $INCLUDES -c "$HERE/audio_host.c" -o "$OUT/audio_host.o"
+# The BSP ISR wrapper is target assembly, not a C function. Compile the exact
+# pinned wrapper here so the eventual application link owns the real vector.
+"$CC" -target "$TARGET" -c "$BSP/chip/fm1_isr.S" -o "$OUT/fm1_isr.o"
 "$OBJDUMP" -t "$OUT/audio_host.o" > "$OUT/audio_host.symbols"
+"$OBJDUMP" -t "$OUT/fm1_isr.o" > "$OUT/fm1_isr.symbols"
 for required in fm1_alnk0_irq lxr_fm1_audio_start lxr_fm1_audio_stop lxr_fm1_audio_fault; do
     if ! grep -Eq "[[:space:]]$required$" "$OUT/audio_host.symbols"; then
         echo "error: required audio-host symbol missing: $required" >&2
         exit 1
     fi
 done
-for required in isr_alnk0 lxr_fm1_render_audio_half; do
-    if ! grep -Eq "UND.*[[:space:]]$required$" "$OUT/audio_host.symbols"; then
-        echo "error: expected link boundary missing: $required" >&2
-        exit 1
-    fi
-done
-echo "PASS: CPU0 ALNK0 host object compiled for $TARGET against pinned BSP."
+if ! grep -Eq "[[:space:]]isr_alnk0$" "$OUT/fm1_isr.symbols"; then
+    echo "error: BSP ALNK0 assembly wrapper missing isr_alnk0" >&2
+    exit 1
+fi
+if ! grep -Eq "UND.*[[:space:]]lxr_fm1_render_audio_half$" "$OUT/audio_host.symbols"; then
+    echo "error: expected renderer link boundary missing" >&2
+    exit 1
+fi
+echo "PASS: CPU0 ALNK0 host and pinned BSP ISR assembly compiled for $TARGET."
 echo "NOTE: renderer remains an explicit unresolved link boundary; no DSP link or audio device test."
