@@ -156,7 +156,6 @@ jobs:
         env:
           FELUCCA_LXR: "1"
           FELUCCA_LXR_AUDIO_TEST: "1"
-          FELUCCA_LXR_RNG_HW_PROBE: "1"
         run: python3 tools/build.py
 
       - name: Upload diagnostic firmware
