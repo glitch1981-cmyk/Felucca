@@ -12,7 +12,9 @@
  * Exact non-Off target whitelist from the pinned AVR modTargets[] table.
  * Convert parameter IDs to stored step destinations exactly as
  * frontPanelParser.c does: IDs 1..126 become ID+1; IDs >=128 stay unchanged.
- * Active target destinations: 2-5, 7-97, 100-160, 173-214, 221-226.
+ * MIDI-dispatchable destinations: 2-5, 7-97, 100-148, 155-160,
+ * 173-214, 221-226. IDs 149-154 are front-panel velocity-target
+ * selectors, not functional CC2 cases in the original MIDI parser.
  */
 static uint8_t destination_is_supported(uint8_t destination)
 {
@@ -22,6 +24,9 @@ static uint8_t destination_is_supported(uint8_t destination)
         0xff, 0xff, 0xff, 0xff, 0x01, 0xe0, 0xff, 0xff,
         0xff, 0xff, 0x7f, 0xe0, 0x07, 0x00, 0x00, 0x00
     };
+    /* PAR_VEL_DEST_1..6 require the dedicated front-panel target protocol. */
+    if (destination >= 149u && destination <= 154u)
+        return 0u;
     return (uint8_t)((target_bits[destination >> 3] &
                       (uint8_t)(1u << (destination & 7u))) != 0u);
 }
