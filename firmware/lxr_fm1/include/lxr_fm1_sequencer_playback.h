@@ -37,6 +37,7 @@ typedef struct {
     uint8_t track;
     uint8_t substep;
     uint8_t volume;
+    uint8_t midi_velocity;
     uint8_t note;
     uint8_t param1_number;
     uint8_t param1_value;
