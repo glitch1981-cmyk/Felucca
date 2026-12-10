@@ -61,4 +61,6 @@ The separate `lxr_fm1_sequencer_clock` core now ports the original 0.25 ms SysTi
 
 The separate `lxr_fm1_sequencer_record` data module now ports nearest-step quantization, live note recording (including the source's cross-pattern wrap correction), active/armed automation writes, and eight-substep main-step erase/reset. These data operations are host-tested but are not yet wired to the live playback/UI input path.
 
-The sequencer is still not complete. Automation-node dispatch, MIDI note/program-change output, hi-hat choke dispatch, background pattern activation, persistence, and FM-1 UI integration remain. Host tests cover storage, editing, recording/erase, playback, rolls, and clock/sync behavior with GCC and Clang; the target build compiles and relocatably links the sequencer objects with the pi32v2 toolchain.
+The separate `lxr_fm1_sequencer_automation` adapter ports the original two-node-per-track behavior: changing a lane's destination restores the previous destination through a host callback, then applies the new step value through a second callback. The FM-1 parameter-ID map and actual DSP parameter restore/apply callbacks still need to be connected.
+
+The sequencer is still not complete. MIDI note/program-change output, hi-hat choke dispatch, background pattern activation, persistence, and FM-1 UI integration remain. Host tests cover storage, editing, recording/erase, playback, rolls, and clock/sync behavior with GCC and Clang; the target build compiles and relocatably links the sequencer objects with the pi32v2 toolchain.
