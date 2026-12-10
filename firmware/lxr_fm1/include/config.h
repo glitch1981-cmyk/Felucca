@@ -9,6 +9,15 @@
 
 #include <stdint.h>
 
+#ifndef true
+#define true 1
+#endif
+#ifndef false
+#define false 0
+#endif
+#define UNUSED(x) ((void)(x))
+#define NUM_VOICES 3
+
 /* The original AudioCodecManager selects DMA_MODE_ACTIVE, making the
  * effective LXR DSP block 16 frames. Preserve that update cadence. */
 #define OUTPUT_DMA_SIZE 16
