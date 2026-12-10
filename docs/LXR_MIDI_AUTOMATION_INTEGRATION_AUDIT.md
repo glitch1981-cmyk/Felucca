@@ -190,3 +190,18 @@ The source audit found that stored destinations 149–154 (`PAR_VEL_DEST_1..6`) 
 The FM-1 sequencer automation encoder and event validator now reject 149–154 rather than accepting a target whose ordinary CC2 dispatch is a no-op. All other values continue to be checked against the source-derived target bitset. Tests explicitly cover rejection of all six IDs and atomic rejection when one automation lane contains such an ID.
 
 This is a correctness guard, not completion of the DSP bridge: the automation callbacks are still externally supplied, and original DSP setters, original-value storage, and `modNode_originalValueChanged()` have not yet been connected to the live FM-1 runtime.
+
+
+## FM-1 automation bridge contract added — 2026-12-11
+
+Added `lxr_fm1_automation_bridge.c` as a narrow adapter between the existing two-lane automation-node state machine and a source-derived DSP dispatch callback. The bridge now owns the exact wire/index mechanics:
+
+- CC destination `D`: wire `status=0xB0, data1=D`; original parser parameter number `D-1`; original-value slot `D`.
+- CC2 destination `D`: wire `status=0xF4, data1=D-128`; original parser parameter number `D`; original-value slot `D`.
+- Apply stores the incoming value in the original-value table, invokes the injected parameter-specific DSP dispatch, then notifies modulation with the original parser parameter number.
+- Restore reads the saved value and follows the same dispatch + modulation-notification path without overwriting the saved baseline.
+- Unsupported targets, including velocity selectors 149–154, are rejected before any callback.
+
+The new host contract test covers CC and CC2 encoding/indexes, saved-value restore, baseline preservation, notification ordering/count, and unsupported-target rejection. The test is added to the GCC and Clang CI matrix.
+
+**Boundary:** this is the tested bridge contract and callback plumbing, not yet the final DSP implementation. The injected dispatch callback still needs to be bound to the actual FM-1 LXR sound setters, and its modulation callback to the ported modulation node. The original monolithic `midiParser_ccHandler()` is deliberately not linked because it also pulls unrelated sequencer, front-panel, MIDI routing, and clock dependencies. No hardware test is claimed.
