@@ -50,3 +50,25 @@ jobs:
           LXR_LD: ld
           LXR_NM: nm
         run: sh firmware/lxr_fm1/build_dsp_objects.sh
+
+  target-pi32v2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+
+      - name: Initialize pinned LXR and FM-1 BSP sources
+        run: |
+          git submodule update --init firmware/lxr
+          git submodule update --init firmware/bsp
+
+      - name: Install JieLi pi32v2 toolchain
+        run: |
+          sh tools/get_toolchain.sh "$RUNNER_TEMP/jieli"
+          echo "JIELI_TOOLCHAIN=$RUNNER_TEMP/jieli/toolchain" >> "$GITHUB_ENV"
+
+      - name: Compile and relocatably link DSP plus ALNK0 host for pi32v2
+        run: sh firmware/lxr_fm1/build_target_objects.sh
