@@ -53,5 +53,8 @@ echo "CC FM-1 midi_detune_compat.c"
 echo "CC FM-1 random_fm1.c"
 "$CC" $CFLAGS -I"$INC" -c "$HERE/random_fm1.c" -o "$OUT/random_fm1.o"
 
-echo "PASS: platform-independent LXR helpers, detune and RNG API adapters compiled."
+echo "CC FM-1 LFO tempo provider"
+"$CC" $CFLAGS -I"$INC" -c "$HERE/tempo_fm1.c" -o "$OUT/tempo_fm1.o"
+
+echo "PASS: platform-independent LXR helpers, detune, RNG API and LFO tempo adapters compiled."
 echo "NOTE: compile-only; FM-1 RNG provider symbols remain unresolved."
