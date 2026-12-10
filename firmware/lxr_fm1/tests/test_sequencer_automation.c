@@ -34,12 +34,38 @@ static void apply(void *context, uint8_t track, uint8_t lane,
     mock->last_apply_value = value;
 }
 
+static void test_original_destination_encoding(void)
+{
+    lxr_fm1_seq_automation_message_t message;
+
+    assert(lxr_fm1_seq_automation_encode(1u, &message));
+    assert(message.status == LXR_SEQ_AUTOMATION_MIDI_CC);
+    assert(message.data1 == 1u); /* Upstream parser resolves parameter ID 0. */
+
+    assert(lxr_fm1_seq_automation_encode(127u, &message));
+    assert(message.status == LXR_SEQ_AUTOMATION_MIDI_CC);
+    assert(message.data1 == 127u); /* Upstream parser resolves parameter ID 126. */
+
+    assert(lxr_fm1_seq_automation_encode(128u, &message));
+    assert(message.status == LXR_SEQ_AUTOMATION_MIDI_CC2);
+    assert(message.data1 == 0u); /* Upstream parser resolves parameter ID 128. */
+
+    assert(lxr_fm1_seq_automation_encode(254u, &message));
+    assert(message.status == LXR_SEQ_AUTOMATION_MIDI_CC2);
+    assert(message.data1 == 126u); /* Upstream parser resolves parameter ID 254. */
+
+    assert(!lxr_fm1_seq_automation_encode(0u, &message));
+    assert(!lxr_fm1_seq_automation_encode(LXR_SEQ_NO_AUTOMATION, &message));
+    assert(!lxr_fm1_seq_automation_encode(1u, 0));
+}
+
 int main(void)
 {
     lxr_fm1_seq_automation_state_t state;
     lxr_fm1_seq_trigger_event_t event;
     mock_t mock;
 
+    test_original_destination_encoding();
     memset(&mock, 0, sizeof(mock));
     memset(&event, 0, sizeof(event));
     lxr_fm1_seq_automation_init(&state);
