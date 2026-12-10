@@ -257,12 +257,14 @@ def build_app():
     if lxr_obj is not None:
         link_objects.append(lxr_obj)
         tc("cc", "-std=c11", "-Os", "-ffunction-sections", "-fdata-sections",
+           "-isystem", str(sdk / "include_lib" / "newlib" / "include"),
            "-Ifirmware/lxr_fm1/include", "-c", FW / "lxr_fm1" / "lxr_fm1_rng_hw_probe.c",
            "-o", OUT / "lxr_fm1_rng_hw_probe.o")
         link_objects.append(OUT / "lxr_fm1_rng_hw_probe.o")
         if os.environ.get("FELUCCA_LXR_AUDIO_TEST") == "1":
             tc("cc", "-mcpu=r3", "-mfprev1", "-ffp-contract=off", "-std=c11", "-fgnu89-inline",
                "-Os", "-ffunction-sections", "-fdata-sections",
+               "-isystem", str(sdk / "include_lib" / "newlib" / "include"),
                "-Ifirmware/lxr_fm1/include",
                "-Ifirmware/lxr/mainboard/LxrStm32/src/DSPAudio",
                "-Ifirmware/lxr/mainboard/LxrStm32/src/MIDI",
