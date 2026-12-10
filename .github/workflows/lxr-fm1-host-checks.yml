@@ -68,6 +68,11 @@ jobs:
           CC: ${{ matrix.compiler == 'clang' && 'clang' || 'gcc' }}
         run: sh firmware/lxr_fm1/test_sequencer_record.sh
 
+      - name: Verify original LXR automation-node behavior
+        env:
+          CC: ${{ matrix.compiler == 'clang' && 'clang' || 'gcc' }}
+        run: sh firmware/lxr_fm1/test_sequencer_automation.sh
+
       - name: Render all six original LXR voices through the mixer
         if: matrix.compiler == 'clang'
         env:
