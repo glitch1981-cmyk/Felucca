@@ -1,0 +1,37 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Narrow ARM DSP compatibility primitives used by the original LXR sources.
+ * Implements packed signed-halfword saturating arithmetic for BufferTools.
+ */
+#ifndef LXR_FM1_ARM_COMPAT_H
+#define LXR_FM1_ARM_COMPAT_H
+#include <stdint.h>
+
+static inline int32_t lxr_fm1_signed_lane(uint32_t value)
+{
+    value &= 0xffffu;
+    return (value & 0x8000u) ? (int32_t)value - 0x10000 : (int32_t)value;
+}
+
+static inline uint32_t lxr_fm1_sat16_bits(int32_t value)
+{
+    if (value > 32767) value = 32767;
+    if (value < -32768) value = -32768;
+    return (uint32_t)value & 0xffffu;
+}
+
+static inline int32_t __QADD16(int32_t lhs, int32_t rhs)
+{
+    const uint32_t a = (uint32_t)lhs, b = (uint32_t)rhs;
+    const uint32_t lo = lxr_fm1_sat16_bits(lxr_fm1_signed_lane(a) + lxr_fm1_signed_lane(b));
+    const uint32_t hi = lxr_fm1_sat16_bits(lxr_fm1_signed_lane(a >> 16) + lxr_fm1_signed_lane(b >> 16));
+    return (int32_t)((hi << 16) | lo);
+}
+
+static inline int32_t __QSUB16(int32_t lhs, int32_t rhs)
+{
+    const uint32_t a = (uint32_t)lhs, b = (uint32_t)rhs;
+    const uint32_t lo = lxr_fm1_sat16_bits(lxr_fm1_signed_lane(a) - lxr_fm1_signed_lane(b));
+    const uint32_t hi = lxr_fm1_sat16_bits(lxr_fm1_signed_lane(a >> 16) - lxr_fm1_signed_lane(b >> 16));
+    return (int32_t)((hi << 16) | lo);
+}
+#endif
