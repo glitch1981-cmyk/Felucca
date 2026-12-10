@@ -431,3 +431,24 @@ scaffold must not be linked beside it.
 This is still not a completed application link or installable image. RAM/Flash
 fit, worst-case audio deadline, final package validity and physical FM-1
 playback remain unverified.
+
+## Diagnostic audio image built
+
+A full FM-1 application link and `.fwsc` package now pass in the
+`lxr-fm1-diagnostic` Actions artifact (run 48569795063). The image is
+153,872 bytes; `.data + .bss` is 9,820 / 73,728 bytes and the pool is
+0 / 368,640 bytes. The packaged `felucca.fwsc` is 610,286 bytes with
+identity `FM-1_900`.
+
+This is an audio-only diagnostic boot, not the final instrument UI or
+sequencer. It routes the original six LXR voices through Felucca's existing
+single ALNK0 DMA/ISR and triggers Drum 1–3, Snare, Cymbal and HiHat in turn
+every 250 ms. The diagnostic build omits the old UI and old synth path to
+keep the image small; it does not change the original LXR voice algorithms.
+
+The image explicitly opts into `lxr_fm1_rng_hw_probe.c`, which reads the
+two candidate BLE/baseband RNG registers documented by the pinned BSP.
+That hardware source is not yet validated on a physical FM-1, so this is a
+probe-only build, not a production RNG decision. The host tests and target
+build pass, but actual FM-1 playback, noise quality and audio deadline still
+require a device test.
