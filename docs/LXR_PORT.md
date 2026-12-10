@@ -310,3 +310,13 @@ User-approved direction for the product interface:
 - Added a BPM-only provider for the original LFO sync code, defaulting to the original startup tempo of 120 BPM. This is not a sequencer implementation.
 - Updated the host CI matrix to compile the prepared mixer and render adapter under Clang in addition to the oscillator. The new CI run is in progress at this checkpoint.
 - The pinned LXR submodule remains unchanged. No six-voice DSP link, pi32v2 firmware link/package, physical audio playback, or device timing measurement has been completed. The renderer symbol is intentionally unresolved until the DSP graph and initialization are ported.
+
+
+## Complete DSP object closure — 2026-12-10
+
+- The host CI now simulates the ALNK0 ISR using a test-only BSP stub. It verifies free-half selection, 16-frame render calls, flag acknowledgements, zeroing on render failure, and stop-on-fault behavior.
+- The original six voice engines and shared DSP units compile under Clang host target. The generated voice copies remove only physical trigger-gate output and its voiceControl_noteOff side effect; the synthesis, envelopes, filters, transients and modulation remain from the pinned source.
+- The source-ordered DSP initializer compiles. It follows original main.c: mixer init, parameter binding, six velocity modulation nodes, RNG init, then DrumVoice/Snare/HiHat/Cymbal initialization. Hardware trigger and sequencer startup are excluded.
+- build_dsp_objects.sh completed a relocatable host link of the full DSP object set. Its only unresolved symbols are lxr_fm1_rng_init, lxr_fm1_rng32, and standard C runtime memset. No STM32 GPIO, physical trigger-gate, sequencer tick/BPM or user-sample playback dependencies remain unresolved.
+- The pinned BSP contains fm1_ble_rng32() as a candidate RNG source, but its own header states the BLE/radio register path has not been tested on a physical FM-1. The provider is deliberately left unresolved rather than trusting unverified MMIO reads.
+- This is a host-target relocatable link, not a pi32v2 build. The CPU0 audio host has passed its host-stub ISR simulation, but not a real BSP target compile or device test. ALNK0 clock/rate, DMA deadline, CPU/RAM budget, final linker/package and physical FM-1 audio remain open.
