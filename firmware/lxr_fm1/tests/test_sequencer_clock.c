@@ -72,6 +72,7 @@ int main(void)
     memset(&playback, 0, sizeof(playback));
     memset(&mock, 0, sizeof(mock));
     mock.playback = &playback;
+    mock.patterns = &patterns;
     playback.running = 1u;
     playback.step_index[0] = 0u;
     assert(lxr_fm1_seq_clock_reset_and_tick(&clock, &playback, 100u,
@@ -86,6 +87,7 @@ int main(void)
     memset(&playback, 0, sizeof(playback));
     memset(&mock, 0, sizeof(mock));
     mock.playback = &playback;
+    mock.patterns = &patterns;
     playback.running = 1u;
     playback.step_index[0] = 3u;
     playback.master_step_count = 4u;
@@ -108,6 +110,7 @@ int main(void)
     memset(&playback, 0, sizeof(playback));
     memset(&mock, 0, sizeof(mock));
     mock.playback = &playback;
+    mock.patterns = &patterns;
     playback.running = 1u;
     playback.active_pattern = 0u;
     playback.last_master_step[0] = 0u; /* 16-step track */
