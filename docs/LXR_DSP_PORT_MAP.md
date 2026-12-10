@@ -440,3 +440,24 @@ Inspected the pinned original `DSPAudio/BufferTools.c` and `BufferTools.h`.
 1. Run the same tests with the JieLi compiler/target to confirm target compiler acceptance and packed result behavior.
 2. Compile the original `BufferTools.c` against this adapter and record all remaining unresolved dependencies (including dither declarations).
 3. Add golden vectors comparing the FM-1 helper with the original ARM intrinsic on an ARM reference build before admitting it into the full six-voice DSP path.
+
+
+## RNG and dither dependency audit follow-up — 2026-12-10
+
+Inspected the pinned original files at `SonicPotions/LXR@dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`:
+
+- `DrumVoice.c` calls `bufferTool_multiplyWithFloatBufferDithered()` only inside `#ifdef USE_AMP_FILTER`. The stock configuration leaves `USE_AMP_FILTER` undefined, so this dithered amplitude-filter path is not active in the selected build configuration.
+- `DrumVoice.h` still includes `dither.h` and retains a `Dither` member in each voice structure even when the feature is disabled. Do not remove or repack that member without a separate ABI/RAM review; the compile-time feature gate only proves the processing call is inactive.
+- `BufferTools.c` itself defines the dithered helper functions unconditionally and `BufferTools.h` includes `dither.h`. Therefore, before selecting the final source list, compile and link the exact translation unit under the target compiler's inline semantics. Do not assume that disabling `USE_AMP_FILTER` automatically removes every reference to `dither_process()` from the object.
+- RNG is still a required DSP dependency independently of dither: the pinned `lfo.c` calls `GetRngValue()` for `LFO_NOISE`, and `Oscillator.c` calls it for its noise paths. The LFO/oscillator random behavior must remain available; replacing the provider must not change the call sites or noise scaling.
+- The pinned BSP `chip/fm1_ble.h` defines `fm1_ble_rng32()` as a read of `FM1_RNG_LO` and `FM1_RNG_HI` at `0x13B00/0x13B04`. However, that same header explicitly says its BLE register work has not run on a real FM-1, and the RNG accessor is only documented from a hardware fact sheet. It is therefore **not approved as the production RNG adapter yet**. Do not touch these registers from the audio ISR until their availability, initialization requirements, read behavior and timing are verified on the physical device.
+- Keep the RNG interface narrow and injectable: deterministic seeded provider for repeatable host/golden tests; production FM-1 provider remains unresolved pending a hardware-verified source. Do not silently substitute libc `rand()` or change the original oscillator/LFO random conversion.
+
+### Exact next compile checks
+
+1. Determine the upstream build's C inline mode and compile flags; compile the original `BufferTools.c` with the current FM-1 headers using the pinned pi32v2 compiler.
+2. Inspect the resulting object/undefined-symbol list to determine whether `dither_process()` and `GetRngValue()` remain link dependencies when `USE_AMP_FILTER` is disabled.
+3. Compile the original `lfo.c` and `Oscillator.c` only after the RNG and note/detune/APSR interfaces are explicit. Add a seeded RNG test provider before any audio golden tests.
+4. Keep the production hardware RNG adapter blocked until physical FM-1 validation is available.
+
+This checkpoint records source-level findings only. No RNG hardware test, pi32v2 compile, DSP link, firmware image, flash or audio-device test has been performed.
