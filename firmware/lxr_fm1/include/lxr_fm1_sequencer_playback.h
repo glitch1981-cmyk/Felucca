@@ -1,0 +1,54 @@
+/*
+ * FM-1 LXR sequencer playback step core.
+ *
+ * Derived from Sonic Potions LXR v1 sequencer.c,
+ * SonicPotions/LXR commit dee49689f3f0cdf8f9b7b5e79628cfdca1b79394.
+ * Copyright 2013 Julian Schmidt. See firmware/lxr/LICENSE.txt for the
+ * complete upstream license terms and disclaimer.
+ */
+#ifndef LXR_FM1_SEQUENCER_PLAYBACK_H
+#define LXR_FM1_SEQUENCER_PLAYBACK_H
+
+#include "lxr_fm1_sequencer_types.h"
+
+#define LXR_SEQ_MAX_STEP_EVENTS LXR_SEQ_NUM_TRACKS
+
+typedef uint8_t (*lxr_fm1_seq_random_fn)(void *context);
+
+typedef struct {
+    uint8_t step_index[LXR_SEQ_NUM_TRACKS]; /* 0xff is the pre-step sentinel */
+    uint8_t random_value[LXR_SEQ_NUM_TRACKS];
+    uint8_t last_master_step[LXR_SEQ_NUM_TRACKS];
+    uint8_t active_pattern;
+    uint8_t muted_tracks;
+    uint8_t running;
+    uint8_t master_step_count;
+    uint8_t bar_counter;
+} lxr_fm1_seq_playback_t;
+
+typedef struct {
+    uint8_t track;
+    uint8_t substep;
+    uint8_t volume;
+    uint8_t note;
+    uint8_t param1_number;
+    uint8_t param1_value;
+    uint8_t param2_number;
+    uint8_t param2_value;
+} lxr_fm1_seq_trigger_event_t;
+
+uint8_t lxr_fm1_seq_playback_init(lxr_fm1_seq_playback_t *state,
+                                  const lxr_fm1_pattern_set_t *patterns,
+                                  uint8_t active_pattern);
+uint8_t lxr_fm1_seq_playback_set_running(lxr_fm1_seq_playback_t *state,
+                                         lxr_fm1_pattern_set_t *patterns,
+                                         uint8_t running);
+uint8_t lxr_fm1_seq_playback_advance(lxr_fm1_seq_playback_t *state,
+                                     const lxr_fm1_pattern_set_t *patterns,
+                                     lxr_fm1_seq_random_fn next_random,
+                                     void *random_context,
+                                     lxr_fm1_seq_trigger_event_t events[LXR_SEQ_MAX_STEP_EVENTS],
+                                     uint8_t *event_count,
+                                     uint8_t *master_bar_boundary);
+
+#endif
