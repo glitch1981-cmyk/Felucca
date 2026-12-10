@@ -278,3 +278,15 @@ User-approved architecture decision:
 - Required tests: unity-gain bit-exact/pass-through behavior where representable; each voice independently routed; both original buses combined without overflow; positive/negative full-scale saturation; master mute/unity/headroom; DMA buffer boundary and timing tests.
 
 This is an architecture decision, not an implementation milestone. No FM-1 mixer code, audio host, build, flash, or device-audio test is claimed by this record.
+
+## User-interface direction — XOX-style FM-1 interface — 2026-12-10
+
+User-approved direction for the product interface:
+
+- The LXR sound engine and FM-1 software mixer are to be presented through the XOX-style interface, because that operating layout suits the user better.
+- Treat XOX as the UI/interaction reference and host shell only. Do not import XOX sound engines, sequencer behavior, or legacy project code into the LXR DSP port unless explicitly approved.
+- Preserve the original LXR six-voice sound engine and parameter semantics underneath the interface. Map controls to LXR parameters only after the source-verified parameter map is complete; do not invent or silently remap controls.
+- UI and sequencer integration remain a later phase, after the CPU0 DSP/audio host builds and is verified. This sequencing does not change the agreed final UI direction.
+- The eventual interface should retain the familiar XOX navigation/control approach where practical, while exposing the LXR voices, mixer levels, and master controls in a clear way. Exact screens and control assignments are to be designed against the verified parameter map and FM-1 hardware constraints.
+
+This supersedes any interpretation that the final user-facing interface is intended to be the original LXR interface. It does not change the pinned LXR DSP source or authorize importing the XOX audio engine.
