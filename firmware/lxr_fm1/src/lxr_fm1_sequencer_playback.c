@@ -84,10 +84,10 @@ uint8_t lxr_fm1_seq_playback_set_roll(lxr_fm1_seq_playback_t *state,
         return 1u;
     }
 
+    if (state->roll_rate == 0xffu && immediate_event == 0)
+        return 0u;
     state->roll_state |= (uint8_t)(1u << track);
     if (state->roll_rate == 0xffu) {
-        if (immediate_event == 0)
-            return 0u;
         index = state->step_index[track];
         if (index >= LXR_SEQ_NUM_STEPS)
             index = 0u;
