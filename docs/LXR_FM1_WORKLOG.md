@@ -146,3 +146,14 @@ When resuming, first inspect the current branch head and this worklog, then cont
 - FM-1 bridge must use that same destination-change routine/semantics, not a raw byte write, so old-target restore and original-value capture are retained.
 - CI run [48628230887](https://github.com/glitch1981-cmyk/Felucca/actions/runs/48628230887), commit 0f10b2c: GCC host checks, Clang host checks, and target-pi32v2 all passed.
 - Still not claimed: live automation-to-DSP bridge, physical FM-1 audio/control verification.
+
+
+## 2026-12-10 supported-target automation dispatch audit
+
+- Re-read the pinned upstream `MidiParser.c`, `ParameterArray.c`, `modulationNode.c`, and `automationNode.c` implementations directly.
+- Documented the exact stored-destination to CC/CC2 parameter-index and `midiParser_originalCcValues[]` baseline mapping in `docs/LXR_MIDI_AUTOMATION_INTEGRATION_AUDIT.md`.
+- Confirmed the original handler calls `modNode_originalValueChanged(paramNr)` after both CC and CC2 switch paths, including automation calls with `updateOriginalValue=0`; this updates the saved original values for all currently matching velocity and LFO modulation nodes.
+- Classified the sound/DSP dependencies separately from sequencer transport, front-panel UART, MIDI/USB routing, clock/MTC and note-trigger dependencies pulled into the monolithic parser function.
+- Confirmed `PAR_VEL_DEST_1..6` (stored destinations 149..154) have no CC2 handler cases. Their original front-panel route uses `modNode_setDestination()` and its target reset/restore/baseline-capture semantics. These six destinations must not be treated as functional until that dedicated protocol is implemented.
+- Explicitly recorded that the current automation adapter is orchestration only: its injected callbacks are not yet connected to the original-value store or real DSP setter paths.
+- No incomplete setter table or no-op dependency stubs were added. Next implementation gate: build the narrow source-derived DSP parameter dispatcher and regression-test conversions, old-target restoration, and modulation baseline notifications before live runtime wiring.
