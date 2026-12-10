@@ -18,7 +18,7 @@ export LXR_CC="${LXR_CC:-$JIELI_TOOLCHAIN/pi32v2/bin/clang}"
 export LXR_TARGET="${LXR_TARGET:-pi32v2}"
 if [ "$LXR_TARGET" = "pi32v2" ]; then
     # AC791N/WL82 CPU is r3: use its measured single-precision FPU.
-    export LXR_CPU_FLAGS="${LXR_CPU_FLAGS:--mcpu=r3 -mfprev1 -ffp-contract=off -fsingle-precision-constant}"
+    export LXR_CPU_FLAGS="${LXR_CPU_FLAGS:--mcpu=r3 -mfprev1 -ffp-contract=off}"
 fi
 export LXR_OBJDUMP="${LXR_OBJDUMP:-$JIELI_TOOLCHAIN/common/bin/objdump}"
 LD="${LXR_LD:-$JIELI_TOOLCHAIN/pi32v2/bin/ld}"
