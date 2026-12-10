@@ -20,6 +20,7 @@ CC="${LXR_CC:-$JIELI_TOOLCHAIN/pi32v2/bin/clang}"
 TARGET="${LXR_TARGET:-pi32v2}"
 OBJDUMP="${LXR_OBJDUMP:-$JIELI_TOOLCHAIN/common/bin/objdump}"
 NM="${LXR_NM:-$JIELI_TOOLCHAIN/pi32v2/bin/nm}"
+LD="${LXR_LD:-$JIELI_TOOLCHAIN/pi32v2/bin/ld}"
 if [ ! -x "$CC" ] && ! command -v "$CC" >/dev/null 2>&1; then
     echo "error: compiler not found: $CC" >&2
     exit 1
@@ -39,6 +40,21 @@ for required in midiParser_ccHandler midiParser_originalCcValues; do
         exit 1
     fi
 done
-echo "PASS: original MidiParser.c compiles for $TARGET."
-echo "The object is intentionally not linked into the FM-1 image."
-echo "Undefined symbols are recorded at $OUT/MidiParser.undefined for dependency review."
+# Keep only the original CC/CC2 handler and its in-file helper closure.
+# This is a relocatable source slice, not yet linked into the firmware.
+"$LD" -r --gc-sections -u midiParser_ccHandler \
+    -o "$OUT/MidiParser_cc_handler.reloc.o" "$OUT/MidiParser.o"
+"$OBJDUMP" -t "$OUT/MidiParser_cc_handler.reloc.o" > "$OUT/MidiParser_cc_handler.symbols"
+"$NM" -u "$OUT/MidiParser_cc_handler.reloc.o" > "$OUT/MidiParser_cc_handler.undefined"
+if ! grep -Eq "[[:space:]]midiParser_ccHandler$" "$OUT/MidiParser_cc_handler.symbols"; then
+    echo "error: CC/CC2 handler was discarded by the source-slice link" >&2
+    exit 1
+fi
+if grep -Eq "[[:space:]]midiParser_calcDetune$" "$OUT/MidiParser_cc_handler.symbols"; then
+    echo "error: unused detune function leaked into the CC/CC2 source slice" >&2
+    exit 1
+fi
+echo "PASS: original MidiParser.c compiles and its CC/CC2 handler is isolated for $TARGET."
+echo "Parser-slice unresolved dependencies:"
+cat "$OUT/MidiParser_cc_handler.undefined"
+echo "The source slice is not yet linked into the FM-1 image."
