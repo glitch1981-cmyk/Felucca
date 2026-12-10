@@ -102,6 +102,6 @@ for forbidden in GPIO trigger_isGateModeOn trigger_triggerVoice trigger_tickPhas
 done
 
 echo "PASS: complete original LXR DSP object set relocatably linked for $LXR_TARGET."
-echo "Unresolved symbols (production RNG and C/math runtime candidates):"
+echo "Unresolved symbols (production RNG and application-provided C runtime):"
 cat "$OUT/undefined-symbols.txt"
 echo "NOTE: this is not a final firmware link; production RNG, BSP audio host, linker/package and device tests remain."
