@@ -20,7 +20,6 @@ typedef struct {
     uint8_t note_override[LXR_SEQ_NUM_TRACKS];
     uint8_t midi_channel_note[LXR_SEQ_MIDI_CHANNELS];
     uint16_t midi_notes_on;
-    uint8_t active_voices;
     uint8_t midi_tx_filter;
 } lxr_fm1_seq_dispatch_state_t;
 
