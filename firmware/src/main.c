@@ -26,6 +26,11 @@ static void hexs(char *b, uint32_t v)
 
 static void fm1_fault(const fm1_crash_t *c)
 {
+#if FELUCCA_LXR_AUDIO_TEST
+    (void)c;
+    fm1_audio_stop();
+    fm1_reboot();
+#else
     char b[12];
     uint32_t t0;
     fm1_audio_stop();
@@ -46,6 +51,7 @@ static void fm1_fault(const fm1_crash_t *c)
     while ((uint32_t)(fm1_ticks() - t0) < 4000u * 1000u * FM1_TICKS_PER_US)
         ;
     fm1_reboot();
+#endif
 }
 
 /* power-on: the parts with their default sounds (TRK_DEF); the sequencers empty */
@@ -100,6 +106,17 @@ static void boot_leds(void)
 
 static void fm1_main(void)
 {
+#if FELUCCA_LXR_AUDIO_TEST
+    audio_init();
+    bootguard.pending = 0u;
+    bootguard.failed = 0u;
+    fm1_guard_lock_top();
+    fm1_irq_enable_all();
+    for (;;) {
+        fm1_wdt_feed();
+        fm1_delay_ms(10u);
+    }
+#else
     uint32_t ms;
 #if FELUCCA_CPU2
     uint8_t c1_told = 0;                                /* 2ND CORE MISREAD shown (and ON cleared) */
@@ -270,6 +287,8 @@ static void fm1_main(void)
 #endif
         }
     }
+
+#endif
 }
 
 void fm1_cstart(void)
