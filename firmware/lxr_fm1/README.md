@@ -225,3 +225,22 @@ not run any pi32v2 target compile or firmware link.
 `lxr_fm1_rng_init()` and `lxr_fm1_rng32()`. The provider is deliberately
 not selected yet. The deterministic xorshift32 implementation exists only
 under `tests/` and is never linked into production firmware.
+
+
+## FM-1 ALNK0 sample format and output boundary
+
+The pinned BSP `boards/fm1/fm1_audio.h` documents each stereo DMA sample as a
+signed `int32_t` with 24-bit **left-justified** PCM (valid sample bits 31..8).
+The output adapter therefore expands the summed LXR int16 buses by 16 bits,
+saturates to the signed 24-bit range in the upper 24 bits, and leaves the low
+eight bits zero. It does not place Q23 in the low 24 bits.
+
+Run the host test with:
+
+```sh
+sh firmware/lxr_fm1/test_output_24lj.sh
+```
+
+This verifies arithmetic, saturation and stereo channel ordering only. The
+exact ALNK0 serial clock/rate and hardware playback still require verification
+against the pinned board implementation and a physical FM-1.
