@@ -157,3 +157,10 @@ When resuming, first inspect the current branch head and this worklog, then cont
 - Confirmed `PAR_VEL_DEST_1..6` (stored destinations 149..154) have no CC2 handler cases. Their original front-panel route uses `modNode_setDestination()` and its target reset/restore/baseline-capture semantics. These six destinations must not be treated as functional until that dedicated protocol is implemented.
 - Explicitly recorded that the current automation adapter is orchestration only: its injected callbacks are not yet connected to the original-value store or real DSP setter paths.
 - No incomplete setter table or no-op dependency stubs were added. Next implementation gate: build the narrow source-derived DSP parameter dispatcher and regression-test conversions, old-target restoration, and modulation baseline notifications before live runtime wiring.
+
+
+### Automation dispatch safety gate
+
+- Updated `lxr_fm1_seq_automation_encode()` and event validation to reject stored destinations 149–154. Although these six IDs appear in the original `modTargets[]` UI list, the original CC2 handler has no matching cases; they require the dedicated `modNode_setDestination()` protocol.
+- Expanded host tests to reject each of the six unsupported velocity-target selectors and to verify that a lane containing one is rejected atomically.
+- Remaining: implement and connect the actual supported CC/CC2 DSP dispatch, original-value storage/restore, and modulation baseline notification. No claim of a completed DSP bridge or hardware validation.
