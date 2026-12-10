@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
-# Create an FM-1-only Oscillator copy with user-sample playback removed.
+# Create an FM-1 block-render Oscillator copy without user samples or dead scalar APIs.
 # The pinned upstream submodule is never modified.
 set -eu
 HERE="$(cd "$(dirname "$0")" && pwd)"
