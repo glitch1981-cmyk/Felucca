@@ -93,15 +93,14 @@ uint8_t lxr_fm1_seq_dispatch_midi_note_off(lxr_fm1_seq_dispatch_state_t *state,
                                            const lxr_fm1_seq_dispatch_ops_t *ops)
 {
     uint8_t ch;
-    if (state == 0 || ops == 0)
+    if (state == 0 || ops == 0 || ops->midi_note_off == 0)
         return 0u;
 
     if (channel == LXR_SEQ_MIDI_ALL_CHANNELS) {
         for (ch = 0u; ch < LXR_SEQ_MIDI_CHANNELS; ++ch) {
             const uint16_t bit = (uint16_t)1u << ch;
             if ((state->midi_notes_on & bit) != 0u) {
-                if (ops->midi_note_off != 0)
-                    ops->midi_note_off(ops->context, ch, state->midi_channel_note[ch]);
+                ops->midi_note_off(ops->context, ch, state->midi_channel_note[ch]);
                 state->midi_notes_on &= (uint16_t)~bit;
             }
         }
@@ -111,8 +110,7 @@ uint8_t lxr_fm1_seq_dispatch_midi_note_off(lxr_fm1_seq_dispatch_state_t *state,
     if (channel >= LXR_SEQ_MIDI_CHANNELS)
         return 0u;
     if ((state->midi_notes_on & ((uint16_t)1u << channel)) != 0u) {
-        if (ops->midi_note_off != 0)
-            ops->midi_note_off(ops->context, channel, state->midi_channel_note[channel]);
+        ops->midi_note_off(ops->context, channel, state->midi_channel_note[channel]);
         state->midi_notes_on &= (uint16_t)~((uint16_t)1u << channel);
     }
     return 1u;
