@@ -48,7 +48,7 @@ int main(void)
         for (block = 0; block < 128u; ++block) {
             mixer_calcNextSampleBlock(bus_a, bus_b);
             for (i = 0; i < OUTPUT_DMA_SIZE * 2u; ++i) {
-                int32_t v = bus_b[i];
+                int32_t v = bus_a[i];
                 if (v < 0) v = -v;
                 if (v > peak) peak = v;
             }
