@@ -55,7 +55,7 @@ int main(void)
     assert(random_count == 2u);
     assert(state.step_index[0] == 0u && state.step_index[1] == 0u);
     assert(events[0].track == 0u && events[0].substep == 0u);
-    assert(events[0].volume == 91u && events[0].note == 60u);
+    assert(events[0].volume == 91u && events[0].midi_velocity == 91u && events[0].note == 60u);
     assert(events[0].param1_number == 11u && events[0].param1_value == 22u);
     assert(events[0].param2_number == 33u && events[0].param2_value == 44u);
     assert(events[1].track == 1u && events[1].volume == 72u);
@@ -200,6 +200,7 @@ int main(void)
     memset(&state, 0, sizeof(state));
     assert(lxr_fm1_seq_playback_init(&state, &patterns, 0u));
     assert(lxr_fm1_seq_playback_set_roll_rate(&state, 0u));
+    patterns.steps[0][1][0].volume = 44u;
     patterns.steps[0][1][0].param1_number = 12u;
     patterns.steps[0][1][0].param1_value = 34u;
     assert(!lxr_fm1_seq_playback_set_roll(&state, &patterns, 1u, 1u, 0));
@@ -211,6 +212,7 @@ int main(void)
         assert(immediate.track == 1u && immediate.substep == 0u);
         assert(immediate.volume == LXR_SEQ_ROLL_VOLUME);
         assert(immediate.note == LXR_SEQ_DEFAULT_NOTE && immediate.is_roll == 1u);
+        assert(immediate.midi_velocity == 44u);
         assert(immediate.param1_number == 12u && immediate.param1_value == 34u);
         assert(lxr_fm1_seq_playback_set_roll(&state, &patterns, 1u, 0u, 0));
         assert((state.roll_state & 0x02u) == 0u);
@@ -222,7 +224,9 @@ int main(void)
     memset(&state, 0, sizeof(state));
     memset(random_values, 0, sizeof(random_values));
     random_count = 0u;
+    patterns.steps[0][0][0].volume = 35u;
     patterns.steps[0][0][0].note = 59u;
+    patterns.steps[0][0][8].volume = 51u;
     patterns.steps[0][0][8].note = 67u;
     assert(lxr_fm1_seq_playback_init(&state, &patterns, 0u));
     assert(lxr_fm1_seq_playback_set_roll_rate(&state, 8u)); /* every 8 substeps */
@@ -232,7 +236,7 @@ int main(void)
                                         events, &event_count, &boundary, &pattern_changed));
     assert(event_count == 1u);
     assert(events[0].is_roll == 1u && events[0].volume == 100u);
-    assert(events[0].note == 59u && events[0].substep == 0u);
+    assert(events[0].note == 59u && events[0].substep == 0u && events[0].midi_velocity == 35u);
     state.muted_tracks = 0x01u;
     for (unsigned i = 0u; i < 8u; ++i) {
         assert(lxr_fm1_seq_playback_advance(&state, &patterns, next_random, 0,
@@ -241,7 +245,7 @@ int main(void)
     assert(state.step_index[0] == 8u);
     assert(event_count == 1u);
     assert(events[0].is_roll == 1u && events[0].volume == 100u);
-    assert(events[0].note == 67u && events[0].substep == 8u);
+    assert(events[0].note == 67u && events[0].substep == 8u && events[0].midi_velocity == 51u);
     assert(lxr_fm1_seq_playback_set_roll(&state, &patterns, 0u, 0u, 0));
 
     return 0;
