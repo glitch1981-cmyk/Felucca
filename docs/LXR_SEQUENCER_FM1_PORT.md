@@ -1,0 +1,54 @@
+# LXR sequencer port to FM-1 — source-verified checkpoint
+
+Source pin: `SonicPotions/LXR@dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`
+Target branch: `lxr-v1-fm1`
+
+## Original sequencer contract
+
+The upstream `mainboard/LxrStm32/src/Sequencer/sequencer.h` defines:
+
+- 7 tracks: Drum 1–3, Snare/Clap, Cymbal, closed HiHat, and an open-HiHat track. Track 7 reuses the HiHat voice with a longer decay and chokes the closed HiHat.
+- 8 patterns.
+- 128 substeps per track. The 16 visible main steps each contain 8 substeps.
+- A step stores volume/active bit, probability, MIDI note, and two parameter-automation destination/value pairs.
+- Each pattern also stores 16-bit main-step masks, pattern-change settings, and per-track length/rotation.
+- The sequencer API includes transport, internal/external clock sync, shuffle, track mute/length/rotation, pattern changes/copy/clear, recording/erase, rolls, live note entry, MIDI note output, and automation recording.
+
+The original sequencer is not a 16-step-only sequencer. The 16 main steps are a front-panel grouping; the playback data is 128 substeps per track.
+
+## Memory estimate before implementation
+
+With the upstream field layout (7-byte `Step`), the raw pattern payload is:
+
+- 8 × 7 × 128 × 7 = 50,176 bytes for substep data.
+- 8 × 7 × 2 = 112 bytes for main-step masks.
+- 16 bytes for pattern settings.
+- 8 × 7 = 56 bytes for length/rotation.
+- Total `PatternSet`: 50,360 bytes before alignment.
+
+The editable temporary pattern adds approximately 6,295 bytes before alignment. The combined minimum is therefore about 56.7 KB, before automation nodes, clock state, UI state, stack, audio buffers, and the existing FM-1 application. This must be checked against the final linker map; do not silently shrink pattern count, track count, or substep resolution to make the build pass.
+
+## FM-1 integration boundary
+
+- Keep the upstream LXR DSP and the new LXR sequencer as one instrument subsystem, but keep the original LXR submodule pinned and unchanged.
+- Do not reuse Felucca's existing `firmware/src/seq.c` as the LXR sequencer. That engine is a different four-track/64-step sequencer with different storage and playback semantics.
+- Port the original LXR sequencing data model and timing/step logic behind FM-1 platform adapters. Replace only STM32-specific services (system tick, MIDI transport/output, trigger outputs, front-panel UART, storage/pattern persistence, and automation parameter dispatch) with explicit FM-1 services.
+- Keep the 16-frame LXR DSP mixer cadence. Sequencer events must be scheduled outside the audio ISR and handed to the DSP through bounded event/parameter updates.
+- Track 7 must preserve open-HH behavior and closed-HH choke semantics, rather than becoming a seventh independent DSP voice.
+
+## Control/UI work after the sequencer core
+
+The final surface remains the XOX-style FM-1 host UI, not the original LXR panel UI. The mapping pass must inventory every physical control before assigning functions: all panel buttons (including PLAY/REC, SEQ, ARP, octave controls), all rotary controls on both sides, the upper key row, the 20 note keys, and LEDs/display feedback. Do not assume the existing four-knob page mapping alone is sufficient.
+
+The 16 main steps should remain directly accessible as a 16-step page/grid concept; substep editing must expose the eight subdivisions per main step without losing the original 128-step playback model. Pattern selection, track selection, mute, length/rotation, probability, note, and both automation lanes need reachable operations. The UI must not invent a reduced feature set simply to match the panel.
+
+## Required validation gates
+
+1. Host tests for step activation/probability, main-step masks, all track lengths, rotation, rolls, pattern changes/copy/clear, record/erase, and both automation lanes.
+2. Golden-vector comparison against the pinned original sequencer for identical seeds, tempo, clock events, and step data.
+3. Timing tests for internal clock and MIDI clock sync, including the original 24-PPQ to sequencer 32-PPQ relationship.
+4. Memory-map check with the complete UI + DSP + sequencer enabled. The raw sequencer state estimate alone is already about 56.7 KB.
+5. Target pi32v2 build and complete firmware package.
+6. Physical FM-1 checks: controls, LEDs/display, transport, MIDI sync, all seven tracks, pattern persistence, and simultaneous six-voice audio under worst-case sequencing/automation load.
+
+No sequencer runtime has been integrated by this checkpoint. This document records the source-verified contract and the constraints the implementation must preserve.
