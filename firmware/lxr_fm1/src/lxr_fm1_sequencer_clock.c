@@ -62,6 +62,11 @@ uint8_t lxr_fm1_seq_clock_init(lxr_fm1_seq_clock_t *clock)
     clock->prescale_counter = 0u;
     clock->delayed_sync_step_flag = 0u;
     clock->external_sync = 0u;
+    for (uint8_t i = 0u; i < 8u; ++i)
+        clock->sync_window[i] = 0.0f;
+    clock->sync_time_last = 0.0f;
+    clock->sync_write_pos = 0u;
+    clock->sync_clock_count = 0u;
     return 1u;
 }
 
@@ -196,6 +201,60 @@ uint8_t lxr_fm1_seq_clock_reset_and_tick(lxr_fm1_seq_clock_t *clock,
         clock->last_tick = now_ticks;
         clock->delta_t = calc_delta_t(clock, playback, &clock->last_shuffle);
         clock->prescale_counter = 0u;
+    }
+    return 1u;
+}
+
+void lxr_fm1_seq_clock_sync_start(lxr_fm1_seq_clock_t *clock, uint32_t now_ticks)
+{
+    if (clock != 0) {
+        clock->sync_clock_count = 0u;
+        clock->sync_time_last = (float)now_ticks;
+    }
+}
+
+uint8_t lxr_fm1_seq_clock_midi_clock_received(lxr_fm1_seq_clock_t *clock,
+                                               const lxr_fm1_seq_playback_t *playback,
+                                               uint32_t now_ticks,
+                                               lxr_fm1_seq_clock_step_fn advance_step,
+                                               void *context,
+                                               uint16_t *updated_bpm)
+{
+    float time_per_pulse;
+    float average = 0.0f;
+    float quarter_duration;
+    float bpm_value;
+    uint16_t bpm;
+    uint8_t i;
+
+    if (clock == 0 || playback == 0 || advance_step == 0)
+        return 0u;
+
+    time_per_pulse = (float)now_ticks - clock->sync_time_last;
+    clock->sync_time_last = (float)now_ticks;
+    clock->sync_window[clock->sync_write_pos++] = time_per_pulse;
+    clock->sync_write_pos &= 0x07u;
+
+    for (i = 0u; i < 8u; ++i)
+        average += clock->sync_window[i];
+    average /= 8.0f;
+
+    quarter_duration = 24.0f * (average / 4.0f);
+    bpm_value = (60000.0f / quarter_duration);
+    bpm = (bpm_value > 0.0f) ? (uint16_t)bpm_value : 1u;
+    if (bpm == 0u)
+        bpm = 1u;
+    clock->tempo = bpm;
+    if (updated_bpm != 0)
+        *updated_bpm = bpm;
+
+    clock->sync_clock_count++;
+    if (playback->running &&
+        (clock->sync_clock_count == 1u || clock->sync_clock_count >= 4u)) {
+        clock->sync_clock_count = 1u;
+        if (!lxr_fm1_seq_clock_reset_and_tick(clock, playback, now_ticks,
+                                              advance_step, context))
+            return 0u;
     }
     return 1u;
 }
