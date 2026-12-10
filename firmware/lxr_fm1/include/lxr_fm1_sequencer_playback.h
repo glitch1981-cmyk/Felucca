@@ -11,7 +11,9 @@
 
 #include "lxr_fm1_sequencer_types.h"
 
-#define LXR_SEQ_MAX_STEP_EVENTS LXR_SEQ_NUM_TRACKS
+#define LXR_SEQ_MAX_STEP_EVENTS (LXR_SEQ_NUM_TRACKS * 2u)
+#define LXR_SEQ_ROLL_VOLUME 100u
+#define LXR_SEQ_DEFAULT_NOTE 63u
 
 typedef uint32_t (*lxr_fm1_seq_random_fn)(void *context);
 
@@ -25,6 +27,8 @@ typedef struct {
     uint8_t reset_bar_on_pattern_change;
     uint8_t muted_tracks;
     uint8_t running;
+    uint8_t roll_state;
+    uint8_t roll_rate;
     uint8_t master_step_count;
     uint8_t bar_counter;
 } lxr_fm1_seq_playback_t;
@@ -38,11 +42,17 @@ typedef struct {
     uint8_t param1_value;
     uint8_t param2_number;
     uint8_t param2_value;
+    uint8_t is_roll;
 } lxr_fm1_seq_trigger_event_t;
 
 uint8_t lxr_fm1_seq_playback_init(lxr_fm1_seq_playback_t *state,
                                   const lxr_fm1_pattern_set_t *patterns,
                                   uint8_t active_pattern);
+uint8_t lxr_fm1_seq_playback_set_roll_rate(lxr_fm1_seq_playback_t *state, uint8_t rate_index);
+uint8_t lxr_fm1_seq_playback_set_roll(lxr_fm1_seq_playback_t *state,
+                                      const lxr_fm1_pattern_set_t *patterns,
+                                      uint8_t track, uint8_t enabled,
+                                      lxr_fm1_seq_trigger_event_t *immediate_event);
 uint8_t lxr_fm1_seq_playback_set_next_pattern(lxr_fm1_seq_playback_t *state, uint8_t pattern);
 void lxr_fm1_seq_playback_set_reset_bar_on_pattern_change(lxr_fm1_seq_playback_t *state, uint8_t enabled);
 uint8_t lxr_fm1_seq_playback_set_running(lxr_fm1_seq_playback_t *state,
