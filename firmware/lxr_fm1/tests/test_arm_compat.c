@@ -36,6 +36,13 @@ int main(void)
                               (int32_t)pack16(0xffff, 0x0001)) ==
            pack16(0x7fff, 0x8000));
 
+    /* CMSIS __SSAT clamps signed values to the requested bit width. */
+    assert(__SSAT(40000, 16) == 32767);
+    assert(__SSAT(-40000, 16) == -32768);
+    assert(__SSAT(255, 8) == 127);
+    assert(__SSAT(-129, 8) == -128);
+    assert(__SSAT(123, 32) == 123);
+
     /* The original BufferTools passes scalar int16_t samples, promoted to int32_t. */
     assert((uint16_t)__QADD16(32767, 1) == 0x7fff);
     assert((uint16_t)__QADD16(-32768, -1) == 0x8000);
