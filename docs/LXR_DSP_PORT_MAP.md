@@ -609,3 +609,26 @@ pinned function body and passed under GCC 14 and Clang 17. This confirms the
 host test provider can satisfy the original dither interface and produce
 repeatable output; it does not validate the production RNG, pi32v2 codegen,
 or audio equivalence to the STM32 hardware RNG.
+
+
+## User-sample exclusion in the oscillator source — 2026-12-10
+
+The pinned `Oscillator.c/.h` still directly depend on `SampleMemory.h`
+and `sampleMemory_getNumSamples()/getSampleInfo()` for user-sample playback.
+That code cannot be linked while also excluding the SD/flash sample system.
+The built-in Crash is separate: it uses the immutable `crashSample` table
+from `Samples.c` and has its own `CRASH` waveform branches.
+
+Added `prepare_oscillator.py` and `prepare_oscillator.sh`. They copy the
+pinned oscillator source into the FM-1 build directory, then remove only the
+user-sample header/prototypes/functions and replace unsupported user-sample
+switch defaults with zero-filled output. The original `Oscillator.c/.h` in
+the LXR submodule remain untouched. The script checks that no
+`sampleMemory_`, `SampleInfo` or `calcUserSampleOsc` references remain and
+that both the `CRASH` branch and `crashSample` reference remain present.
+
+The transformation was checked against the exact pinned source fetched from
+`SonicPotions/LXR@dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`; all six source
+checks passed. The Python script has not yet been run against a local
+submodule checkout, and the prepared oscillator has not been compiled. Its
+APSR V-flag dependency remains unresolved, so this is source preparation only.
