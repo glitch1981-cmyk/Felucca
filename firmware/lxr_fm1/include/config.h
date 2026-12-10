@@ -18,9 +18,12 @@
 #define UNUSED(x) ((void)(x))
 #define NUM_VOICES 3
 
-#ifndef M_PI
-#define M_PI 3.14159265358979323846f
+/* The original DSP uses M_PI only in float filter math. Override any
+ * double-valued libc definition so pi32v2 can keep this path on its FPU. */
+#ifdef M_PI
+#undef M_PI
 #endif
+#define M_PI 3.14159265358979323846f
 
 /* The original AudioCodecManager selects DMA_MODE_ACTIVE, making the
  * effective LXR DSP block 16 frames. Preserve that update cadence. */
