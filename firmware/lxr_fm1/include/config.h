@@ -14,11 +14,12 @@
 #define OUTPUT_DMA_SIZE 16
 #define DMA_MASK ((OUTPUT_DMA_SIZE * 2) - 1)
 
-/* FM-1 ALNK0 runs from the stock 24 MHz reference with a 544-tick frame period:
- * 24,000,000 / 544 = 44,117.6470588 Hz. The pinned BSP's register setup
- * selects this same clock path; use the physical rate for oscillator phase
- * increments and LFO timing, not LXR's STM32-specific 44,002.757 Hz value.
- * This preserves intended pitch/time on the FM-1 without changing DSP code. */
+/* PROVISIONAL ONLY: 24 MHz / 544 = 44,117.647 Hz is an earlier clock
+ * estimate, not yet verified against the exact pinned BSP setup or a physical
+ * FM-1 measurement. Do not treat this as the accepted production sample rate.
+ * Before enabling the audio host, verify the ALNK0 clock/divider on the pinned
+ * BSP and hardware, then set REAL_FS from that evidence. The original LXR
+ * reference rate is 44,002.757 Hz; do not silently assume either value. */
 #define REAL_FS ((float)(24000000.0f / 544.0f))
 #define REAL_FS2 (REAL_FS / 2.0f)
 
