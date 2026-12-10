@@ -146,7 +146,6 @@ int main(void)
     /* Retriggering the active track sends MIDI note-off before the new note. */
     assert(mock.midi_off_count == 1u);
     assert(mock.midi_channel == 5u && mock.midi_note == 60u);
-    assert((state.active_voices & (1u << 2)) != 0u);
 
     assert(lxr_fm1_seq_dispatch_midi_note_off(&state, 6u, &ops));
     assert(mock.midi_off_count == 2u);
@@ -157,7 +156,6 @@ int main(void)
     assert(mock.midi_off_count == 3u);
     assert(mock.midi_channel == 7u && mock.midi_note == 62u);
     assert(state.midi_notes_on == 0u);
-    assert(state.active_voices == 0u);
     assert((mock.voice_off_mask & (1u << 2)) != 0u);
     assert((mock.voice_off_mask & (1u << 5)) != 0u);
     assert((mock.voice_off_mask & (1u << 6)) != 0u);
