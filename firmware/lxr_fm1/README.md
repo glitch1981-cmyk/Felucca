@@ -343,3 +343,12 @@ parameter map, six voice engines and DSP initialization, then performs a
 relocatable object link. The production RNG hardware provider is expected
 to remain unresolved until its FM-1 implementation is validated. A
 relocatable link is not a final application link or installable image.
+
+
+The host Clang 21 CI run completed this relocatable link successfully. Its
+only unresolved symbols were `lxr_fm1_rng_init`, `lxr_fm1_rng32` and
+standard C runtime `memset`. No STM32 GPIO, physical trigger, sequencer
+tick/BPM or user-sample playback symbols remained unresolved. The pinned
+BSP's `fm1_ble_rng32()` remains only a candidate: the BSP header itself
+says its BLE/radio register path has not been tested on a physical FM-1, so
+the production RNG provider is intentionally still open.
