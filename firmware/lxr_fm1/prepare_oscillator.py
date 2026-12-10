@@ -103,7 +103,7 @@ dead_prototypes = [
     "calcSampleOsc", "calcUserSampleOscFmBlock", "calcUserSampleOscBlock",
 ]
 for name in dead_prototypes:
-    pattern = re.compile(rf"(?m)^(?:int16_t|void)\\s+{name}\\([^\\n]*\\);\\r?\\n(?:[ \\t]*//[-]+\\r?\\n)?")
+    pattern = re.compile(rf"(?m)^(?:int16_t|void)\s+{name}\([^\n]*\);\r?\n(?:[ \t]*//[-]+\r?\n)?")
     header, count = pattern.subn("", header)
     if count != 1:
         raise SystemExit(f"error: expected one removed prototype for {name}, found {count}")
