@@ -22,10 +22,17 @@ sh "$HERE/build_audio_host.sh"
 
 OUT="$HERE/build/target_link"
 mkdir -p "$OUT"
+CC="${LXR_CC:-$JIELI_TOOLCHAIN/pi32v2/bin/clang}"
+TARGET="${LXR_TARGET:-pi32v2}"
+"$CC" -target "$TARGET" -std=c11 -Os -ffunction-sections -fdata-sections -Wall -Wextra \
+    -I"$HERE/include" -c "$HERE/src/lxr_fm1_sequencer_edit.c" \
+    -o "$OUT/lxr_fm1_sequencer_edit.o"
+
 "$LD" -r -o "$OUT/lxr_fm1_target.reloc.o" \
     "$HERE/build/dsp_link/lxr_dsp_host.reloc.o" \
     "$HERE/build/audio_host/audio_host.o" \
-    "$HERE/build/audio_host/fm1_isr.o"
+    "$HERE/build/audio_host/fm1_isr.o" \
+    "$OUT/lxr_fm1_sequencer_edit.o"
 "$NM" -u "$OUT/lxr_fm1_target.reloc.o" > "$OUT/undefined-symbols.txt"
 
 for required in lxr_fm1_rng_init lxr_fm1_rng32; do
