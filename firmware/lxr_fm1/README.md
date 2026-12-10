@@ -118,3 +118,19 @@ including the architectural zero-input result of 32. The implementation is
 portable C and does not rely on an FM-1-specific instruction. Both GCC 14
 and Clang 17 host builds passed the expanded assertions; the pi32v2 compile
 is still pending.
+
+
+## Oscillator MIDI detune subset
+
+`midi_detune_compat.c` isolates the exact `midiParser_calcDetune()`
+formula called by the pinned LXR oscillator. It avoids importing the full
+MIDI parser and its hardware/transport dependencies. Do not compile the
+original `MidiParser.c` in the same image, or this symbol will be duplicated.
+
+Run host vectors with:
+
+```sh
+sh firmware/lxr_fm1/test_midi_detune.sh
+```
+
+GCC 14 and Clang 17 host tests passed. This is not yet a pi32v2 compile.
