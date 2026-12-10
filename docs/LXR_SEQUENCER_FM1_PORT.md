@@ -26,7 +26,7 @@ With the upstream field layout (7-byte `Step` and the original `unsigned` 4+4-bi
 - 8 × 7 × 4 = 224 bytes for length/rotation (`unsigned` bitfields make the union 4 bytes on the host and FM-1 toolchains).
 - Total `PatternSet`: 50,528 bytes.
 
-The editable temporary pattern adds approximately 6,295 bytes before alignment. The combined minimum is therefore about 55.5 KiB, before automation nodes, clock state, UI state, stack, audio buffers, and the existing FM-1 application. This must be checked against the final linker map; do not silently shrink pattern count, track count, or substep resolution to make the build pass.
+The editable temporary pattern is 6,316 bytes. The combined raw minimum is therefore 56,844 bytes (about 55.5 KiB), before automation nodes, clock state, UI state, stack, audio buffers, and the existing FM-1 application. This must be checked against the final linker map; do not silently shrink pattern count, track count, or substep resolution to make the build pass.
 
 ## FM-1 integration boundary
 
@@ -47,7 +47,7 @@ The 16 main steps should remain directly accessible as a 16-step page/grid conce
 1. Host tests for step activation/probability, main-step masks, all track lengths, rotation, rolls, pattern changes/copy/clear, record/erase, and both automation lanes.
 2. Golden-vector comparison against the pinned original sequencer for identical seeds, tempo, clock events, and step data.
 3. Timing tests for internal clock and MIDI clock sync, including the original 24-PPQ to sequencer 32-PPQ relationship.
-4. Memory-map check with the complete UI + DSP + sequencer enabled. The raw sequencer state estimate alone is already about 56.7 KB.
+4. Memory-map check with the complete UI + DSP + sequencer enabled. The raw sequencer state estimate alone is already about 55.5 KiB.
 5. Target pi32v2 build and complete firmware package.
 6. Physical FM-1 checks: controls, LEDs/display, transport, MIDI sync, all seven tracks, pattern persistence, and simultaneous six-voice audio under worst-case sequencing/automation load.
 
