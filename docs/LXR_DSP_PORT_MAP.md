@@ -493,10 +493,7 @@ pi32v2 compiler because that toolchain is not available in this runtime.
 The object also contains dither helper functions, and those functions
 refer to `dither_process()`. In the stock configuration the voice-level
 call into the dithered amplitude-filter helper is guarded by
-`USE_AMP_FILTER`, which remains undefined. The final linker must still
-prove that unused dither-only sections are garbage-collected; do not
-remove the original helper code or the per-voice `Dither` member during
-this compatibility stage.
+`USE_AMP_FILTER`, which remains undefined. Correction: the current Felucca app link does not pass `--gc-sections`, and `firmware/app.ld` collects all `*(.text*)` sections. The dither helper bodies therefore cannot be assumed to disappear merely because `USE_AMP_FILTER` is undefined. For a clean final link, either include the original `dither.c` plus a valid `GetRngValue()` provider, or deliberately exclude the optional dither helper definitions in a separately reviewed FM-1 compatibility copy. Do not modify the upstream submodule or remove the per-voice `Dither` member as an incidental workaround.
 
 The RNG dependency is independent: the pinned LFO and oscillator sources
 call `GetRngValue()`. The inline compatibility flag addresses symbol
@@ -548,3 +545,15 @@ Inspected the pinned `Oscillator.c/.h`, `lfo.c/.h`, `random.c/.h`, `MidiParser.c
 - The adapter contract remains a full unsigned 32-bit return value. Test-only deterministic seeded values are suitable for repeatable tests but do not reproduce the original STM32 hardware RNG sequence or establish production noise equivalence.
 
 No oscillator, LFO, MIDI, sequencer or RNG source has been ported or modified in this checkpoint. The APSR V-flag behavior and production RNG source remain explicit blockers; no pi32v2 compile or device audio test has been performed.
+
+
+### Final-link correction — dither is not garbage-collected
+
+The current Felucca app build was inspected directly:
+
+- `tools/build.py` invokes `pi32v2/bin/ld -T firmware/app.ld ...` without `--gc-sections`.
+- `firmware/app.ld` collects `*(.text*)` into the XIP `.text` output section. The fact that source objects were compiled with `-ffunction-sections` does not remove unused function sections by itself.
+- Therefore, with the GNU89 external-inline semantics required by `BufferTools.c`, its dither helper bodies are emitted and their `dither_process()` reference remains part of the link. `USE_AMP_FILTER` only disables the voice call site; it does not remove those function definitions.
+- The safe source-faithful route is to compile/link original `dither.c` and supply a valid 32-bit `GetRngValue()` implementation. The other route—exclude only the two optional dither helper bodies in an FM-1 compatibility copy—would need an explicit source-diff review and is not selected yet.
+
+The original LXR Makefile does use `-Wl,--gc-sections`, but the FM-1 application build does not. Do not transfer that assumption between the two build systems. No final LXR/FM-1 link has been attempted yet.
