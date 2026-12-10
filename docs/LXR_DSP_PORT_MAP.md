@@ -626,3 +626,15 @@ The transformation was checked against the exact pinned source fetched from
 `SonicPotions/LXR@dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`; all six source
 checks passed. The Python script has not yet been run against a local
 submodule checkout, and the prepared oscillator has not been compiled. The APSR V-flag path is confined to the removed unreferenced single-sample APIs; the active block path remains. This is source preparation only.
+
+
+### Six-voice call-site verification for block-only oscillator copy
+
+Fetched the pinned voice sources and checked their oscillator calls:
+
+- `DrumVoice.c` renders the three drum voices through `calcNextOscSampleBlock()` and `calcNextOscSampleFmBlock()`.
+- `Snare.c` uses `calcNextOscSampleBlock()`.
+- `CymbalVoice.c` and `HiHat.c` use the block and FM-block functions for their modulators/carriers.
+- No voice module calls `calcNextOscSample()`, `calcNextOscSampleFm()`, `calcNoise()`, or the single-sample waveform helpers. Repository code search for these APIs returned only `Oscillator.c/.h` definitions/declarations.
+
+The FM-1 preparation removes only these unreferenced scalar APIs and their prototypes. It leaves the block render functions, six voice call sites, and the dedicated `CRASH` block-render routines unchanged. This is the evidence for removing the APSR-dependent scalar noise code without changing the active six-voice render path.
