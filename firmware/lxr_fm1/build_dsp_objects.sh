@@ -36,6 +36,9 @@ sh "$HERE/build_oscillator.sh"
 sh "$HERE/build_mixer.sh"
 sh "$HERE/build_render_adapter.sh"
 sh "$HERE/build_parameter_array.sh"
+# Audit the exact upstream CC/CC2 handler before designing the FM-1 bridge.
+# This object is compile-only and is deliberately not part of the DSP link.
+sh "$HERE/build_midi_parser.sh"
 sh "$HERE/build_voice_dsp.sh"
 sh "$HERE/build_dsp_init.sh"
 
