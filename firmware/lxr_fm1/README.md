@@ -176,10 +176,10 @@ retains the built-in Crash sample path. Prepare a separate FM-1 copy with:
 sh firmware/lxr_fm1/prepare_oscillator.sh
 ```
 
-The script never edits the LXR submodule. It removes only user-sample
-playback dependencies and silences unsupported sample waveform cases; the
-original SINE/SAW/TRI/REC/NOISE/CRASH code remains. This is source preparation
-only: the APSR V-flag code belongs to unused single-sample APIs, which this
-preparation removes after confirming there are no external call sites. The
-active block-render noise path is retained unchanged. The pi32v2 compile is
-still pending.
+The script never edits the LXR submodule. It removes user-sample playback
+and the unreferenced single-sample oscillator APIs; all six voices use the
+block-render APIs, which remain. Unsupported sample waveform IDs produce
+silence. The built-in SINE/SAW/TRI/REC/NOISE/CRASH block-render code remains,
+including the active block-noise path. The APSR V-flag read was confined to
+the removed scalar-noise API. This is source preparation only; the pi32v2
+compile is still pending.
