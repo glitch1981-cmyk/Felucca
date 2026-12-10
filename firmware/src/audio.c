@@ -5,6 +5,11 @@
  * each synth part -> dist -> level / pan -> sends -> buses -> master) -> USB audio (uac_tap) -> the metronome's
  * click (click.c, the DAC only) -> 24-bit stereo. */
 /* registers: bsp/boards/fm1/fm1_audio.h */
+#if FELUCCA_LXR
+#include "../lxr_fm1/include/lxr_fm1_app.h"
+static uint8_t lxr_dsp_ready;
+#endif
+
 #define HALF_WORDS (HALF_FRAMES * 2u)
 #define DAC_TICKS 544u            /* TIMER4 ticks per I2S frame (24 MHz / 44,117.6 Hz) */
 #define CPU_AVG (4096u / HALF_FRAMES)   /* halves the load meter averages: ~93 ms whatever the half */
@@ -41,7 +46,14 @@ static __attribute__((noinline)) void uac_tap_q15(int32_t *out, uint32_t n)
 static void audio_block(int32_t *out, uint32_t n)       /* mix (fx.c), then Q15 -> 24 bit */
 {
     uint32_t i;
+#if FELUCCA_LXR
+    if (!lxr_dsp_ready || !lxr_fm1_render_q15(out, n)) {
+        for (i = 0; i < 2u * n; ++i)
+            out[i] = 0;
+    }
+#else
     mix_block(out, n);
+#endif
 #if FELUCCA_UAC
     if (uac.feed)                                       /* the USB audio input: the same master output */
         uac_tap_q15(out, n);
@@ -121,10 +133,14 @@ void fm1_alnk0_irq(void)                       /* via isr_alnk0 (bsp/chip/fm1_is
     if (p & FM1_AUDIO_HALF) {
         uint32_t half = fm1_audio_free_half(), b, us;
         int32_t *o = &abuf[half * HALF_WORDS];
+#if !FELUCCA_LXR
         if (shed_req) {
             shed_req = 0;
             shed_voice();
         }
+#else
+        shed_req = 0; /* the Felucca voice shedder cannot reduce LXR DSP load */
+#endif
 #if FELUCCA_UAC
         uac_render_start();
 #endif
@@ -159,6 +175,9 @@ extern void isr_alnk0(void);
 static void audio_init(void)                   /* codec and ALNK0 bring-up (fm1_audio.h) */
 {
     uint32_t i;
+#if FELUCCA_LXR
+    lxr_dsp_ready = (uint8_t)(lxr_fm1_dsp_init() != 0);
+#endif
     for (i = 0; i < 2u * HALF_WORDS; i++)
         abuf[i] = 0;
     fm1_audio_init(abuf, HALF_WORDS, isr_alnk0, 3);
