@@ -9,7 +9,7 @@ export C_INCLUDE_PATH="$AC79_SDK/include_lib/newlib/include:$JIELI_TOOLCHAIN/pi3
 export LXR_NM="${LXR_NM:-$JIELI_TOOLCHAIN/pi32v2/bin/nm}"
 export LXR_OBJDUMP="${LXR_OBJDUMP:-$JIELI_TOOLCHAIN/pi32v2/bin/objdump}"
 LD="${LXR_LD:-$JIELI_TOOLCHAIN/pi32v2/bin/ld}"
-NM="${LXR_NM:-$JIELI_TOOLCHAIN/common/bin/nm}"
+NM="${LXR_NM:-$JIELI_TOOLCHAIN/pi32v2/bin/nm}"
 for tool in "$LD" "$NM"; do
     if [ ! -x "$tool" ] && ! command -v "$tool" >/dev/null 2>&1; then
         echo "error: tool not found: $tool" >&2
@@ -41,6 +41,6 @@ for forbidden in GPIO trigger_isGateModeOn trigger_triggerVoice trigger_tickPhas
 done
 
 echo "PASS: complete six-voice LXR DSP and CPU0 ALNK0 host compiled and relocatably linked for pi32v2."
-echo "Expected external boundaries (production RNG and BSP ISR assembly):"
+echo "Remaining external symbols (app fault/vector hooks, runtime helpers and production RNG):"
 cat "$OUT/undefined-symbols.txt"
 echo "NOTE: this is not a final application link, flashable image, timing proof or physical-device test."
