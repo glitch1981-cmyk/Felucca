@@ -65,4 +65,8 @@ uint8_t lxr_fm1_seq_set_track_rotation(lxr_fm1_pattern_set_t *set,
 uint8_t lxr_fm1_seq_get_track_rotation(const lxr_fm1_pattern_set_t *set,
                                        uint8_t pattern, uint8_t track);
 
+uint8_t lxr_fm1_seq_activate_tmp_pattern(lxr_fm1_pattern_set_t *set,
+                                         uint8_t active_pattern,
+                                         const lxr_fm1_temp_pattern_t *temp);
+
 #endif
