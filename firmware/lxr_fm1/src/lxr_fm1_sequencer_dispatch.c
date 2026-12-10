@@ -19,7 +19,6 @@ void lxr_fm1_seq_dispatch_init(lxr_fm1_seq_dispatch_state_t *state)
     for (uint8_t channel = 0u; channel < LXR_SEQ_MIDI_CHANNELS; ++channel)
         state->midi_channel_note[channel] = 0u;
     state->midi_notes_on = 0u;
-    state->active_voices = 0u;
     state->midi_tx_filter = 0u;
 }
 
@@ -77,10 +76,8 @@ uint8_t lxr_fm1_seq_dispatch_event(lxr_fm1_seq_dispatch_state_t *state,
     if (ops->voice_note_off != 0)
         ops->voice_note_off(ops->context, track);
     (void)lxr_fm1_seq_dispatch_midi_note_off(state, state->midi_channel[track], ops);
-    state->active_voices &= (uint8_t)~(uint8_t)(1u << track);
     if (ops->voice_note_on != 0)
         ops->voice_note_on(ops->context, track, event->note, event->volume);
-    state->active_voices |= (uint8_t)(1u << track);
 
     if ((state->midi_tx_filter & LXR_SEQ_MIDI_TX_NOTE_FILTER) != 0u &&
         ops->midi_note_on != 0) {
@@ -131,8 +128,6 @@ uint8_t lxr_fm1_seq_dispatch_all_notes_off(lxr_fm1_seq_dispatch_state_t *state,
 
     (void)track;
     (void)lxr_fm1_seq_dispatch_midi_note_off(state, LXR_SEQ_MIDI_ALL_CHANNELS, ops);
-    /* Original voiceControl_noteOff(0xff) clears its active mask and sends
-       MIDI note-off; it does not retrigger or forcibly stop the DSP voices. */
-    state->active_voices = 0u;
+    /* Original all-notes-off sends MIDI note-offs without cutting DSP tails. */
     return 1u;
 }
