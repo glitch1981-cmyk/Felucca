@@ -13,7 +13,7 @@
 
 #define LXR_SEQ_MAX_STEP_EVENTS LXR_SEQ_NUM_TRACKS
 
-typedef uint8_t (*lxr_fm1_seq_random_fn)(void *context);
+typedef uint32_t (*lxr_fm1_seq_random_fn)(void *context);
 
 typedef struct {
     uint8_t step_index[LXR_SEQ_NUM_TRACKS]; /* 0xff is the pre-step sentinel */
