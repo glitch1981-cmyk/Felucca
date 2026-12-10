@@ -183,3 +183,9 @@ silence. The built-in SINE/SAW/TRI/REC/NOISE/CRASH block-render code remains,
 including the active block-noise path. The APSR V-flag read was confined to
 the removed scalar-noise API. This is source preparation only; the pi32v2
 compile is still pending.
+
+
+The prepared oscillator also replaces the broad legacy `MidiParser.h` and
+`sequencer.h` includes with narrow FM-1 headers: the exact detune function
+and the original `SEQ_DEFAULT_NOTE = 63` constant only. No MIDI transport or
+sequencer runtime is linked into the DSP host.
