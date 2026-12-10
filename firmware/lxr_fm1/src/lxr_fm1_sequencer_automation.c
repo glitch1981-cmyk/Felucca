@@ -8,11 +8,28 @@
  */
 #include "lxr_fm1_sequencer_automation.h"
 
+/*
+ * Exact non-Off target whitelist from the pinned AVR modTargets[] table.
+ * Convert parameter IDs to stored step destinations exactly as
+ * frontPanelParser.c does: IDs 1..126 become ID+1; IDs >=128 stay unchanged.
+ * Active target destinations: 2-5, 7-97, 100-160, 173-214, 221-226.
+ */
+static uint8_t destination_is_supported(uint8_t destination)
+{
+    static const uint8_t target_bits[32] = {
+        0xbc, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+        0xff, 0xff, 0xff, 0xff, 0xf3, 0xff, 0xff, 0xff,
+        0xff, 0xff, 0xff, 0xff, 0x01, 0xe0, 0xff, 0xff,
+        0xff, 0xff, 0x7f, 0xe0, 0x07, 0x00, 0x00, 0x00
+    };
+    return (uint8_t)((target_bits[destination >> 3] &
+                      (uint8_t)(1u << (destination & 7u))) != 0u);
+}
+
 uint8_t lxr_fm1_seq_automation_encode(uint8_t destination,
                                       lxr_fm1_seq_automation_message_t *message)
 {
-    if (message == 0 || destination == 0u ||
-        destination == LXR_SEQ_NO_AUTOMATION)
+    if (message == 0 || !destination_is_supported(destination))
         return 0u;
 
     if (destination > 127u) {
