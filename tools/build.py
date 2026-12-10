@@ -217,8 +217,6 @@ def build_app():
         lxr_obj = FW / "lxr_fm1" / "build" / "dsp_link" / "lxr_dsp_host.reloc.o"
         if not lxr_obj.is_file():
             raise SystemExit("build: LXR DSP object set was not produced")
-        if os.environ.get("FELUCCA_LXR_RNG_HW_PROBE") != "1":
-            raise SystemExit("build: LXR has no production RNG provider yet; the hardware RNG probe must be explicitly enabled for diagnostic builds")
     flags = [*CFLAGS, *HAL_INC, "-Ifirmware/src", "-Ibuild/gen"]
     for flag in ("FELUCCA_FLASH", "FELUCCA_OTA", "FELUCCA_OTA_DRYRUN", "FELUCCA_OTA_RAMONLY", "FELUCCA_CDC",
                  "FELUCCA_UART", "FELUCCA_UAC", "FELUCCA_UAC_TONE", "FELUCCA_UAC_48K", "FELUCCA_ICONS", "FELUCCA_SLICE", "FELUCCA_FM4",
@@ -258,9 +256,10 @@ def build_app():
         link_objects.append(lxr_obj)
         tc("cc", "-std=c11", "-Os", "-ffunction-sections", "-fdata-sections",
            "-isystem", str(sdk / "include_lib" / "newlib" / "include"),
-           "-Ifirmware/lxr_fm1/include", "-c", FW / "lxr_fm1" / "lxr_fm1_rng_hw_probe.c",
-           "-o", OUT / "lxr_fm1_rng_hw_probe.o")
-        link_objects.append(OUT / "lxr_fm1_rng_hw_probe.o")
+           "-Ifirmware/lxr_fm1/include", "-Ifirmware/bsp/chip",
+           "-c", FW / "lxr_fm1" / "lxr_fm1_rng_timer.c",
+           "-o", OUT / "lxr_fm1_rng_timer.o")
+        link_objects.append(OUT / "lxr_fm1_rng_timer.o")
         if os.environ.get("FELUCCA_LXR_AUDIO_TEST") == "1":
             tc("cc", "-mcpu=r3", "-mfprev1", "-ffp-contract=off", "-std=c11", "-fgnu89-inline",
                "-Os", "-ffunction-sections", "-fdata-sections",
