@@ -85,7 +85,10 @@ JIELI_TOOLCHAIN=/path/to/jieli/toolchain sh firmware/lxr_fm1/build_buffertools.s
 ```
 
 The script compiles `BufferTools.c` and verifies all 13 exported
-`bufferTool_*` symbols. It also retains function sections so unused
-dither-only helpers can be removed by final link garbage collection when
-the stock `USE_AMP_FILTER` path remains disabled. This compile check does
-not yet prove that the dither object is removed from a final image.
+`bufferTool_*` symbols. The current FM-1 application linker does not use
+`--gc-sections`, so the dither helper bodies and their
+`dither_process()` reference are retained even though the stock
+`USE_AMP_FILTER` call site is disabled. A final link must either include
+original `dither.c` plus a valid RNG provider, or use a separately reviewed
+FM-1 compatibility copy that intentionally excludes only those optional
+helpers. Neither route has been implemented or linked yet.
