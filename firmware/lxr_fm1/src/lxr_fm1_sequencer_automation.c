@@ -8,6 +8,23 @@
  */
 #include "lxr_fm1_sequencer_automation.h"
 
+uint8_t lxr_fm1_seq_automation_encode(uint8_t destination,
+                                      lxr_fm1_seq_automation_message_t *message)
+{
+    if (message == 0 || destination == 0u ||
+        destination == LXR_SEQ_NO_AUTOMATION)
+        return 0u;
+
+    if (destination > 127u) {
+        message->status = LXR_SEQ_AUTOMATION_MIDI_CC2;
+        message->data1 = (uint8_t)(destination - 128u);
+    } else {
+        message->status = LXR_SEQ_AUTOMATION_MIDI_CC;
+        message->data1 = destination;
+    }
+    return 1u;
+}
+
 void lxr_fm1_seq_automation_init(lxr_fm1_seq_automation_state_t *state)
 {
     if (state == 0)
