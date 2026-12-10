@@ -38,7 +38,7 @@ python3 "$HERE/prepare_oscillator.py" \
     --header "$DSP/Oscillator.h" \
     --out-dir "$OUT"
 
-CFLAGS="-target $TARGET -std=c11 -fgnu89-inline -Os -ffunction-sections -fdata-sections -Wall -Wextra"
+CFLAGS="-target $TARGET ${LXR_CPU_FLAGS:-} -std=c11 -fgnu89-inline -Os -ffunction-sections -fdata-sections -Wall -Wextra"
 INCLUDES="-I$OUT -I$INC -I$DSP -I$MIDI -I$SRC"
 
 echo "CC prepared Oscillator.c"
