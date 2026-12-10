@@ -521,3 +521,30 @@ The pinned call sites establish the required adapter contract:
 Therefore, the adapter must preserve the 32-bit unsigned return contract and leave all three existing conversion paths untouched. A deterministic test provider can be seeded and repeatable, but it is test infrastructure only; it must not be mistaken for the production hardware source or used to claim identical random noise to the original STM32 RNG.
 
 No RNG implementation has been added to the production path. The FM-1 hardware source remains blocked pending on-device validation of register availability, startup requirements and read behavior.
+
+
+## Oscillator, LFO and RNG dependency closure — 2026-12-10
+
+Inspected the pinned `Oscillator.c/.h`, `lfo.c/.h`, `random.c/.h`, `MidiParser.c`, `MidiNoteNumbers.h` and `sequencer.h`.
+
+### Oscillator
+
+- `Oscillator.c` includes `random.h`, built-in `Samples.h`, `MidiParser.h`, `MidiNoteNumbers.h` and `sequencer.h`. It does not need the complete MIDI parser implementation: the only MIDI parser function called by the oscillator is `midiParser_calcDetune()`, used by `osc_setBaseNote()` and `osc_recalcFreq()`.
+- The pinned detune function is a small exact formula using `SEMITONE_UP = 1.0594630943592952645618252949463f`; it computes `frac = value / 127.f - 0.5f`, then `cent = 1 + frac * (SEMITONE_UP - 1)`. Preserve the original expression and float precision; do not substitute a conventional +/-50-cent implementation or the unused `SEMITONE_DOWN` constant.
+- `MidiNoteFrequencies[128]` is a static frequency table in `MidiNoteNumbers.h`; `SEQ_DEFAULT_NOTE` is the compile-time value 63. These can be isolated from the MIDI/sequencer runtime, but their values must remain source-identical.
+- `fast_log2()` calls CMSIS `__CLZ`. The pinned ARM implementation uses the hardware `CLZ` instruction, whose defined result for zero is 32. Any FM-1 replacement must preserve that edge case; plain `__builtin_clz(0)` is not a safe substitute.
+- **Open blocker — APSR V flag:** `calcNoise()` performs `osc->phase += osc->phaseInc`, then immediately reads `APSR_Type apsr; apsr.w = __get_APSR();` and branches on `apsr.b.V`. This is not simply an unsigned phase-wrap test. Do not replace it with `oldPhase > newPhase` or another guessed condition. The exact original ARM code-generation/flag behavior must be established before this path is ported; the pi32v2 target's equivalent status/flag mechanism is not yet known.
+
+### LFO
+
+- `lfo_calc()` is mostly self-contained once its random provider and sine table are available; noise LFO requests a new 32-bit random value only when its phase wraps and holds the normalized value between wraps.
+- The full `lfo.c` module is not isolated: `lfo_init()` calls `modNode_init()`, dispatch calls `modNode_updateValue()`, synced LFO rate calls `seq_getBpm()`, and `lfo_recalcSync()` / `lfo_retrigger()` directly access the LFO members of all six original voice globals (three drum voices, snare, cymbal and hi-hat). Preserve those six voice associations; do not replace them with a new generic LFO arrangement.
+
+### RNG call sites beyond the DSP core
+
+- DSP call sites: `lfo.c` and `Oscillator.c`; dither uses RNG only if its optional processing path is enabled and linked.
+- The original LXR sequencer also calls `GetRngValue()` in `SomGenerator.c` and `sequencer.c` for generation/random pattern behavior. Those are outside the first CPU0 DSP/audio-host port; if the original LXR sequencer is ever brought over, it must use the same 32-bit provider contract.
+- `initRng()` is called by original `main.c` during startup. FM-1 host startup must initialize its selected provider before any DSP or sequencer call site can request a value.
+- The adapter contract remains a full unsigned 32-bit return value. Test-only deterministic seeded values are suitable for repeatable tests but do not reproduce the original STM32 hardware RNG sequence or establish production noise equivalence.
+
+No oscillator, LFO, MIDI, sequencer or RNG source has been ported or modified in this checkpoint. The APSR V-flag behavior and production RNG source remain explicit blockers; no pi32v2 compile or device audio test has been performed.
