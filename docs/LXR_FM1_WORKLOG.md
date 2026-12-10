@@ -164,3 +164,13 @@ When resuming, first inspect the current branch head and this worklog, then cont
 - Updated `lxr_fm1_seq_automation_encode()` and event validation to reject stored destinations 149–154. Although these six IDs appear in the original `modTargets[]` UI list, the original CC2 handler has no matching cases; they require the dedicated `modNode_setDestination()` protocol.
 - Expanded host tests to reject each of the six unsupported velocity-target selectors and to verify that a lane containing one is rejected atomically.
 - Remaining: implement and connect the actual supported CC/CC2 DSP dispatch, original-value storage/restore, and modulation baseline notification. No claim of a completed DSP bridge or hardware validation.
+
+
+### CC/CC2 automation bridge contract — 2026-12-11
+
+- Added `firmware/lxr_fm1/src/lxr_fm1_automation_bridge.c` and public header.
+- The bridge maps stored CC/CC2 destinations to the original LXR wire fields and parser parameter indexes; both paths use the stored destination as the original-value table slot.
+- Apply saves the original-value baseline, dispatches the parameter update, then invokes modulation baseline notification. Restore replays the saved value through the same dispatch path without replacing the saved baseline.
+- Unsupported targets are rejected before DSP/notification callbacks.
+- Added host tests and wired them into both GCC and Clang CI.
+- Remaining gate: connect the injected DSP and modulation callbacks to the actual FM-1 LXR voice/filter/envelope/LFO objects. This commit does not claim that the sound setter backend is complete or that FM-1 hardware has been tested.
