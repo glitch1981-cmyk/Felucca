@@ -34,9 +34,6 @@
 
 #include "lxr_fm1_sequencer_types.h"
 
-#define LXR_SEQ_NO_AUTOMATION       0xffu
-#define LXR_SEQ_DEFAULT_VOLUME      100u
-#define LXR_SEQ_DEFAULT_PROBABILITY 127u
 
 uint8_t lxr_fm1_seq_step_is_active(const lxr_fm1_pattern_set_t *set,
                                    uint8_t pattern, uint8_t track, uint8_t substep);
