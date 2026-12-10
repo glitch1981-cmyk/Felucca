@@ -8,6 +8,7 @@
 #define LXR_FM1_STM32F4XX_COMPAT_H
 
 #include <stdint.h>
+#include "lxr_arm_compat.h"
 
 #ifndef __IO
 #define __IO volatile
