@@ -352,3 +352,33 @@ tick/BPM or user-sample playback symbols remained unresolved. The pinned
 BSP's `fm1_ble_rng32()` remains only a candidate: the BSP header itself
 says its BLE/radio register path has not been tested on a physical FM-1, so
 the production RNG provider is intentionally still open.
+
+
+## pi32v2 target compile and combined object-link gate
+
+The CI workflow now has a separate `target-pi32v2` job. It downloads the
+JieLi Linux toolchain, initializes the exact pinned LXR and FM-1 BSP
+submodules, compiles the complete DSP object set and CPU0 ALNK0 host with
+the real `pi32v2` compiler, then relocatably links them together.
+
+Run the same gate locally with:
+
+```sh
+JIELI_TOOLCHAIN=/path/to/jieli/toolchain sh firmware/lxr_fm1/build_target_objects.sh
+```
+
+This is the first target-architecture compile/link gate. It is still not a
+final application link: the production RNG provider and the BSP's ALNK0
+assembly ISR remain explicit external boundaries. It does not establish
+RAM/Flash fit, DMA deadline, package validity or physical playback.
+
+## RNG source decision
+
+The pinned BSP documents TIMER4 as a free-running 24 MHz time base measured
+on FM-1 hardware, but a timer count is not itself an entropy source. Its
+initial value may be deterministic if the application starts it from zero.
+The alternate BLE register RNG helper is explicitly marked untested on a
+physical FM-1 and depends on radio/baseband hardware. Neither is silently
+selected as the production provider. The LXR RNG boundary remains open until
+a safe non-cryptographic seed/source is demonstrated on the device; the
+test-only seeded xorshift provider remains host-only.
