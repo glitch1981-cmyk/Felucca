@@ -18,4 +18,4 @@ python3 "$HERE/prepare_oscillator.py" \
     --source "$DSP/Oscillator.c" \
     --header "$DSP/Oscillator.h" \
     --out-dir "$OUT"
-echo "NOTE: source preparation only; APSR V-flag compatibility and pi32v2 compile remain unresolved."
+echo "NOTE: source preparation only; pi32v2 compile remains pending. The APSR path belongs to removed, unreferenced single-sample APIs."
