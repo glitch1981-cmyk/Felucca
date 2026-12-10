@@ -95,6 +95,7 @@ uint8_t lxr_fm1_seq_playback_set_roll(lxr_fm1_seq_playback_t *state,
         immediate_event->track = track;
         immediate_event->substep = index;
         immediate_event->volume = LXR_SEQ_ROLL_VOLUME;
+        immediate_event->midi_velocity = lxr_fm1_step_volume(step);
         immediate_event->note = LXR_SEQ_DEFAULT_NOTE;
         immediate_event->param1_number = step->param1_number;
         immediate_event->param1_value = step->param1_value;
@@ -230,6 +231,7 @@ uint8_t lxr_fm1_seq_playback_advance(lxr_fm1_seq_playback_t *state,
                 event->track = track;
                 event->substep = index;
                 event->volume = lxr_fm1_step_volume(step);
+                event->midi_velocity = lxr_fm1_step_volume(step);
                 event->note = step->note;
                 event->param1_number = step->param1_number;
                 event->param1_value = step->param1_value;
@@ -247,6 +249,7 @@ uint8_t lxr_fm1_seq_playback_advance(lxr_fm1_seq_playback_t *state,
             event->track = track;
             event->substep = index;
             event->volume = LXR_SEQ_ROLL_VOLUME;
+            event->midi_velocity = lxr_fm1_step_volume(step);
             event->note = step->note;
             event->param1_number = step->param1_number;
             event->param1_value = step->param1_value;
