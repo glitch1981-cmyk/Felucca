@@ -240,10 +240,17 @@ uint8_t lxr_fm1_seq_clock_midi_clock_received(lxr_fm1_seq_clock_t *clock,
     average /= 8.0f;
 
     quarter_duration = 24.0f * (average / 4.0f);
-    bpm_value = (60000.0f / quarter_duration);
-    bpm = (bpm_value > 0.0f) ? (uint16_t)bpm_value : 1u;
-    if (bpm == 0u)
+    if (quarter_duration > 0.0f) {
+        bpm_value = 60000.0f / quarter_duration;
+        if (bpm_value >= 65535.0f)
+            bpm = 65535u;
+        else if (bpm_value < 1.0f)
+            bpm = 1u;
+        else
+            bpm = (uint16_t)bpm_value;
+    } else {
         bpm = 1u;
+    }
     clock->tempo = bpm;
     if (updated_bpm != 0)
         *updated_bpm = bpm;
