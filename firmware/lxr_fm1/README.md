@@ -205,3 +205,14 @@ that user-sample, scalar/APSR and full sequencer dependencies are absent.
 It expects the RNG and detune providers to remain external at this stage.
 The script has not yet been run because the pi32v2 toolchain is not present
 in this runtime.
+
+
+## Run host checks together
+
+```sh
+sh firmware/lxr_fm1/test_host.sh
+```
+
+This runs the packed arithmetic/CLZ, detune, deterministic RNG and original
+dither host checks, then prepares the block-render oscillator copy. It does
+not run any pi32v2 target compile or firmware link.
