@@ -289,3 +289,13 @@ User-approved direction for the product interface:
 - Preserve the original LXR six-voice sound engine and parameter semantics underneath the interface. Map controls to LXR parameters only after the source-verified parameter map is complete; do not invent or silently remap controls.
 - UI and sequencer integration remain a later phase, after the CPU0 DSP/audio host builds and is verified. This sequencing does not change the agreed final UI direction.
 - The eventual interface should retain the familiar XOX navigation/control approach where practical, while exposing the LXR voices, mixer levels, and master controls in a clear way. Exact screens and control assignments are to be designed against the verified parameter map and FM-1 hardware constraints.
+
+
+## Continuation update — 2026-12-10, packed arithmetic adapter
+
+- Added `firmware/lxr_fm1/include/lxr_arm_compat.h` with packed signed-16-bit saturating `__QADD16` / `__QSUB16` behavior, and included it from the minimal STM32 type bridge. The pinned upstream LXR submodule remains unchanged.
+- Added host boundary tests for positive/negative saturation, independent packed lanes, mixed signs, and the scalar `int16_t` argument pattern used by original `BufferTools.c`.
+- The committed test source passed native host compilation with `cc -std=c11 -Wall -Wextra -Werror`. This is a host compatibility test only; the JieLi target compiler, original ARM intrinsic comparison, full DSP build, and FM-1 audio remain unverified.
+- Corrected the DSP port map's top-level block-size statement: the effective original LXR active block is 16 frames, not 32.
+- Latest branch commit: `70a2ea89bdf78a47a78beaa7f2b164cb0c306d6d`; branch HEAD was checked against this exact commit.
+- Next: run the compatibility tests with pi32v2, compile original `BufferTools.c` against the adapter, and close its dither/RNG references before admitting it into the voice build.
