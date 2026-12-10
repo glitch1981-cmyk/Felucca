@@ -5,9 +5,9 @@
 set -eu
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
-CC="${CC:-cc}"
+export LXR_CC="${LXR_CC:-clang}"
+CC="${CC:-$LXR_CC}"
 export JIELI_TOOLCHAIN="${JIELI_TOOLCHAIN:-/usr}"
-export LXR_CC="${LXR_CC:-$CC}"
 export LXR_TARGET="${LXR_TARGET:-x86_64-linux-gnu}"
 export LXR_OBJDUMP="${LXR_OBJDUMP:-objdump}"
 export LXR_LD="${LXR_LD:-ld}"
