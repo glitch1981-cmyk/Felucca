@@ -674,3 +674,44 @@ contract, so the RNG and original dither tests exercise the adapter path
 rather than bypassing it. The host provider is never included in production
 builds. The production provider is still open: `fm1_ble_rng32()` remains an
 unverified candidate, and no software PRNG has been approved for production.
+
+
+## DSP integration dependency closure — LFO, modulation and trigger boundary (2026-12-10)
+
+Inspected the pinned upstream source directly at `SonicPotions/LXR@dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`.
+
+### LFO timing and voice ownership
+
+- `lfo_calcPhaseInc()` uses `seq_getBpm()` only when an LFO's sync mode is nonzero. Its original synchronized base frequency is `BPM / 60 / 4`, multiplied by the exact 12-way sync scaler in the original switch. The FM-1 host must supply a tempo provider through a narrow interface; do not pull the sequencer runtime into the DSP host just to read BPM.
+- Free-running LFOs do not need the sequencer tempo provider. Their existing frequency curve, phase accumulator, noise refresh timing and modulation dispatch remain original.
+- `lfo_recalcSync()` and `lfo_retrigger()` explicitly address the three DrumVoice instances plus Snare, Cymbal and HiHat globals. A generic six-element replacement is not source-equivalent unless it preserves these exact six voice objects and their retrigger semantics.
+- `lfo_init()` initializes its modulation target through `modNode_init()`; LFO and modulation modules are therefore not independently linkable without the original parameter/modulation runtime.
+
+### Modulation dependency
+
+- `modulationNode.c` includes all six voice declarations and the sequencer header. The inspected implementation uses the sequencer include for shared parameter/runtime declarations; its modulation logic directly references `parameterArray`, `paramArray_setParameter()`, `velocityModulators[6]`, and each of the six voice LFO modulation targets.
+- The render-order calls `modNode_resetTargets()`, `modNode_reassignVeloMod()`, and each `lfo_dispatchNextValue()` are behaviorally coupled. Preserve their ordering and the original typed parameter read/write behavior.
+- The DSP host therefore needs the original parameter-array storage and setter semantics, plus the six original voice globals. Do not substitute a simplified parameter table or bypass modulation when building the audio host.
+
+### Trigger and physical-I/O boundary
+
+- `mixer_calcNextSampleBlock()` calls `trigger_tickPhaseCounter()` once per 16-frame DSP block. The original trigger implementation also advances sequencer phase and accesses STM32 GPIO/timer state; those are not audio synthesis operations and must not be imported into the FM-1 DSP host.
+- `mixer_checkOutJackAvailable()` reads four STM32 GPIO input pins to choose DAC routing. FM-1's first host has one stereo output, so the existing documented software routing policy must replace this hardware jack-detection read. Keep the two LXR software buses separate until the final FM-1 stereo sum.
+- Voice trigger/gate calls are hardware side effects. Isolate them behind FM-1 trigger hooks while retaining the original voice calculations, envelopes and oscillator triggers. In the DSP-only milestone, physical trigger outputs are out of scope; do not compile STM32 TriggerOut.c.
+- The first host may omit sequencer phase advancement and physical trigger output, but it must expose deterministic voice-trigger entry points for host tests. This is an explicit platform/application boundary, not a change to the six synthesis algorithms.
+
+### Dependency status after this audit
+
+Closed at source-inspection level:
+- LFO BPM access can be represented by a narrow tempo provider without linking the sequencer.
+- The six LFO voice associations and modulation target ownership are confirmed.
+- STM32 jack detection and trigger GPIO/sequencer side effects are identified as host-boundary exclusions.
+
+Still open:
+- Exact minimal source/compile manifest and all remaining transitive includes/symbols.
+- Complete original parameter runtime and initialization sequence needed for valid six-voice rendering.
+- Production RNG provider and its physical-device validation.
+- Verified FM-1 sample rate and DMA timing.
+- JieLi target compilation, complete link, RAM/CPU measurements and device audio.
+
+No upstream LXR source was modified. No DSP implementation was ported and no target build or device test is claimed.
