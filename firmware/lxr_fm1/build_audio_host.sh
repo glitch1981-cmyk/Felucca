@@ -30,9 +30,11 @@ INCLUDES="-I$HERE/include -I$BSP/chip -I$BSP/boards/fm1"
 echo "CC CPU0 ALNK0 audio host"
 # shellcheck disable=SC2086
 "$CC" $CFLAGS $INCLUDES -c "$HERE/audio_host.c" -o "$OUT/audio_host.o"
-# The BSP ISR wrapper is target assembly, not a C function. Compile the exact
-# pinned wrapper here so the eventual application link owns the real vector.
-"$CC" -target "$TARGET" -c "$BSP/chip/fm1_isr.S" -o "$OUT/fm1_isr.o"
+# The BSP ISR wrapper is target assembly, not a C function. Generate only
+# ALNK0's wrapper: the other BSP wrapper is TIMER5 and belongs to the system
+# tick, which this audio-only stage does not start.
+sed '/^[[:space:]]*FM1_ISR isr_timer5,/d' "$BSP/chip/fm1_isr.S" > "$OUT/fm1_alnk0_isr.S"
+"$CC" -target "$TARGET" -c "$OUT/fm1_alnk0_isr.S" -o "$OUT/fm1_isr.o"
 "$OBJDUMP" -t "$OUT/audio_host.o" > "$OUT/audio_host.symbols"
 "$OBJDUMP" -t "$OUT/fm1_isr.o" > "$OUT/fm1_isr.symbols"
 for required in fm1_alnk0_irq lxr_fm1_audio_start lxr_fm1_audio_stop lxr_fm1_audio_fault; do
