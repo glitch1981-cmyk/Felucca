@@ -11,6 +11,15 @@
 
 #include "lxr_fm1_sequencer_playback.h"
 
+/* Original LXR MIDI message statuses from MIDI/MidiMessages.h. */
+#define LXR_SEQ_AUTOMATION_MIDI_CC  0xb0u
+#define LXR_SEQ_AUTOMATION_MIDI_CC2 0xf4u
+
+typedef struct {
+    uint8_t status;
+    uint8_t data1;
+} lxr_fm1_seq_automation_message_t;
+
 typedef struct {
     uint8_t destination;
 } lxr_fm1_seq_automation_node_t;
@@ -25,6 +34,15 @@ typedef void (*lxr_fm1_seq_automation_restore_fn)(void *context,
 typedef void (*lxr_fm1_seq_automation_apply_fn)(void *context,
                                                  uint8_t track, uint8_t lane,
                                                  uint8_t destination, uint8_t value);
+
+/*
+ * Translate the sequencer's stored destination exactly as upstream
+ * autoNode_setDestination()/autoNode_updateValue() do.
+ * Destinations 1..127 use CC; 128..254 use CC2; 0 is not a valid target
+ * (the upstream CC parser would underflow data1 - 1); 0xff means no automation.
+ */
+uint8_t lxr_fm1_seq_automation_encode(uint8_t destination,
+                                      lxr_fm1_seq_automation_message_t *message);
 
 void lxr_fm1_seq_automation_init(lxr_fm1_seq_automation_state_t *state);
 uint8_t lxr_fm1_seq_automation_process(lxr_fm1_seq_automation_state_t *state,
