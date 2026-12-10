@@ -14,6 +14,16 @@ args = parser.parse_args()
 source = args.source.read_text(encoding="utf-8")
 header = args.header.read_text(encoding="utf-8")
 
+# The oscillator uses only one MIDI parser function and one sequencer constant.
+# Replace the broad headers with narrow FM-1 contracts; do not link MIDI or sequencer runtime.
+for old_include, new_include in [
+    ('#include "MidiParser.h"', '#include "lxr_midi_detune_compat.h"'),
+    ('#include "sequencer.h"', '#include "lxr_sequencer_compat.h"'),
+]:
+    if source.count(old_include) != 1:
+        raise SystemExit(f"error: expected exactly one {old_include} include")
+    source = source.replace(old_include, new_include, 1)
+
 
 def remove_function(text: str, start_marker: str, end_marker: str, label: str) -> str:
     if text.count(start_marker) != 1 or text.count(end_marker) != 1:
@@ -112,6 +122,8 @@ for forbidden, text in (
     ("sampleMemory_", source),
     ("SampleInfo", source),
     ("SampleMemory.h", header),
+    ("MidiParser.h", source),
+    ("sequencer.h", source),
     ("UserSample", source),
     ("OSC_SAMPLE_START", source),
     ("OSC_SAMPLE_START", header),
