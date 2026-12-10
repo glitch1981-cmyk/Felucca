@@ -27,7 +27,7 @@ fi
 OUT="$HERE/build/midi_parser"
 mkdir -p "$OUT"
 CFLAGS="-target $TARGET ${LXR_CPU_FLAGS:-} -std=c11 -fgnu89-inline -Os -ffunction-sections -fdata-sections -Wall -Wextra"
-INCLUDES="-I$HERE/include -I$DSP -I$MIDI -I$SRC/Sequencer -I$SRC/Hardware/USB -I$SRC/Hardware/SD_FAT -I$SRC"
+INCLUDES="-I$HERE/include -I$DSP -I$MIDI -I$SRC/Sequencer -I$SRC/Hardware/USB -I$SRC/Hardware/SD_FAT -I$LXR/mainboard/LxrStm32/Libraries/STM32_USB_Device_Library/Core/inc -I$SRC"
 echo "CC pinned original MidiParser.c (compile-only dependency audit)"
 # shellcheck disable=SC2086
 "$CC" $CFLAGS $INCLUDES -c "$MIDI/MidiParser.c" -o "$OUT/MidiParser.o"
