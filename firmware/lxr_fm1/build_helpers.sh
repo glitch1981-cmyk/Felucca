@@ -51,7 +51,7 @@ echo "CC FM-1 midi_detune_compat.c"
 # Preserve the upstream initRng()/GetRngValue() API while delegating to a
 # separate platform provider. The provider symbols intentionally stay external.
 echo "CC FM-1 random_fm1.c"
-"$CC" $CFLAGS -I"$INC" -c "$HERE/random_fm1.c" -o "$OUT/random_fm1.o"
+"$CC" $CFLAGS -I"$INC" -I"$DSP" -c "$HERE/random_fm1.c" -o "$OUT/random_fm1.o"
 
 echo "CC FM-1 LFO tempo provider"
 "$CC" $CFLAGS -I"$INC" -c "$HERE/tempo_fm1.c" -o "$OUT/tempo_fm1.o"
