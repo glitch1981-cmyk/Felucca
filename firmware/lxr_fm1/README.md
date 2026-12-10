@@ -310,3 +310,36 @@ The host and render-adapter compile gates deliberately leave the DSP renderer
 and the BSP ISR assembly as explicit link dependencies. The six-voice DSP
 manifest/initialization and final application link are still pending. These
 scaffolds are not yet a flashable firmware.
+
+
+## Voice engine compile and host ISR simulation
+
+The Clang host matrix now compiles the original voice DSP translation units:
+`1PoleLp`, `BufferTools`, `dither`, `ResonantFilter`,
+`transientGenerator`, `lfo`, `modulationNode`, `DrumVoice`,
+`Snare`, `CymbalVoice`, and `HiHat`. It also compiles the original
+`ParameterArray.c` bindings and the source-ordered `lxr_fm1_dsp_init()`
+entry point.
+
+The four voice files are compiled from generated FM-1 copies that remove
+only the STM32 trigger-gate side effects. Oscillator, envelope, filter,
+transient, modulation and voice-render code remain from the pinned LXR
+source. The original LXR submodule is not modified.
+
+The host test suite simulates the ALNK0 ISR through a host-only BSP API
+stub. It verifies that the ISR writes only the free DMA half, passes the
+16-frame block size to the renderer, acknowledges flags, silences a failed
+half, and stops audio on renderer failure or an invalid half index. This
+tests host control flow only; it is not a hardware audio test.
+
+The aggregate object-closure gate is:
+
+```sh
+JIELI_TOOLCHAIN=/path/to/jieli/toolchain sh firmware/lxr_fm1/build_dsp_objects.sh
+```
+
+It compiles the original immutable tables, DSP helpers, oscillator, mixer,
+parameter map, six voice engines and DSP initialization, then performs a
+relocatable object link. The production RNG hardware provider is expected
+to remain unresolved until its FM-1 implementation is validated. A
+relocatable link is not a final application link or installable image.
