@@ -10,6 +10,9 @@
 #ifndef FELUCCA_LXR
 #define FELUCCA_LXR 0          /* 1: route the existing ALNK0 host through the original LXR DSP */
 #endif
+#ifndef FELUCCA_LXR_AUDIO_TEST
+#define FELUCCA_LXR_AUDIO_TEST 0 /* diagnostic-only six-voice trigger sequence */
+#endif
 #ifndef FELUCCA_FLASH
 #define FELUCCA_FLASH 1          /* flash driver + storage.c: settings, projects, user presets */
 #endif
