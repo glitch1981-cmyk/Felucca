@@ -46,4 +46,22 @@ static inline int32_t __QSUB16(int32_t lhs, int32_t rhs)
     const uint32_t hi = lxr_fm1_sat16_bits(lxr_fm1_signed_lane(a >> 16) - lxr_fm1_signed_lane(b >> 16));
     return (int32_t)((hi << 16) | lo);
 }
+
+/* CMSIS __SSAT semantics: saturate a signed value to the requested width. */
+static inline int32_t lxr_fm1_ssat(int32_t value, uint32_t sat)
+{
+    int64_t max_value, min_value;
+    if (sat == 0u || sat > 32u)
+        return value;
+    max_value = ((int64_t)1 << (sat - 1u)) - 1;
+    min_value = -((int64_t)1 << (sat - 1u));
+    if ((int64_t)value > max_value)
+        return (int32_t)max_value;
+    if ((int64_t)value < min_value)
+        return (int32_t)min_value;
+    return value;
+}
+
+#define __SSAT(value, sat) lxr_fm1_ssat((int32_t)(value), (uint32_t)(sat))
+
 #endif
