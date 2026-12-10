@@ -9,7 +9,7 @@
 #include "CymbalVoice.h"
 #include "HiHat.h"
 #include "mixer.h"
-#include "lxr_fm1_dsp.h"
+#include "lxr_fm1_app.h"
 
 static void trigger_voice(uint32_t voice)
 {
@@ -56,6 +56,30 @@ int main(void)
             return 1;
         }
         printf("PASS: %s rendered (peak=%ld)\n", names[voice], (long)peak);
+    }
+
+    {
+        int32_t app_q15[32u * 2u];
+        int32_t peak = 0;
+        if (!lxr_fm1_dsp_init()) {
+            fputs("FAIL: LXR DSP reinitialization for app bridge\\n", stderr);
+            return 1;
+        }
+        Drum_trigger(0u, 127u, 63u);
+        if (!lxr_fm1_render_q15(app_q15, 32u)) {
+            fputs("FAIL: LXR 32-frame application bridge rejected block\\n", stderr);
+            return 1;
+        }
+        for (i = 0; i < 32u * 2u; ++i) {
+            int32_t v = app_q15[i];
+            if (v < 0) v = -v;
+            if (v > peak) peak = v;
+        }
+        if (peak == 0) {
+            fputs("FAIL: LXR application Q15 bridge rendered silence\\n", stderr);
+            return 1;
+        }
+        printf("PASS: LXR app Q15 bridge renders 32 frames (peak=%ld)\\n", (long)peak);
     }
     return 0;
 }
