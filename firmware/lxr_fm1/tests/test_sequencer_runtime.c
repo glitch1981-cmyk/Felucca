@@ -103,8 +103,12 @@ int main(void)
     assert(mock.midi_clock_count == 1u);
     assert(mock.random_calls == 1u);
 
-    /* A later scheduler tick advances the clock without generating a step hit. */
-    assert(lxr_fm1_seq_runtime_tick(&runtime, 1100u));
+    /* The LXR internal clock advances one sequencer step every third 96-PPQ tick. */
+    assert(lxr_fm1_seq_runtime_tick(&runtime, 1025u));
+    assert(runtime.playback.step_index[0] == 0u);
+    assert(lxr_fm1_seq_runtime_tick(&runtime, 1050u));
+    assert(runtime.playback.step_index[0] == 0u);
+    assert(lxr_fm1_seq_runtime_tick(&runtime, 1075u));
     assert(runtime.playback.step_index[0] == 1u);
     assert(runtime.event_count == 0u);
 
