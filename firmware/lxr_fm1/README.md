@@ -47,3 +47,14 @@ This compiles the original `Decay.c`, `snapEg.c`, `SlopeEg2.c`, and
 `distortion.c` translation units individually. They are selected because
 their current source/header dependencies do not directly access STM32
 peripherals. A successful compile is still not a link or a DSP behavior test.
+
+
+## Native compatibility tests
+
+Run the packed ARM saturating-arithmetic tests on a development host:
+
+```sh
+sh firmware/lxr_fm1/test_arm_compat.sh
+```
+
+This checks the FM-1 compatibility implementation with the host C compiler. It does not replace the required JieLi target compile or comparison against the original ARM intrinsic.
