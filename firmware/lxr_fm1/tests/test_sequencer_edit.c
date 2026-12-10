@@ -26,6 +26,39 @@ int main(void)
     assert(!lxr_fm1_seq_main_step_is_active(&patterns, 0u, 6u, 15u));
     assert(!lxr_fm1_seq_toggle_main_step(&patterns, 0u, 6u, 16u));
 
+    /* Original probability test masks RNG to seven bits and compares inclusively. */
+    assert(lxr_fm1_seq_probability_passes(0u, 0u));
+    assert(!lxr_fm1_seq_probability_passes(1u, 0u));
+    assert(!lxr_fm1_seq_probability_passes(127u, 126u));
+    assert(lxr_fm1_seq_probability_passes(127u, 127u));
+    assert(lxr_fm1_seq_probability_passes(255u, 127u));
+
+    /* A stored length of zero is the original 16-main-step default. */
+    assert(lxr_fm1_seq_get_track_length(&patterns, 0u, 2u) == 16u);
+    assert(lxr_fm1_seq_set_track_length(&patterns, 0u, 2u, 7u));
+    assert(lxr_fm1_seq_get_track_length(&patterns, 0u, 2u) == 7u);
+    assert(lxr_fm1_seq_set_track_length(&patterns, 0u, 2u, 16u));
+    assert(patterns.length_rotate[0][2].fields.length == 0u);
+    assert(lxr_fm1_seq_get_track_length(&patterns, 0u, 2u) == 16u);
+    assert(!lxr_fm1_seq_set_track_length(&patterns, 0u, 2u, 17u));
+
+    /* Live rotation compensates the per-track substep position exactly. */
+    {
+        int8_t position = 3;
+        assert(lxr_fm1_seq_set_track_rotation(&patterns, 0u, 2u, 1u, 1u, &position));
+        assert(position == 11);
+        assert(lxr_fm1_seq_get_track_rotation(&patterns, 0u, 2u) == 1u);
+        position = 5;
+        assert(lxr_fm1_seq_set_track_rotation(&patterns, 0u, 2u, 0u, 1u, &position));
+        assert(position == 13);
+        position = 9;
+        assert(lxr_fm1_seq_set_track_rotation(&patterns, 0u, 2u, 15u, 0u, &position));
+        assert(position == 9);
+        assert(lxr_fm1_seq_get_track_rotation(&patterns, 0u, 2u) == 15u);
+        assert(!lxr_fm1_seq_set_track_rotation(&patterns, 0u, 2u, 16u, 0u, &position));
+        assert(!lxr_fm1_seq_set_track_rotation(&patterns, 0u, 2u, 3u, 1u, 0));
+    }
+
     /* Original clear-track defaults: every first substep is active, main mask is off. */
     patterns.main_steps[2][3] = 0xffffu;
     patterns.length_rotate[2][3].value = 0xffu;
