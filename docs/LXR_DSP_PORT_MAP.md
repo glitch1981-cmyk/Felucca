@@ -564,3 +564,21 @@ The original LXR Makefile does use `-Wl,--gc-sections`, but the FM-1 application
 A local compiler probe was run with Clang 17 targeting ARM Cortex-M4/Thumb, using the same essential sequence as `calcNoise()`: a `uint32_t` phase addition followed by an inline-assembly `MRS APSR`. At `-O3`, Clang emitted a plain `ADD` (not flag-setting `ADDS`) before `MRS`. This demonstrates that reading APSR after a C unsigned addition does not, by itself, guarantee that the V flag describes that addition. It does **not** establish what the original ARM GCC version emitted for the LXR firmware. The original GCC binary/toolchain is not present here, so the exact legacy behavior remains unverified. Do not synthesize a software V flag or change the noise retrigger logic until the original compiler behavior is pinned.
 
 The CMSIS `__CLZ` dependency has now been implemented in `lxr_arm_compat.h` with the ARM-defined zero result of 32, and host assertions cover 0, 1, 0x00010000, 0x7fffffff and 0x80000000. The expanded test passed under native GCC 14 and Clang 17. This is host-only verification; the pi32v2 target compile is still pending.
+
+
+### Narrow MIDI detune adapter added
+
+Added `firmware/lxr_fm1/midi_detune_compat.c` with the exact
+`midiParser_calcDetune()` expression from the pinned LXR `MidiParser.c`.
+This is the only function called from `MidiParser` by `Oscillator.c`; the
+full MIDI parser and its UART/USB/front-panel dependencies are not required
+for this oscillator dependency. The adapter preserves the original
+`SEMITONE_UP` constant, float expression and existing duplicated branch
+rather than replacing it with a conventional detune curve. Do not compile
+the original `MidiParser.c` alongside this adapter, or the symbol will be
+defined twice.
+
+Host vectors for MIDI values 0, 63, 64 and 127 passed with GCC 14 and Clang
+17. This validates the isolated formula on host compilers only; the pi32v2
+compile and comparison against the complete original ARM firmware remain
+pending.
