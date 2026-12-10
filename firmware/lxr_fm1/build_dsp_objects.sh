@@ -22,7 +22,7 @@ if [ "$LXR_TARGET" = "pi32v2" ]; then
 fi
 export LXR_OBJDUMP="${LXR_OBJDUMP:-$JIELI_TOOLCHAIN/common/bin/objdump}"
 LD="${LXR_LD:-$JIELI_TOOLCHAIN/pi32v2/bin/ld}"
-NM="${LXR_NM:-$JIELI_TOOLCHAIN/common/bin/nm}"
+NM="${LXR_NM:-$JIELI_TOOLCHAIN/pi32v2/bin/nm}"
 for tool in "$LD" "$NM"; do
     if [ ! -x "$tool" ] && ! command -v "$tool" >/dev/null 2>&1; then
         echo "error: tool not found: $tool" >&2
