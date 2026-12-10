@@ -39,6 +39,14 @@ sh "$HERE/build_parameter_array.sh"
 sh "$HERE/build_voice_dsp.sh"
 sh "$HERE/build_dsp_init.sh"
 
+# Identify any accidental double-precision code before the final object link.
+for obj in "$HERE"/build/*/*.o; do
+    if "$NM" -u "$obj" 2>/dev/null | grep -Eq '__adddf3|__subdf3|__muldf3|__divdf3|__extendsfdf2|__truncdfsf2'; then
+        echo "DOUBLE_HELPER in $obj:"
+        "$NM" -u "$obj" 2>/dev/null | grep -E '__adddf3|__subdf3|__muldf3|__divdf3|__extendsfdf2|__truncdfsf2'
+    fi
+done
+
 OUT="$HERE/build/dsp_link"
 mkdir -p "$OUT"
 "$LD" -r -o "$OUT/lxr_dsp_host.reloc.o" \
