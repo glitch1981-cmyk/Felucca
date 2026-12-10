@@ -1,0 +1,17 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+# Prepare FM-1 copies of the original six-voice source files without GPIO triggers.
+set -eu
+HERE="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(cd "$HERE/../.." && pwd)"
+LXR="$ROOT/firmware/lxr"
+EXPECTED_LXR=dee49689f3f0cdf8f9b7b5e79628cfdca1b79394
+ACTUAL_LXR="$(git -C "$LXR" rev-parse HEAD)"
+if [ "$ACTUAL_LXR" != "$EXPECTED_LXR" ]; then
+    echo "error: firmware/lxr is at $ACTUAL_LXR, expected $EXPECTED_LXR" >&2
+    exit 1
+fi
+OUT="$HERE/build/voice_dsp/prepared"
+python3 "$HERE/prepare_voices.py" --source-dir "$LXR/mainboard/LxrStm32/src/DSPAudio" --out-dir "$OUT"
+echo "PASS: four original LXR voice files prepared without physical trigger side effects."
+echo "NOTE: synthesis, modulation and envelope code remain unchanged."
