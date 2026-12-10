@@ -33,7 +33,7 @@ sh "$HERE/prepare_voices.sh"
 CFLAGS="-target $TARGET ${LXR_CPU_FLAGS:-} -std=c11 -fgnu89-inline -Os -ffunction-sections -fdata-sections -Wall -Wextra"
 INCLUDES="-I$HERE/include -I$DSP -I$MIDI -I$SRC"
 echo "ResonantFilter M_PI macro:"
-printf '#include "ResonantFilter.h"\\n' | "$CC" $CFLAGS $INCLUDES -dM -E - | grep -E '^#define M_PI ' || true
+printf '%s\n' '#include "ResonantFilter.h"' | "$CC" $CFLAGS $INCLUDES -dM -E - | grep -E '^#define M_PI ' || true
 for unit in 1PoleLp BufferTools dither ResonantFilter transientGenerator lfo modulationNode DrumVoice Snare CymbalVoice HiHat; do
     echo "CC original $unit.c"
     UNIT_SOURCE="$DSP/$unit.c"
