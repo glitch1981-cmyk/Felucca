@@ -1,0 +1,38 @@
+name: LXR FM-1 host checks
+
+on:
+  push:
+    branches:
+      - lxr-v1-fm1
+  pull_request:
+    branches:
+      - lxr-v1-fm1
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  host-checks:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [gcc, clang]
+    steps:
+      - name: Check out source and pinned LXR submodule
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install host compiler
+        run: |
+          if [ "${{ matrix.compiler }}" = "clang" ]; then
+            sudo apt-get update
+            sudo apt-get install -y clang
+          fi
+
+      - name: Run compatibility and source-preparation tests
+        env:
+          CC: ${{ matrix.compiler == 'clang' && 'clang' || 'gcc' }}
+        run: sh firmware/lxr_fm1/test_host.sh
