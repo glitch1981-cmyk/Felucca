@@ -41,14 +41,14 @@ sh "$HERE/build_dsp_init.sh"
 
 # Identify any accidental double-precision code before the final object link.
 for obj in "$HERE"/build/*/*.o; do
-    if "$NM" -u "$obj" 2>/dev/null | grep -Eq '__adddf3|__subdf3|__muldf3|__divdf3|__extendsfdf2|__truncdfsf2'; then
+    if "$NM" -u "$obj" 2>/dev/null | grep -Eq '__adddf3|__subdf3|__muldf3|__divdf3|__extendsfdf2|__truncdfsf2|__addsf3|__subsf3|__mulsf3|__divsf3'; then
         echo "DOUBLE_HELPER in $obj:"
-        "$NM" -u "$obj" 2>/dev/null | grep -E '__adddf3|__subdf3|__muldf3|__divdf3|__extendsfdf2|__truncdfsf2'
+        "$NM" -u "$obj" 2>/dev/null | grep -E '__adddf3|__subdf3|__muldf3|__divdf3|__extendsfdf2|__truncdfsf2|__addsf3|__subsf3|__mulsf3|__divsf3'
     fi
 done
 if [ "$LXR_TARGET" = "pi32v2" ]; then
     for obj in "$HERE"/build/*/*.o; do
-        if "$NM" -u "$obj" 2>/dev/null | grep -Eq '__adddf3|__subdf3|__muldf3|__divdf3|__extendsfdf2|__truncdfsf2'; then
+        if "$NM" -u "$obj" 2>/dev/null | grep -Eq '__adddf3|__subdf3|__muldf3|__divdf3|__extendsfdf2|__truncdfsf2|__addsf3|__subsf3|__mulsf3|__divsf3'; then
             echo "error: pi32v2 audio DSP must not use software double: $obj" >&2
             exit 1
         fi
