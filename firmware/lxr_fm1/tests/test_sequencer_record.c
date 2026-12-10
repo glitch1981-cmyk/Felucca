@@ -16,7 +16,7 @@ int main(void)
     /* Exact nearest-step quantization, including half-up and wrap at 128. */
     assert(lxr_fm1_seq_quantize_step(127u, LXR_SEQ_QUANT_NONE) == 127u);
     assert(lxr_fm1_seq_quantize_step(7u, LXR_SEQ_QUANT_8) == 0u);
-    assert(lxr_fm1_seq_quantize_step(8u, LXR_SEQ_QUANT_8) == 0u);
+    assert(lxr_fm1_seq_quantize_step(8u, LXR_SEQ_QUANT_8) == 16u);
     assert(lxr_fm1_seq_quantize_step(9u, LXR_SEQ_QUANT_8) == 16u);
     assert(lxr_fm1_seq_quantize_step(4u, LXR_SEQ_QUANT_16) == 8u);
     assert(lxr_fm1_seq_quantize_step(2u, LXR_SEQ_QUANT_32) == 4u);
