@@ -135,13 +135,13 @@ The following original `DSPAudio` source files are directly in the voice/render 
 - Voice tone/shaping: `ResonantFilter.c`, `distortion.c`, `transientGenerator.c`, `transientTables.c`.
 - Shared DSP helpers/tables: `BufferTools.c`, `squareRootLut.c`, `random.c`, `dither.c` (final usage still to be confirmed).
 
-Headers and compile-time configuration are part of the source contract. This list is a dependency candidate set, not yet a finished linker source list.
+Headers and compile-time configuration remain part of the source contract. The aggregate host build now compiles and relocatably links the selected DSP source set, including the helper/table units listed above; only the production RNG provider and standard C runtime remain unresolved.
 
 ### Hardware and non-DSP coupling found inside the source
 
-- `mixer.c` includes `AudioCodecManager.h` and `../Hardware/TriggerOut.h`; the renderer also calls `trigger_tickPhaseCounter()` and checks output-jack GPIO state in `mixer_checkOutJackAvailable()`. These are platform-facing dependencies to isolate behind FM-1 adapters.
-- `DrumVoice.c`, `Snare.c`, `CymbalVoice.c` and `HiHat.c` include `TriggerOut.h` and invoke trigger/gate side effects. The audio voice calculations must remain intact while external trigger/gate I/O is adapted or explicitly disabled at the hardware boundary.
-- `Oscillator.c` includes `MidiParser.h`, `MidiNoteNumbers.h` and `sequencer.h`. The oscillator implementation calls `midiParser_calcDetune()`, uses `MidiNoteFrequencies[]`, and uses `SEQ_DEFAULT_NOTE` in base-note calculations. The first DSP host therefore needs a small compatibility boundary for detune, note-frequency lookup and default-note constants; it must not pull in the full MIDI parser or sequencer just to compile the oscillator.
+- The generated FM-1 mixer copy replaces output-jack GPIO detection with a routing pass-through and removes the trigger/sequencer phase callback. The original two stereo buses and routing values are retained.
+- Generated FM-1 copies of `DrumVoice.c`, `Snare.c`, `CymbalVoice.c` and `HiHat.c` remove only physical trigger-gate output and its `voiceControl_noteOff` side effect. The oscillator, envelope, transient, filter and modulation calculations are compiled from the original source.
+- The prepared oscillator uses narrow FM-1 detune/note-frequency compatibility headers and preserves the original default-note constant. Full MIDI parser and sequencer runtime are not linked. A BPM-only provider remains for the original LFO sync getter.
 - `mixer_calcNextSampleBlock()` renders fixed `OUTPUT_DMA_SIZE` blocks and writes two separate `int16_t` output arrays with interleaved left/right samples. FM-1's BSP expects signed 32-bit stereo samples, 24-bit left-justified. The output conversion belongs at the host boundary; do not alter the internal LXR voice sample format without evidence.
 - The original mixer uses CMSIS-style saturating arithmetic/intrinsics (including `__QADD16`) and GPIO register access. These are not portable DSP primitives; identify and replace only the platform intrinsic/GPIO boundary with behaviorally equivalent implementations/adapters, then test against the original.
 
@@ -154,13 +154,13 @@ The original voice initializers establish non-neutral defaults that must be pres
 - Cymbal and HiHat: volume 0.8, pan 0, two modulator oscillators with initial SINE and NOISE choices respectively, FM gains 0.5 each, volume modulation on, distortion shape 2.0; carrier starts with waveform value 1 and FM enabled.
 - These are initialization values from source, not claims about factory preset contents. Complete every field's default by tracing all initializers and preset load behavior before finalizing the parameter default table.
 
-### Still open before compiling the host
+### Remaining open before target build and device test
 
-1. Complete call-graph closure for every helper/table and compile-time define, confirming excluded sample-ROM/user-sample dependencies are absent from the FM-1 source copy.
-2. Determine which MIDI/sequencer symbols can be represented by narrow compatibility headers/functions without changing DSP calculations.
-3. Inspect the pinned FM-1 BSP audio example's linker, startup, build and packaging scripts.
-4. Confirm actual FM-1 sample rate, then derive the LXR block deadline for the selected block size.
-5. Implement the CPU0 host only after this dependency closure is documented.
+1. Validate a production FM-1 RNG source on real hardware. The pinned BSP's `fm1_ble_rng32()` is only a candidate; its header says the BLE/radio register path is not hardware-verified.
+2. Compile and link the DSP objects plus ALNK0 audio host with the pinned pi32v2 toolchain and BSP ISR assembly.
+3. Verify the actual ALNK0 sample clock on the pinned BSP and physical device; the 544-tick / 24 MHz estimate is not accepted as measured truth.
+4. Measure CPU render time against the 16-frame DMA deadline and audit static RAM/Flash placement for six voices, built-in Crash, tables and DMA buffers.
+5. Complete the FM-1 application linker/package path and test real audio on the physical device.
 
 ## Additional dependency closure findings — sample memory and randomness
 
