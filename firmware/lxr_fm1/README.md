@@ -111,3 +111,10 @@ JIELI_TOOLCHAIN=/path/to/jieli/toolchain sh firmware/lxr_fm1/build_dither.sh
 This verifies only that the original dither translation unit compiles and
 exports `dither_process()` while retaining the explicit RNG dependency. It
 does not link or select a production RNG source.
+
+
+The host compatibility test now also covers CMSIS `__CLZ` behavior,
+including the architectural zero-input result of 32. The implementation is
+portable C and does not rely on an FM-1-specific instruction. Both GCC 14
+and Clang 17 host builds passed the expanded assertions; the pi32v2 compile
+is still pending.
