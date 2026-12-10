@@ -202,6 +202,21 @@ def ld_regions():
 
 
 def build_app():
+    lxr_obj = None
+    if os.environ.get("FELUCCA_LXR") == "1":
+        env = os.environ.copy()
+        sdk = Path(env.get("AC79_SDK", Path.home() / "fw-AC79_AIoT_SDK")).resolve()
+        tc_root = Path(env.get("JIELI_TOOLCHAIN", Path.home() / ".jieli" / "toolchain")).resolve()
+        env["C_INCLUDE_PATH"] = os.pathsep.join((
+            str(sdk / "include_lib" / "newlib" / "include"),
+            str(tc_root / "pi32v2" / "include"),
+            env.get("C_INCLUDE_PATH", ""),
+        )).rstrip(os.pathsep)
+        subprocess.run(["sh", str(FW / "lxr_fm1" / "build_dsp_objects.sh")],
+                       cwd=SRC, env=env, check=True)
+        lxr_obj = FW / "lxr_fm1" / "build" / "dsp_link" / "lxr_dsp_host.reloc.o"
+        if not lxr_obj.is_file():
+            raise SystemExit("build: LXR DSP object set was not produced")
     flags = [*CFLAGS, *HAL_INC, "-Ifirmware/src", "-Ibuild/gen"]
     for flag in ("FELUCCA_FLASH", "FELUCCA_OTA", "FELUCCA_OTA_DRYRUN", "FELUCCA_OTA_RAMONLY", "FELUCCA_CDC",
                  "FELUCCA_UART", "FELUCCA_UAC", "FELUCCA_UAC_TONE", "FELUCCA_UAC_48K", "FELUCCA_ICONS", "FELUCCA_SLICE", "FELUCCA_FM4",
@@ -233,8 +248,13 @@ def build_app():
         tc("cc", *[f for f in flags if not f.startswith(("-I", "-D", "-W"))], "-c",
            OUT / "felucca_size.ll", "-o", OUT / "felucca.o")
     elf = OUT / "felucca.elf"
-    tc("pi32v2/bin/ld", "-T", FW / "app.ld", OUT / "crt0.o", OUT / "fm1_vec.o", OUT / "fm1_isr.o",
-       *([OUT / "fm1_cpu1.o"] if CPU2 else []), OUT / "felucca.o", "-o", elf)
+    link_objects = [OUT / "crt0.o", OUT / "fm1_vec.o", OUT / "fm1_isr.o"]
+    if CPU2:
+        link_objects.append(OUT / "fm1_cpu1.o")
+    link_objects.append(OUT / "felucca.o")
+    if lxr_obj is not None:
+        link_objects.append(lxr_obj)
+    tc("pi32v2/bin/ld", "-T", FW / "app.ld", *link_objects, "-o", elf)
     for sect in ("text.bin", "data.bin", "ramtext.bin", "c1text.bin"):   # (c1text.bin: before the BSP, its own section)
         (OUT / sect).unlink(missing_ok=True)
     *_, syms, dis, rt = tc_all(("common/bin/objcopy", "-O", "binary", "-j", ".text", elf, OUT / "text.bin"),
