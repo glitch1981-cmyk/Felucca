@@ -24,6 +24,7 @@ typedef struct {
     uint8_t active_pattern;
     uint8_t pending_pattern;
     uint8_t load_pending_flag;
+    uint8_t new_pattern_available;
     uint8_t reset_bar_on_pattern_change;
     uint8_t muted_tracks;
     uint8_t running;
@@ -54,13 +55,15 @@ uint8_t lxr_fm1_seq_playback_set_roll(lxr_fm1_seq_playback_t *state,
                                       const lxr_fm1_pattern_set_t *patterns,
                                       uint8_t track, uint8_t enabled,
                                       lxr_fm1_seq_trigger_event_t *immediate_event);
+void lxr_fm1_seq_playback_set_new_pattern_available(lxr_fm1_seq_playback_t *state, uint8_t available);
 uint8_t lxr_fm1_seq_playback_set_next_pattern(lxr_fm1_seq_playback_t *state, uint8_t pattern);
 void lxr_fm1_seq_playback_set_reset_bar_on_pattern_change(lxr_fm1_seq_playback_t *state, uint8_t enabled);
 uint8_t lxr_fm1_seq_playback_set_running(lxr_fm1_seq_playback_t *state,
                                          lxr_fm1_pattern_set_t *patterns,
                                          uint8_t running);
 uint8_t lxr_fm1_seq_playback_advance(lxr_fm1_seq_playback_t *state,
-                                     const lxr_fm1_pattern_set_t *patterns,
+                                     lxr_fm1_pattern_set_t *patterns,
+                                     const lxr_fm1_temp_pattern_t *temp_pattern,
                                      lxr_fm1_seq_random_fn next_random,
                                      void *random_context,
                                      lxr_fm1_seq_trigger_event_t events[LXR_SEQ_MAX_STEP_EVENTS],
