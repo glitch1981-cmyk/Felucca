@@ -4,6 +4,8 @@
 set -eu
 HERE="$(cd "$(dirname "$0")" && pwd)"
 : "${JIELI_TOOLCHAIN:?set JIELI_TOOLCHAIN to the JieLi Linux toolchain directory}"
+: "${AC79_SDK:?set AC79_SDK to the pinned AC79 SDK checkout}"
+export C_INCLUDE_PATH="$AC79_SDK/include_lib/newlib/include:$JIELI_TOOLCHAIN/pi32v2/include${C_INCLUDE_PATH:+:$C_INCLUDE_PATH}"
 export LXR_NM="${LXR_NM:-$JIELI_TOOLCHAIN/pi32v2/bin/nm}"
 export LXR_OBJDUMP="${LXR_OBJDUMP:-$JIELI_TOOLCHAIN/pi32v2/bin/objdump}"
 LD="${LXR_LD:-$JIELI_TOOLCHAIN/pi32v2/bin/ld}"
