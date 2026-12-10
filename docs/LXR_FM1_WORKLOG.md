@@ -109,9 +109,21 @@ When resuming, first inspect the current branch head and this worklog, then cont
 
 - Rechecked branch HEAD before continuing: `14643069288b06cafcc2b08eb25312fe572aff9c`.
 - Read the target-pi32v2 job log from CI run [48624787024](https://github.com/glitch1981-cmyk/Felucca/actions/runs/48624787024).
-- The original `MidiParser.c` compiles and the CC/CC2 function-section slice is extracted successfully, but the slice has 44 unresolved references spanning voice DSP setters/state, LFO/filter/transient services, mixer state, sequencer/front-panel paths, MIDI output, and `modNode_originalValueChanged()`.
+- The original `MidiParser.c` compiles and the CC/CC2 function-section slice is extracted successfully, but the slice has 45 unresolved references spanning voice DSP setters/state, LFO/filter/transient services, mixer state, sequencer/front-panel paths, MIDI output, and `modNode_originalValueChanged()`.
 - This proves the original handler cannot yet be linked as a narrow, self-contained automation service. A direct `paramArray_setParameter()` call is not equivalent: the original CC/CC2 handler includes special conversions and side effects, then notifies modulation nodes.
 - Added `docs/LXR_MIDI_AUTOMATION_INTEGRATION_AUDIT.md` with the exact unresolved symbol list, source-derived restore behavior, verification boundary, and next implementation gate.
 - No DSP or upstream source was changed. No incomplete callback was wired into the runtime.
 - Next: derive the exact whitelist from pinned AVR `modTargets[]`, map supported entries to the original CC/CC2 switch semantics, then implement and test the narrow FM-1 bridge before live runtime wiring.
 - CI still passes for compile/extraction only; no full handler link, production automation bridge, or physical FM-1 test is claimed.
+
+
+## 2026-12-10 exact automation target whitelist implemented
+
+- Parsed the active (non-commented) entries of pinned upstream `front/LxrAvr/Menu/Cc2Text.c:modTargets[]` and resolved each symbol against pinned `ParameterArray.h:ParamEnums`.
+- Result: 205 active UI entries including Off; 204 unique non-Off parameter IDs.
+- Applied the original front-panel conversion to produce the exact stored-destination whitelist: `2–5, 7–97, 100–160, 173–214, 221–226`.
+- Updated `lxr_fm1_seq_automation_encode()` to reject any destination outside that whitelist before CC/CC2 encoding.
+- Expanded `test_sequencer_automation.c` to exhaustively check all 256 possible 8-bit destination values and verify CC/CC2 encoding for every accepted value. Explicit gap/boundary assertions are included.
+- Updated `lxr_fm1_sequencer_automation.h`, `docs/LXR_SEQUENCER_FM1_PORT.md`, and `docs/LXR_MIDI_AUTOMATION_INTEGRATION_AUDIT.md`.
+- The original MIDI parser dependency audit reports **45** unresolved references in the isolated handler slice; this remains a separate integration blocker. The whitelist gate does not claim to implement parameter-specific DSP setters or baseline restore.
+- Next: test the whitelist change in CI, then design the narrow CC/CC2 sound-parameter bridge that preserves original setter conversions and `modNode_originalValueChanged()` behavior without importing unrelated sequencer/front-panel/MIDI transport dependencies.
