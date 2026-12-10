@@ -1,0 +1,117 @@
+#include <assert.h>
+#include <string.h>
+#include "../include/lxr_fm1_sequencer_playback.h"
+
+static lxr_fm1_pattern_set_t patterns;
+static uint8_t random_values[32];
+static uint8_t random_count;
+
+static uint8_t next_random(void *context)
+{
+    (void)context;
+    return random_values[random_count++];
+}
+
+int main(void)
+{
+    lxr_fm1_seq_playback_t state;
+    lxr_fm1_seq_trigger_event_t events[LXR_SEQ_MAX_STEP_EVENTS];
+    uint8_t event_count;
+    uint8_t boundary;
+    lxr_fm1_step_t *step;
+
+    memset(&patterns, 0, sizeof(patterns));
+    memset(&state, 0, sizeof(state));
+    memset(random_values, 0, sizeof(random_values));
+    random_count = 0u;
+
+    /* Main track and second track have independent active main-step masks. */
+    patterns.main_steps[0][0] = 0x0003u;
+    patterns.main_steps[0][1] = 0x0001u;
+    step = &patterns.steps[0][0][0];
+    step->volume = (uint8_t)(LXR_SEQ_STEP_ACTIVE_MASK | 91u);
+    step->probability = 127u;
+    step->note = 60u;
+    step->param1_number = 11u; step->param1_value = 22u;
+    step->param2_number = 33u; step->param2_value = 44u;
+
+    step = &patterns.steps[0][1][0];
+    step->volume = (uint8_t)(LXR_SEQ_STEP_ACTIVE_MASK | 72u);
+    step->probability = 127u;
+    step->note = 48u;
+
+    assert(lxr_fm1_seq_playback_init(&state, &patterns, 0u));
+    assert(state.step_index[0] == 0xffu);
+    assert(lxr_fm1_seq_playback_set_running(&state, &patterns, 1u));
+    assert(state.running == 1u);
+
+    /* The first advance wraps the -1 sentinel to step 0 and matches LXR. */
+    assert(lxr_fm1_seq_playback_advance(&state, &patterns, next_random, 0,
+                                        events, &event_count, &boundary));
+    assert(boundary == 1u);
+    assert(event_count == 2u);
+    assert(random_count == 2u);
+    assert(state.step_index[0] == 0u && state.step_index[1] == 0u);
+    assert(events[0].track == 0u && events[0].substep == 0u);
+    assert(events[0].volume == 91u && events[0].note == 60u);
+    assert(events[0].param1_number == 11u && events[0].param1_value == 22u);
+    assert(events[0].param2_number == 33u && events[0].param2_value == 44u);
+    assert(events[1].track == 1u && events[1].volume == 72u);
+
+    /* No RNG refresh between substeps: the prior block value is reused. */
+    step = &patterns.steps[0][0][1];
+    step->volume = (uint8_t)(LXR_SEQ_STEP_ACTIVE_MASK | 80u);
+    step->probability = 126u;
+    step->note = 61u;
+    state.random_value[0] = 127u;
+    assert(lxr_fm1_seq_playback_advance(&state, &patterns, next_random, 0,
+                                        events, &event_count, &boundary));
+    assert(state.step_index[0] == 1u);
+    assert(event_count == 0u);
+    assert(random_count == 2u);
+
+    /* At substep 8 the next block's random value is refreshed once. */
+    patterns.steps[0][0][8].volume = (uint8_t)(LXR_SEQ_STEP_ACTIVE_MASK | 66u);
+    patterns.steps[0][0][8].probability = 0u;
+    patterns.steps[0][0][8].note = 62u;
+    random_values[2] = 0u;
+    for (unsigned i = 0u; i < 7u; ++i) {
+        assert(lxr_fm1_seq_playback_advance(&state, &patterns, next_random, 0,
+                                            events, &event_count, &boundary));
+    }
+    assert(state.step_index[0] == 8u);
+    assert(random_count == 3u);
+    assert(event_count == 1u);
+    assert(events[0].track == 0u && events[0].substep == 8u);
+    assert(events[0].volume == 66u && events[0].note == 62u);
+
+    /* Muting suppresses ordinary step events while the track clock advances. */
+    state.muted_tracks = 0x01u;
+    patterns.steps[0][0][9].volume = (uint8_t)(LXR_SEQ_STEP_ACTIVE_MASK | 99u);
+    patterns.steps[0][0][9].probability = 127u;
+    assert(lxr_fm1_seq_playback_advance(&state, &patterns, next_random, 0,
+                                        events, &event_count, &boundary));
+    assert(state.step_index[0] == 9u);
+    assert(event_count == 0u);
+    assert(random_count == 3u);
+
+    /* Rotation sets each track's initial substep independently. */
+    patterns.length_rotate[0][2].fields.length = 4u;
+    patterns.length_rotate[0][2].fields.rotate = 3u;
+    assert(lxr_fm1_seq_playback_init(&state, &patterns, 0u));
+    assert(state.step_index[2] == 23u);
+    assert(state.last_master_step[2] == 24u);
+
+    /* Stop clears performance rotations on the active pattern, as upstream does. */
+    assert(lxr_fm1_seq_playback_set_running(&state, &patterns, 0u));
+    assert(patterns.length_rotate[0][2].fields.rotate == 0u);
+    assert(state.step_index[2] == 0xffu);
+    assert(lxr_fm1_seq_playback_advance(&state, &patterns, next_random, 0,
+                                        events, &event_count, &boundary));
+    assert(event_count == 0u && boundary == 0u);
+
+    assert(!lxr_fm1_seq_playback_init(&state, &patterns, 8u));
+    assert(!lxr_fm1_seq_playback_advance(0, &patterns, next_random, 0,
+                                         events, &event_count, &boundary));
+    return 0;
+}
