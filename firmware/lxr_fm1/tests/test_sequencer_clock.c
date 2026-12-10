@@ -1,4 +1,5 @@
 #include <assert.h>
+#include <stdio.h>
 #include <string.h>
 #include "../include/lxr_fm1_sequencer_clock.h"
 
@@ -49,6 +50,7 @@ int main(void)
     for (unsigned i = 0u; i < LXR_SEQ_NUM_TRACKS; ++i)
         playback.step_index[i] = 0xffu;
 
+    fprintf(stderr, "clock-test: internal\n");
     assert(lxr_fm1_seq_clock_init(&clock));
     assert(clock.tempo == 120u && clock.delta_t == 0.0f);
     assert(!lxr_fm1_seq_clock_set_tempo(&clock, 0u));
@@ -67,6 +69,7 @@ int main(void)
     assert(mock.steps == 5u);       /* initial step plus 4 per 12 timer ticks */
     assert(mock.midi_clocks == 4u); /* initial MIDI clock plus 3 per 12 ticks */
 
+    fprintf(stderr, "clock-test: external\n");
     /* External MIDI sync aligns to the next 4-step boundary, then advances 4. */
     assert(lxr_fm1_seq_clock_init(&clock));
     memset(&playback, 0, sizeof(playback));
@@ -82,6 +85,7 @@ int main(void)
     assert(clock.prescale_counter == 0u);
     assert(clock.last_tick == 100u);
 
+    fprintf(stderr, "clock-test: shuffle\n");
     /* Shuffle delays the sync step, then the internal clock releases it. */
     assert(lxr_fm1_seq_clock_init(&clock));
     memset(&playback, 0, sizeof(playback));
@@ -105,6 +109,7 @@ int main(void)
     assert(clock.delayed_sync_step_flag == 0u);
     assert(mock.midi_clocks == 0u);
 
+    fprintf(stderr, "clock-test: trigger\n");
     /* Trigger-expansion master steps position every track independently. */
     assert(lxr_fm1_seq_clock_init(&clock));
     memset(&playback, 0, sizeof(playback));
