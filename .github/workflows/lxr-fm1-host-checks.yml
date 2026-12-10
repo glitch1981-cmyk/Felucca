@@ -40,16 +40,15 @@ jobs:
           CC: ${{ matrix.compiler == 'clang' && 'clang' || 'gcc' }}
         run: sh firmware/lxr_fm1/test_host.sh
 
-      - name: Compile and relocatably link complete DSP object set with host Clang
-        if: matrix.compiler == 'clang'
+      - name: Render all six original LXR voices through the mixer
         env:
           JIELI_TOOLCHAIN: /usr
-          LXR_CC: clang
+          LXR_CC: ${{ matrix.compiler == 'clang' && 'clang' || 'gcc' }}
           LXR_TARGET: x86_64-linux-gnu
           LXR_OBJDUMP: objdump
           LXR_LD: ld
           LXR_NM: nm
-        run: sh firmware/lxr_fm1/build_dsp_objects.sh
+        run: sh firmware/lxr_fm1/test_dsp_render.sh
 
   target-pi32v2:
     runs-on: ubuntu-latest
