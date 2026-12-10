@@ -114,3 +114,21 @@ The pinned AVR `modTargets[]` table was parsed with comments excluded and resolv
 - stored destination whitelist: `2–5, 7–97, 100–160, 173–214, 221–226`.
 
 The FM-1 encoder now enforces this whitelist before CC/CC2 encoding. The host test exhaustively checks all 256 possible stored values, including all accepted mappings and all rejected gaps. This closes the target-validation gate only; the parameter setter and restore bridge remain outstanding.
+
+
+## Parameter-to-handler coverage audit — 2026-12-10
+
+A second source-level pass compared every active modTargets[] parameter ID against both the pinned MidiMessages.h CC/CC2 enums and the actual midiParser_ccHandler() switch cases. The parameter IDs were evaluated from the pinned ParameterArray.h:ParamEnums; the front-panel destination conversion was applied before matching the MIDI message.
+
+Findings:
+- All 204 non-Off UI target IDs resolve to concrete original ParameterArray entries.
+- 198 of those targets have an explicit corresponding CC/CC2 case in midiParser_ccHandler().
+- Six PAR_VEL_DEST_1..6 targets (parameter IDs and stored destinations 149..154) are present in modTargets[], have TYPE_UINT8 pointers to velocityModulators[0..5].destination, and have CC2 enum values — but the original midiParser_ccHandler() has no CC2_VEL_DEST_1..6 cases. Its CC2 default branch does nothing for them. Therefore, the UI whitelist alone does not prove these six automation targets actually update the DSP state.
+- The original front-panel configuration path for these six destinations is explicit: frontPanelParser.c, FRONT_CC_VELO_TARGET decodes the destination and calls modNode_setDestination(&velocityModulators[velModNr], value). This function resets modulation targets, restores the prior destination's original value, changes the destination, and captures the new original value.
+
+FM-1 implementation decision:
+- Do not emulate these six targets with a raw pointer write or a generic paramArray_setParameter() call. That would skip the original modNode_setDestination() state/restore behavior.
+- The narrow FM-1 automation bridge should route PAR_VEL_DEST_1..6 through the same modNode_setDestination() semantics used by the original front-panel path, with tests for prior-target restoration and baseline capture.
+- This is a source-identified gap in the original MIDI CC2 handler, not a newly introduced FM-1 regression. Preserve the original user-visible semantics rather than copying the handler's no-op behavior into the port.
+
+Coverage count is source-derived and does not claim that the FM-1 automation-to-DSP bridge is implemented yet. The live bridge, original-value store, and physical-device behavior remain open verification items.
