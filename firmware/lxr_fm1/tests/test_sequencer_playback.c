@@ -18,6 +18,7 @@ int main(void)
     lxr_fm1_seq_trigger_event_t events[LXR_SEQ_MAX_STEP_EVENTS];
     uint8_t event_count;
     uint8_t boundary;
+    uint8_t pattern_changed;
     lxr_fm1_step_t *step;
 
     memset(&patterns, 0, sizeof(patterns));
@@ -47,7 +48,7 @@ int main(void)
 
     /* The first advance wraps the -1 sentinel to step 0 and matches LXR. */
     assert(lxr_fm1_seq_playback_advance(&state, &patterns, next_random, 0,
-                                        events, &event_count, &boundary));
+                                        events, &event_count, &boundary, &pattern_changed));
     assert(boundary == 1u);
     assert(event_count == 2u);
     assert(random_count == 2u);
@@ -111,6 +112,7 @@ int main(void)
     assert(event_count == 0u && boundary == 0u);
 
     assert(!lxr_fm1_seq_playback_init(&state, &patterns, 8u));
+    assert(!lxr_fm1_seq_playback_set_next_pattern(&state, 8u));
     assert(!lxr_fm1_seq_playback_advance(0, &patterns, next_random, 0,
                                          events, &event_count, &boundary));
     return 0;
