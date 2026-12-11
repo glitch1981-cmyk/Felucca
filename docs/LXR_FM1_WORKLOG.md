@@ -16,7 +16,7 @@ This file is the durable handoff point for continuing work without relying on ch
 ## Current project snapshot — 2026-12-11
 
 - Active repository/branch: `glitch1981-cmyk/Felucca` / `lxr-v1-fm1` only.
-- Latest recorded implementation milestone: `d5ec9d75edd84ccf72e1ad14638161d524376db7` — `ci: test LXR FM-1 UI page descriptors` (adds the descriptor test to CI; run not yet observed).
+- Latest recorded implementation milestone: `ac670b7896dff4d8381769c24872c9620a79bbd1` — corrected the LXR automation coverage audit script; its CI run is still pending.
 - Journal synchronization commit after that milestone: `6abd194024073a16b50f3d12526df532de30a373`. The live branch head is checked when resuming; this snapshot tracks the last substantive milestone rather than trying to record its own future commit.
 - Pinned original LXR source: `SonicPotions/LXR@dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`.
 - Latest completed milestone: FM-1 panel/UI foundation source audit and architecture documentation. No LXR UI pages or event adapter have been implemented yet.
@@ -304,3 +304,40 @@ Validation performed during authoring:
 - This descriptor module is not yet wired into the live `ui_input()` / `ui_draw()` path and is not part of the diagnostic target firmware build. No hardware UI test is claimed.
 
 Next: implement and host-test the LXR UI state/event adapter using these descriptors: seven-track selection, voice page and four-parameter bank navigation, global/step/performance contexts, 16 main-step and eight-substep key contexts, eight patterns, and passthrough of normal keyboard notes outside LXR sequencer context. Then connect it through the existing FM-1 normalized input and render path without a second scanner or duplicate encoder consumption.
+
+
+## 2026-12-11 — DSP automation coverage and upstream UI licence audit
+
+### Exact automation target coverage
+
+Recompared the FM-1 DSP automation dispatcher with the pinned original:
+- `front/LxrAvr/Menu/Cc2Text.c` active `modTargets[]` list;
+- `mainboard/LxrStm32/src/MIDI/MidiParser.c` CC/CC2 handlers;
+- `mainboard/LxrStm32/src/MIDI/frontPanelParser.c` dedicated front-panel target handlers;
+- FM-1 `lxr_fm1_dsp_automation.c` and its compatibility `config.h`.
+
+Verified:
+- Original UI target table has 204 unique active non-Off targets.
+- The FM-1 DSP dispatcher implements 198 of those through the source-derived CC/CC2 setter paths.
+- The only six intentionally unsupported automation CC/CC2 destinations are `PAR_VEL_DEST_1..6`. The original CC2 parser has no matching cases for these; they are not ordinary DSP parameter writes. The original front-panel protocol uses `FRONT_CC_VELO_TARGET` and `modNode_setDestination(&velocityModulators[...], value)` instead.
+- Added `firmware/lxr_fm1/test_automation_target_coverage.py` and a GCC/Clang host-workflow step to guard the 204/198/six-special boundary. The test parses the pinned original target list, verifies the exact six exceptions, and verifies the original dedicated Cortex handler exists.
+- The coverage result was checked directly against the fetched source: 204 targets, 198 supported, six special. The Python CI test itself has not yet run because the new commits currently have no GitHub check runs/status.
+
+### Original conversion settings rechecked
+
+The pinned upstream `config.h` confirms `UNIT_GAIN_DRIVE=0`, `USE_FILTER_DRIVE=0`, `AMP_EG_SYNC=0`, and `PITCH_AMOUNT_FACTOR=32`. These settings match the FM-1 compatibility config and the corresponding dispatcher paths: filter drive uses `SVF_setDrive`, voice distortion uses `setDistortionShape`, amp EG setters use the original sync setting, and pitch modulation uses the squared 0–127 value times factor 32. The original `calcPitchModAmount()` formula was checked and matches the dispatcher.
+
+### Upstream licence preservation
+
+The new UI page descriptor table is derived from the upstream LXR page map. Corrected its headers so it is not incorrectly labelled GPL-only, added the complete original terms as `LICENSES/LXR.txt`, and documented in `LICENSING.md` that LXR-derived material retains the original non-commercial LXR licence. This does not change DSP behavior.
+
+### Current validation boundary
+
+- New UI page descriptor test and automation coverage audit are wired into the host CI workflow.
+- No current check run exists for the commits added through the GitHub connection; do not report these tests as passed.
+- The new page descriptor module is not yet part of the live app or diagnostic target build.
+- Physical FM-1 testing remains outstanding.
+
+### Next sound-first task
+
+Keep the sound/control backend ahead of full UI rendering. Implement and test the dedicated original velocity-modulation target setter path for the six `PAR_VEL_DEST` UI controls, preserving `modNode_setDestination()` reset/restore/original-value behavior. Also keep LFO target selection on its original dedicated `FRONT_CC_LFO_TARGET`/modNode path rather than treating `PAR_VOICE_LFO` or `PAR_TARGET_LFO` as ordinary CC2 setters. After those special paths are source-verified and host-tested, return to the full UI event adapter. Latest DSP target build and physical audio validation are still required before declaring sound complete.
