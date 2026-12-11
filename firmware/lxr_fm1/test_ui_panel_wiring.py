@@ -12,6 +12,7 @@ required_ui = (
     "lxr_fm1_ui_state_turn_algorithm(state, s)",
     "lxr_fm1_ui_state_turn_select(state, s)",
     "lxr_fm1_ui_state_turn_knob(",
+    "case B_EDIT:",
     "case B_ENV:",
     "case B_LFO:",
     "case B_FX:",
