@@ -183,3 +183,10 @@ Added a source-derived FM-1 dispatcher and bound it during original six-voice DS
 The bridge checks the DSP callback result before updating the saved CC baseline or notifying modulation. Unsupported targets fail closed. The original MIDI parser is still not linked; the dispatcher is intentionally separate from its transport/clock/UI branches.
 
 Not complete: 198 UI automation destinations are not all implemented. The sixth coarse-oscillator selector (which has no original CC-handler case), audio-routing and other unsupported entries remain rejected. Runtime callbacks are exposed for the sequencer dispatch ops, but the diagnostic application still does not instantiate the sequencer runtime. Latest code has been committed to `lxr-v1-fm1`; target CI and host CI for this new commit have not yet been observed. Physical FM-1 testing remains outstanding.
+
+
+## 2026-12-11 — automatic sequencer-to-DSP automation binding
+
+The sequencer runtime now binds the real DSP automation callbacks by default when an application has not provided overrides. Host runtime tests verify callback installation, step-triggered apply, and track-reset restore using test doubles. This confirms the runtime path is wired at the callback boundary; it does not substitute for a target build of the latest commit or hardware audio test.
+
+The DSP adapter object is included in the target DSP relocatable link, and the runtime object is included in the target sequencer relocatable link. A fresh CI run for the latest commits is still pending/unavailable.
