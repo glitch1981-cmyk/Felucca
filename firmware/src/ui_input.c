@@ -1459,7 +1459,7 @@ static int page_tap(uint32_t b)
                 (void)lxr_fm1_ui_state_set_bank(state, (uint8_t)(state->bank ^ 1u));
             break;
         case B_SEQ:
-            ui_message("SEQ WORKSPACE NEXT");
+            ui_message("LXR SEQ NOT READY");
             break;
         default:
             handled = 0u;
@@ -1856,6 +1856,17 @@ static void ui_input(void)
         b = panel_btn_of(id);
         switch (b) {
         case B_PLAY:
+#if FELUCCA_LXR
+            if (lxr_fm1_ui_enabled()) {
+                /* Never start Felucca's native sequencer in an LXR build.
+                   PLAY is routed to the LXR runtime when the SEQ workspace is ready. */
+                if (song.playing || chain_busy() || seq_counting())
+                    transport_req = 2;
+                else
+                    ui_message("LXR SEQ NOT READY");
+                break;
+            }
+#endif
             if (layer_play())                           /* (GLO held: RESTART) */
                 break;
             if (song.playing || chain_busy() || seq_counting())   /* (a count-in: PLAY stops it) */
