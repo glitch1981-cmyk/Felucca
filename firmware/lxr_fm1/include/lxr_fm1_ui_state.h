@@ -34,6 +34,7 @@ uint8_t lxr_fm1_ui_state_set_mode(lxr_fm1_ui_state_t *state,
                                   lxr_fm1_ui_mode_t mode);
 uint8_t lxr_fm1_ui_state_turn_algorithm(lxr_fm1_ui_state_t *state, int32_t delta);
 uint8_t lxr_fm1_ui_state_turn_select(lxr_fm1_ui_state_t *state, int32_t delta);
+uint8_t lxr_fm1_ui_state_set_page(lxr_fm1_ui_state_t *state, uint8_t page);
 uint8_t lxr_fm1_ui_state_set_bank(lxr_fm1_ui_state_t *state, uint8_t bank);
 uint16_t lxr_fm1_ui_state_knob_parameter(const lxr_fm1_ui_state_t *state,
                                          uint8_t knob);
