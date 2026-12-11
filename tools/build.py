@@ -266,6 +266,35 @@ def build_app():
            "-c", FW / "lxr_fm1" / "lxr_fm1_rng_timer.c",
            "-o", OUT / "lxr_fm1_rng_timer.o")
         link_objects.append(OUT / "lxr_fm1_rng_timer.o")
+        # Link the source-derived LXR sequencer into the actual application (not
+        # only the standalone relocatable audit object).
+        lxr_seq_sources = (
+            "lxr_fm1_sequencer_edit",
+            "lxr_fm1_sequencer_playback",
+            "lxr_fm1_sequencer_clock",
+            "lxr_fm1_sequencer_record",
+            "lxr_fm1_sequencer_automation",
+            "lxr_fm1_sequencer_dispatch",
+            "lxr_fm1_sequencer_runtime",
+            "lxr_fm1_seq_dsp_adapter",
+            "lxr_fm1_seq_app",
+        )
+        for name in lxr_seq_sources:
+            obj = OUT / (name + ".o")
+            seq_flags = ["-std=c11", "-Os", "-ffunction-sections", "-fdata-sections",
+                         "-isystem", str(sdk / "include_lib" / "newlib" / "include"),
+                         "-Ifirmware/lxr_fm1/include"]
+            if name == "lxr_fm1_sequencer_clock":
+                seq_flags.extend(("-mcpu=r3", "-mfprev1", "-ffp-contract=off"))
+            if name == "lxr_fm1_seq_dsp_adapter":
+                seq_flags.extend(("-Ifirmware/lxr/mainboard/LxrStm32/src/DSPAudio",
+                                  "-Ifirmware/lxr/mainboard/LxrStm32/src/MIDI",
+                                  "-Ifirmware/lxr/mainboard/LxrStm32/src"))
+            source = (FW / "lxr_fm1" / "src" / (name + ".c")
+                      if name != "lxr_fm1_seq_app" else
+                      FW / "lxr_fm1" / "lxr_fm1_seq_app.c")
+            tc("cc", *seq_flags, "-c", source, "-o", obj)
+            link_objects.append(obj)
         # The LXR UI model is kept in separate objects: the host tests and target
         # firmware compile the exact same source-derived page/format/dispatch code.
         for name in (
