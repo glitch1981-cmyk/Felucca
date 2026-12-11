@@ -33,7 +33,7 @@ checks = {
     "final app build compiles all sequencer/runtime adapters": all(x in BUILD for x in (
         "lxr_fm1_sequencer_edit", "lxr_fm1_sequencer_playback",
         "lxr_fm1_sequencer_clock", "lxr_fm1_sequencer_record",
-        "lxr_fm1_sequencer_automation", "lxr_fm1_sequencer_dispatch",
+        "lxr_fm1_automation_bridge", "lxr_fm1_sequencer_automation", "lxr_fm1_sequencer_dispatch",
         "lxr_fm1_sequencer_runtime", "lxr_fm1_seq_dsp_adapter",
         "lxr_fm1_seq_app")),
 }
