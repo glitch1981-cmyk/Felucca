@@ -794,3 +794,32 @@ Validation boundary:
 - No fresh GCC/Clang CI result, complete target build or physical FM-1 test is claimed.
 
 Next exact task: implement the conditional LXR header and four-card draw branch in the existing renderer, reusing the current card primitive and preserving the non-LXR path. Then add the LXR LED adapter against the audited arrays and the same shared UI state.
+
+
+## 2026-12-11 — First LXR FM-1 screen integration committed
+
+Implemented the first visible LXR-specific screen layer behind `FELUCCA_LXR`:
+
+- Added lazy LXR UI-state initialization in the existing `ui.c` translation unit. It runs on first LXR UI access; the main-loop ordering places this after `audio_init()` and the LXR DSP initialization.
+- Added an LXR header using the existing screen drawing primitives. It displays the LXR identity, selected LXR track number and current source-derived LIVE/EDIT page title.
+- Added a four-card drawing branch using the existing `draw_column()` renderer and the existing `lxr_fm1_ui_state_card()` adapter. Parameter labels and compact values therefore come from the existing source-derived LXR page/value tables, not a second UI formatter.
+- Added target build integration for the six existing LXR UI model source files (mod-target table, parameter types, parameter dispatcher, page descriptors, UI state, value formatter). They are compiled only when `FELUCCA_LXR=1` and linked into the normal application; no new renderer, input scanner or audio path was introduced.
+- The non-LXR Felucca page flow remains behind the original path when `FELUCCA_LXR=0`.
+
+Files changed:
+- `firmware/src/ui.c`
+- `firmware/src/ui_draw.c`
+- `tools/build.py`
+
+Commits:
+- `16b5534fb4553682dde874e2aee66e05c8e84e58` — initialize LXR FM-1 view state
+- `ac8796ad8c2b38fc2a95f166d3d47e6ce05ed577` — render source-derived LXR parameter cards
+- `a3224dd4317b56024316855687adfb753aa28cdb` — compile/link LXR UI model in target build
+
+Validation boundary:
+- GitHub confirms the three commits are on the working branch. No push-triggered workflow run or commit status was returned for the latest head when checked.
+- The target compiler build has not been run in this session. The new C target compilation/link path is committed but not yet compiler-verified.
+- No physical FM-1 screen test has been performed.
+- This is the initial four-card screen foundation only. Section-button routing, track selection, knob edits, OCT bank navigation, sequencer workspace, LED integration and direct held-note routing are still pending. The current screen intentionally does not claim those controls are operational yet.
+
+Next exact task: add a host-tested LXR panel controller that maps the FM-1's normalized panel events into LXR state changes without consuming note edges or scanning hardware twice; then connect it to the existing `ui_input()` path. Only after that should contextual section buttons and LED state be enabled.
