@@ -3,6 +3,7 @@
 #include "lxr_fm1_ui_parameter_dispatch.h"
 #include "lxr_fm1_ui_mod_targets.h"
 #include "lxr_fm1_dsp_automation.h"
+#include "lxr_fm1_ui_parameter_types.h"
 
 static uint8_t target_index_for_destination(uint16_t destination)
 {
@@ -111,4 +112,38 @@ uint8_t lxr_fm1_ui_apply_parameter(lxr_fm1_ui_parameter_context_t *context,
     }
 
     return lxr_fm1_dsp_apply_sound_parameter(parameter, value);
+}
+
+
+uint8_t lxr_fm1_ui_adjust_and_apply_parameter(
+    lxr_fm1_ui_parameter_context_t *context,
+    uint16_t parameter,
+    uint8_t current_value,
+    int8_t delta,
+    uint8_t *next_value)
+{
+    uint8_t target_voice = 0u;
+    uint8_t adjusted;
+
+    if (context == 0 || next_value == 0)
+        return 0u;
+
+    if (parameter >= PAR_VEL_DEST_1 && parameter <= PAR_VEL_DEST_6) {
+        target_voice = (uint8_t)(parameter - PAR_VEL_DEST_1);
+    } else if (parameter >= PAR_TARGET_LFO1 && parameter <= PAR_TARGET_LFO6) {
+        uint8_t lfo = (uint8_t)(parameter - PAR_TARGET_LFO1);
+        uint8_t voice = context->lfo_voice[lfo];
+        if (voice < 1u || voice > 6u)
+            voice = 1u;
+        target_voice = (uint8_t)(voice - 1u);
+    }
+
+    if (!lxr_fm1_ui_parameter_adjust(parameter, current_value, delta,
+                                     target_voice, &adjusted))
+        return 0u;
+    if (!lxr_fm1_ui_apply_parameter(context, parameter, adjusted, delta))
+        return 0u;
+
+    *next_value = adjusted;
+    return 1u;
 }
