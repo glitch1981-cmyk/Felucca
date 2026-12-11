@@ -223,6 +223,21 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y python3-pil python3-fonttools
 
+      - name: Build complete production LXR firmware package
+        env:
+          FELUCCA_LXR: "1"
+        run: python3 tools/build.py
+
+      - name: Upload production LXR firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: lxr-fm1-production
+          path: |
+            build/felucca.fwsc
+            build/felucca.bin
+            build/felucca.dis
+          if-no-files-found: error
+
       - name: Build diagnostic LXR audio firmware package
         env:
           FELUCCA_LXR: "1"
