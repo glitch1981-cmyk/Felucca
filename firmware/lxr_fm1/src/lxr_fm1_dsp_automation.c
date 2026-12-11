@@ -42,6 +42,8 @@ static TransientGenerator *transient_for_voice(uint8_t voice)
     }
 }
 
+static lxr_fm1_automation_bridge_t dsp_automation_bridge;
+
 static uint8_t apply_lxr_parameter(uint16_t parameter, uint8_t value)
 {
     switch (parameter) {
@@ -176,4 +178,27 @@ void lxr_fm1_dsp_automation_init(lxr_fm1_automation_bridge_t *bridge)
     bridge->dispatch = automation_dispatch;
     bridge->notify = automation_notify;
     bridge->context = 0;
+    dsp_automation_bridge = *bridge;
+}
+
+static lxr_fm1_automation_bridge_t *get_bridge(void)
+{
+    return &dsp_automation_bridge;
+}
+
+uint8_t lxr_fm1_dsp_automation_apply_callback(void *context,
+                                              uint8_t track, uint8_t lane,
+                                              uint8_t destination, uint8_t value)
+{
+    (void)context;
+    return lxr_fm1_automation_bridge_apply(get_bridge(), track, lane,
+                                            destination, value);
+}
+
+void lxr_fm1_dsp_automation_restore_callback(void *context,
+                                              uint8_t track, uint8_t lane,
+                                              uint8_t destination)
+{
+    (void)context;
+    lxr_fm1_automation_bridge_restore(get_bridge(), track, lane, destination);
 }
