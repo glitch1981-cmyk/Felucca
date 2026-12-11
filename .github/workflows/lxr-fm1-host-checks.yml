@@ -60,6 +60,8 @@ jobs:
         env:
           CC: ${{ matrix.compiler == 'clang' && 'clang' || 'gcc' }}
         run: sh firmware/lxr_fm1/test_ui_state.sh
+      - name: Audit FM-1 panel controls, LXR page routing and LEDs
+        run: python3 firmware/lxr_fm1/test_ui_panel_wiring.py
 
       - name: Verify FM-1 panel event controller and clear gestures
         env:
