@@ -174,3 +174,12 @@ When resuming, first inspect the current branch head and this worklog, then cont
 - Unsupported targets are rejected before DSP/notification callbacks.
 - Added host tests and wired them into both GCC and Clang CI.
 - Remaining gate: connect the injected DSP and modulation callbacks to the actual FM-1 LXR voice/filter/envelope/LFO objects. This commit does not claim that the sound setter backend is complete or that FM-1 hardware has been tested.
+
+
+## 2026-12-11 — first real DSP automation setter subset
+
+Added a source-derived FM-1 dispatcher and bound it during original six-voice DSP initialization. It currently applies a clearly whitelisted subset of original LXR parameters: oscillator/modulator waveforms, voice levels/FM depths, snare mix, mix-osc and volume-mod flags, velocity modulation amounts, transient controls, LFO controls, and MIDI note overrides.
+
+The bridge now checks the DSP callback result before updating the saved CC baseline or notifying modulation. Unsupported targets fail closed. The original MIDI parser is still not linked; the dispatcher is intentionally separate from its transport/clock/UI branches.
+
+Not complete: 198 UI automation destinations are not all implemented. Filter/envelope/pan/drive/decimation/audio-routing groups and other unsupported entries remain rejected. Runtime callbacks are exposed for the sequencer dispatch ops, but the diagnostic application still does not instantiate the sequencer runtime. Latest code has been committed to `lxr-v1-fm1`; target CI and host CI for this new commit have not yet been observed. Physical FM-1 testing remains outstanding.
