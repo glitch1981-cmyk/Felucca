@@ -99,7 +99,8 @@ int main(void)
     patterns.steps[0][0][0].note = 57u;
     /* A zero-filled test pattern is not a valid LXR automation default:
        the original sequencer uses 0xff (NO_AUTOMATION) for both lanes. */
-    patterns.steps[0][0][0].param1_number = LXR_SEQ_NO_AUTOMATION;
+    patterns.steps[0][0][0].param1_number = 10u;
+    patterns.steps[0][0][0].param1_value = 55u;
     patterns.steps[0][0][0].param2_number = LXR_SEQ_NO_AUTOMATION;
 
     ops.dispatch.context = &mock;
@@ -127,6 +128,7 @@ int main(void)
     assert(mock.midi_channel == 3u && mock.midi_note == 57u && mock.midi_velocity == 96u);
     assert(mock.midi_clock_count == 1u);
     assert(mock.random_calls == 1u);
+    assert(dsp_apply_calls == 1u);
 
     /* The LXR internal clock advances one sequencer step every third 96-PPQ tick. */
     assert(lxr_fm1_seq_runtime_tick(&runtime, 1025u));
@@ -140,6 +142,9 @@ int main(void)
     assert(lxr_fm1_seq_runtime_stop(&runtime));
     assert(runtime.playback.running == 0u);
     assert(mock.midi_off_count == 1u);
+    assert(lxr_fm1_seq_automation_reset_track(&runtime.automation, 0u,
+        runtime.ops.dispatch.automation_restore, runtime.ops.dispatch.context));
+    assert(dsp_restore_calls == 1u);
     assert(mock.midi_channel == 3u && mock.midi_note == 57u);
     assert(runtime.last_error == 0u);
 
