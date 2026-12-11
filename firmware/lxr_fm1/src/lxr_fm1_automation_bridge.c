@@ -21,10 +21,14 @@ static uint8_t dispatch_value(lxr_fm1_automation_bridge_t *bridge,
         ? (uint16_t)message.data1 - 1u
         : (uint16_t)message.data1 + 128u;
 
+    /* Do not mutate the saved baseline or notify modulation on an unsupported
+       target: the actual DSP setter must accept it first. */
+    if (!bridge->dispatch(bridge->context, &message, value))
+        return 0u;
+
     if (update_original)
         bridge->original_cc_values[destination] = value;
 
-    bridge->dispatch(bridge->context, &message, value);
     bridge->notify(bridge->context, parameter_number);
     return 1u;
 }
