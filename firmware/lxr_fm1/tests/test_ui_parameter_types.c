@@ -47,8 +47,9 @@ int main(void)
     assert(adjust(PAR_VEL_DEST_1, 2u, -1, 0u) == 0u);
     assert(adjust(PAR_VEL_DEST_1, 0u, 1, 0u) == 2u);
     assert(adjust(PAR_TARGET_LFO1, 200u, 1, 1u) == 69u);
-    assert(adjust(PAR_AUTOM_TRACK, 203u, 1, 0u) == 204u);
-    assert(adjust(PAR_ACTIVE_STEP, 15u, 1, 0u) == 15u);
+    assert(adjust(PAR_P1_DEST, 203u, 1, 0u) == 204u);
+    assert(adjust(PAR_AUTOM_TRACK, 0u, 1, 0u) == 1u);
+    assert(adjust(PAR_EUKLID_ROTATION, 15u, 1, 0u) == 15u);
     assert(adjust(PAR_MIDI_NOTE1, 127u, 1, 0u) == 128u);
 
     assert(!lxr_fm1_ui_parameter_adjust(PAR_TARGET_LFO1, 20u, 1, 6u, &next));
