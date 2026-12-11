@@ -962,3 +962,29 @@ This is an integration boundary, not a failed test. Do not route SAVE/REC clear 
 3. Tick the sequencer from the main/UI task (never the audio ISR); route PLAY/transport and external clock through the same runtime.
 4. Only then connect panel events, clear confirmations, step-grid editing, and the SEQ workspace to that live context.
 5. Add the new app objects to the final link and enforce memory/link checks in CI before claiming a working sequencer.
+
+
+## 2026-12-11 — original LXR voice trigger adapter added
+
+Added the first concrete sequencer-to-DSP callback adapter, using the pinned upstream voice dispatch mapping:
+
+- Tracks 0–2 call the three original `Drum_trigger(track, volume, note)` voices.
+- Track 3 calls original `Snare_trigger(volume, note)`.
+- Track 4 calls original `Cymbal_trigger(volume, note)`.
+- Tracks 5 and 6 call the same original `HiHat_trigger` engine with closed/open selectors 0 and 1, preserving the original shared-hat architecture.
+- This mapping is source-grounded in pinned upstream `MIDI/MidiVoiceControl.c:voiceControl_noteOn()` and the declarations in the four original DSP voice headers.
+- The adapter intentionally leaves MIDI transport/clock callbacks unset. It does not invent FM-1 MIDI routing or external trigger outputs. One-shot DSP envelopes are allowed to decay naturally; the sequencer dispatcher's MIDI note-off state remains separate.
+- Added the adapter to `build_target_objects.sh` so the target-toolchain dependency-closure link now compiles and includes this concrete voice callback object.
+
+Commits on the single active branch:
+- `b76ba15` — add sequencer DSP adapter interface.
+- `f886dd8` — map all seven LXR sequencer tracks to the original voice trigger functions.
+- `e492c04` — include the adapter in the target dependency-closure build.
+
+Validation boundary:
+- Source mapping and target build-script integration have been inspected.
+- The JieLi/pi32v2 target build has not been run in this session; no compile pass is claimed.
+- The adapter is in the relocatable target dependency-closure build, not yet in the final `tools/build.py` application link.
+- The application-owned pattern store, runtime initialization/tick, MIDI transport callbacks, live panel routing and SEQ renderer remain pending. No physical FM-1 test is claimed.
+
+Next exact task: add a host test for all seven track-to-voice mappings using stubbed upstream trigger symbols, then complete the application context and explicit POOL storage placement before connecting transport and UI.
