@@ -12,7 +12,8 @@ BUILD = (ROOT / "tools/build.py").read_text()
 checks = {
     "pattern set is explicitly placed in POOL": 'section(".pool")' in APP and "lxr_fm1_pattern_set_t lxr_patterns" in APP,
     "temporary pattern is explicitly placed in POOL": 'section(".pool")' in APP and "lxr_fm1_temp_pattern_t lxr_temp_pattern" in APP,
-    "empty patterns keep all main-step masks disabled": "main_steps" not in APP or "main_steps[" not in APP,
+    "empty patterns are zeroed before defaults are seeded": "memset(&lxr_patterns, 0, sizeof(lxr_patterns));" in APP,
+    "default step volume is seeded without setting the active bit": "step->volume = LXR_SEQ_DEFAULT_VOLUME;" in APP and "LXR_SEQ_STEP_ACTIVE_MASK" not in APP,
     "step defaults match original LXR contract": all(x in APP for x in (
         "LXR_SEQ_DEFAULT_VOLUME", "LXR_SEQ_DEFAULT_PROBABILITY",
         "LXR_SEQ_DEFAULT_NOTE", "LXR_SEQ_NO_AUTOMATION")),
