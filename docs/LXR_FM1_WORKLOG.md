@@ -1043,3 +1043,29 @@ Next exact task: add an isolated host test for app-context initialization/defaul
 
 
 - Follow-up correction: fixed the wiring guard's escaped-newline literals so its exact normal-path source checks match actual C line breaks.
+
+
+## 2026-12-11 — live keyboard / recording integration audit
+
+Rechecked the FM-1 input path against the pinned original LXR recording implementation before wiring REC or live note entry.
+
+Confirmed FM-1 input ownership:
+- `firmware/src/seq.c`: `keyboard_block()` reads the 27-key state from `fm1_in.notes` in the ALNK0 audio ISR. It maps pitch with `kb_map()`, preserves the originating track per key, and calls `key_on()` / `key_off()`.
+- `key_on()` expands chords with `chord_build()`, then calls `input_on()` for each note using `kb_vel` (default 100, user-selectable). `input_on()` records only Felucca's native `song.rec` path through `rec_note()`; it does not call the LXR record adapter.
+- `key_off()` similarly reaches Felucca's native `input_off()` / `rec_release()`; it does not notify LXR.
+- `firmware/src/main.c` calls `lxr_fm1_seq_app_tick(fm1_ms)` from the main/UI loop after `ui_input()`. The LXR runtime is therefore not currently receiving keyboard events.
+- `firmware/src/ui_input.c`: REC tap is deliberately skipped while `lxr_fm1_ui_enabled()` is true. There is no LXR REC-arm state or visible REC feedback wired yet.
+
+Upstream recording behavior checked at `SonicPotions/LXR@dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`:
+- `sequencer.c:1111–1151`: automation writes to active main+substeps, while the held/armed-step automation path is independent of record mode.
+- `sequencer.c:1153–1205`: live note recording requires running+recording, quantizes the current per-track step, redirects wrap-to-zero to the next pattern only when a pattern change is due, clears the default first substep when opening a main-step group, and activates the recorded substep and parent main-step.
+- The current FM-1 `lxr_fm1_sequencer_record.c` reproduces the core step write and wrap correction, but it does not yet reproduce the original live keyboard's full chord/hold/TIE/overdub/count-in lifecycle. Its record helpers are not yet called by the application input path.
+
+Important real-time boundary:
+- The sequencer runtime and `lxr_fm1_seq_dsp_adapter.c` currently dispatch voice triggers from the main task.
+- Audio rendering runs in the ALNK0 ISR via `audio_block()` / `lxr_fm1_render_q15()`.
+- Therefore the next implementation must explicitly establish safe ownership/atomicity for DSP trigger state and timestamped keyboard events. A naïve direct call from `keyboard_block()` into the LXR DSP or pattern store would violate the current task/ISR separation; a coarse main-loop queue alone also needs timing analysis so notes are not recorded against a stale playhead.
+
+No source behavior was changed in this audit. No tests or target build were run here. No physical FM-1 verification is claimed.
+
+Next exact task: design and test the ISR-to-main event handoff with preserved event order, track, note, velocity and timestamp; define a sample-accurate LXR playhead/record position for those events; then implement upstream-compatible chord/hold/TIE/overdub/count-in semantics and LXR REC status without calling DSP or mutating pattern storage unsafely from the keyboard ISR.
