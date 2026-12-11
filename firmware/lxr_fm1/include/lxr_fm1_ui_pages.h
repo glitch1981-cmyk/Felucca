@@ -49,5 +49,12 @@ uint16_t lxr_fm1_ui_page_parameter(const lxr_fm1_ui_page_desc_t *page,
                                    uint8_t slot);
 
 uint8_t lxr_fm1_ui_page_parameter_count(const lxr_fm1_ui_page_desc_t *page);
+/* Map one of the four FM-1 main knobs to the active 4-slot page bank.
+ * bank is 0 or 1; knob is 0..3. Empty/invalid slots return PAR_NONE.
+ */
+uint16_t lxr_fm1_ui_page_knob_parameter(const lxr_fm1_ui_page_desc_t *page,
+                                        uint8_t bank,
+                                        uint8_t knob);
+
 
 #endif
