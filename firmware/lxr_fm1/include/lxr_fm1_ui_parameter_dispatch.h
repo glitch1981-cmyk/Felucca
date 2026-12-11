@@ -15,9 +15,10 @@ typedef struct {
 
 void lxr_fm1_ui_parameter_context_init(lxr_fm1_ui_parameter_context_t *context);
 
-/* value is the original 0..127 value for ordinary sound parameters, or an
- * index into modTargets[] for VELO/LFO target selectors. direction preserves
- * the original encoder's below-range Off-vs-clamp behavior.
+/* value is the already-adjusted original raw value (its range is defined by
+ * the LXR datatype table), or an index into modTargets[] for VELO/LFO target
+ * selectors. direction preserves the original below-range Off-vs-clamp rule.
+ * Physical knobs should normally use adjust_and_apply_parameter() below.
  */
 uint8_t lxr_fm1_ui_apply_parameter(lxr_fm1_ui_parameter_context_t *context,
                                    uint16_t parameter,
