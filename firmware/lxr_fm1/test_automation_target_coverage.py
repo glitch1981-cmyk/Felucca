@@ -11,7 +11,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 UPSTREAM = ROOT / "firmware" / "lxr"
 TARGETS = UPSTREAM / "front" / "LxrAvr" / "Menu" / "Cc2Text.c"
-FRONT_PANEL = UPSTREAM / "front" / "LxrAvr" / "frontPanelParser.c"
+FRONT_PANEL = UPSTREAM / "mainboard" / "LxrStm32" / "src" / "MIDI" / "frontPanelParser.c"
 DSP = ROOT / "firmware" / "lxr_fm1" / "src" / "lxr_fm1_dsp_automation.c"
 
 
