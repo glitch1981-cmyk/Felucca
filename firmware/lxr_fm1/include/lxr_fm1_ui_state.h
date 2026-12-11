@@ -29,6 +29,7 @@ typedef struct {
     uint8_t seq_workspace;
     uint8_t seq_pattern;
     uint8_t seq_step;
+    uint8_t seq_bank;      /* 0: step core, 1: automation lanes */
     lxr_fm1_ui_parameter_context_t parameters;
 } lxr_fm1_ui_state_t;
 
@@ -43,6 +44,7 @@ uint8_t lxr_fm1_ui_state_enter_seq(lxr_fm1_ui_state_t *state);
 uint8_t lxr_fm1_ui_state_leave_seq(lxr_fm1_ui_state_t *state);
 uint8_t lxr_fm1_ui_state_turn_seq_pattern(lxr_fm1_ui_state_t *state, int32_t delta);
 uint8_t lxr_fm1_ui_state_toggle_seq_step(lxr_fm1_ui_state_t *state);
+uint8_t lxr_fm1_ui_state_toggle_seq_bank(lxr_fm1_ui_state_t *state);
 uint16_t lxr_fm1_ui_state_knob_parameter(const lxr_fm1_ui_state_t *state,
                                          uint8_t knob);
 const char *lxr_fm1_ui_state_page_name(const lxr_fm1_ui_state_t *state);
