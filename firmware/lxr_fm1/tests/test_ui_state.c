@@ -2,6 +2,7 @@
  * See LICENSES/LXR.txt for the applicable upstream terms. */
 #include <assert.h>
 #include <stdint.h>
+#include "lxr_fm1_automation_bridge.h"
 #include "lxr_fm1_ui_state.h"
 #include "lxr_fm1_ui_pages.h"
 #include "lxr_fm1_ui_mod_targets.h"
@@ -84,7 +85,7 @@ int main(void)
     assert(lxr_fm1_ui_state_knob_parameter(&state, 0u) == PAR_COARSE2);
     assert(lxr_fm1_ui_state_turn_knob(&state, 0u, -2));
     assert(sound_values[PAR_COARSE2] == 8u);
-    assert(!lxr_fm1_ui_state_turn_algorithm(&state, 1) == 0u);
+    assert(lxr_fm1_ui_state_turn_algorithm(&state, 1));
     assert(state.track == 2u);
 
     assert(lxr_fm1_ui_state_turn_select(&state, 1));
@@ -92,13 +93,18 @@ int main(void)
     assert(lxr_fm1_ui_state_turn_select(&state, -10));
     assert(state.page == 0u);
     assert(!lxr_fm1_ui_state_turn_select(&state, -1));
-    assert(!lxr_fm1_ui_state_turn_algorithm(&state, -10) == 0u);
+    assert(lxr_fm1_ui_state_turn_algorithm(&state, -1));
+    assert(state.track == 1u);
+    assert(lxr_fm1_ui_state_turn_algorithm(&state, -10));
     assert(state.track == 0u);
+    assert(!lxr_fm1_ui_state_turn_algorithm(&state, -1));
 
     /* The MOD page's bank 1 knob 1 edits the velocity target via the original
      * modNode_setDestination path (mocked here at the DSP boundary).
      */
     assert(lxr_fm1_ui_state_turn_select(&state, 1));
+    assert(lxr_fm1_ui_state_turn_select(&state, 1));
+    assert(state.page == LXR_FM1_UI_MOD);
     assert(lxr_fm1_ui_state_set_bank(&state, 1u));
     assert(lxr_fm1_ui_state_knob_parameter(&state, 0u) == PAR_VEL_DEST_1);
     assert(lxr_fm1_ui_state_turn_knob(&state, 0u, -1));
