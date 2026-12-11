@@ -25,7 +25,8 @@ typedef enum {
     LXR_FM1_SEQ_FIELD_P1_DEST,
     LXR_FM1_SEQ_FIELD_P1_VALUE,
     LXR_FM1_SEQ_FIELD_P2_DEST,
-    LXR_FM1_SEQ_FIELD_P2_VALUE
+    LXR_FM1_SEQ_FIELD_P2_VALUE,
+    LXR_FM1_SEQ_FIELD_NONE = 0xff
 } lxr_fm1_seq_field_t;
 
 uint8_t lxr_fm1_seq_app_active_pattern(void);
