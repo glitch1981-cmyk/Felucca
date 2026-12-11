@@ -27,6 +27,7 @@ void lxr_fm1_ui_state_init(lxr_fm1_ui_state_t *state)
     state->seq_workspace = 0u;
     state->seq_pattern = 0u;
     state->seq_step = 0u;
+    state->seq_bank = 0u;
     lxr_fm1_ui_parameter_context_init(&state->parameters);
 }
 
@@ -128,6 +129,7 @@ uint8_t lxr_fm1_ui_state_enter_seq(lxr_fm1_ui_state_t *state)
         return 0u;
     state->seq_pattern = lxr_fm1_seq_app_active_pattern();
     state->seq_step = 0u;
+    state->seq_bank = 0u;
     state->seq_workspace = 1u;
     return 1u;
 }
@@ -158,6 +160,14 @@ uint8_t lxr_fm1_ui_state_toggle_seq_step(lxr_fm1_ui_state_t *state)
         return 0u;
     return lxr_fm1_seq_app_step_toggle(state->seq_pattern, state->track,
                                        state->seq_step);
+}
+
+uint8_t lxr_fm1_ui_state_toggle_seq_bank(lxr_fm1_ui_state_t *state)
+{
+    if (state == 0 || !state->seq_workspace)
+        return 0u;
+    state->seq_bank ^= 1u;
+    return 1u;
 }
 
 uint16_t lxr_fm1_ui_state_knob_parameter(const lxr_fm1_ui_state_t *state,
@@ -224,29 +234,50 @@ uint8_t lxr_fm1_ui_state_card(const lxr_fm1_ui_state_t *state,
 
 
     if (state->seq_workspace) {
-        static const char *const labels[4] = {"VOLUME", "NOTE", "PROB", "P1 VALUE"};
-        static const lxr_fm1_seq_field_t fields[4] = {
-            LXR_FM1_SEQ_FIELD_VOLUME, LXR_FM1_SEQ_FIELD_NOTE,
-            LXR_FM1_SEQ_FIELD_PROBABILITY, LXR_FM1_SEQ_FIELD_P1_VALUE
+        static const char *const labels[2][4] = {
+            {"VOLUME", "NOTE", "PROB", "P1 DEST"},
+            {"P1 VALUE", "P2 DEST", "P2 VALUE", "---"}
+        };
+        static const lxr_fm1_seq_field_t fields[2][4] = {
+            {LXR_FM1_SEQ_FIELD_VOLUME, LXR_FM1_SEQ_FIELD_NOTE,
+             LXR_FM1_SEQ_FIELD_PROBABILITY, LXR_FM1_SEQ_FIELD_P1_DEST},
+            {LXR_FM1_SEQ_FIELD_P1_VALUE, LXR_FM1_SEQ_FIELD_P2_DEST,
+             LXR_FM1_SEQ_FIELD_P2_VALUE, LXR_FM1_SEQ_FIELD_VOLUME}
+        };
+        static const uint16_t parameters[2][4] = {
+            {PAR_STEP_VOLUME, PAR_STEP_NOTE, PAR_STEP_PROB, PAR_P1_DEST},
+            {PAR_P1_VAL, PAR_P2_DEST, PAR_P2_VAL, PAR_NONE}
         };
         lxr_fm1_step_t step;
+        lxr_fm1_seq_field_t field = fields[state->seq_bank][knob];
         uint8_t value;
         if (!lxr_fm1_seq_app_step_read(state->seq_pattern, state->track,
                                        state->seq_step, &step))
             return 0u;
-        switch (fields[knob]) {
+        switch (field) {
         case LXR_FM1_SEQ_FIELD_VOLUME: value = lxr_fm1_step_volume(&step); break;
         case LXR_FM1_SEQ_FIELD_NOTE: value = step.note; break;
         case LXR_FM1_SEQ_FIELD_PROBABILITY: value = step.probability; break;
-        default: value = step.param1_value; break;
+        case LXR_FM1_SEQ_FIELD_P1_DEST: value = step.param1_number; break;
+        case LXR_FM1_SEQ_FIELD_P1_VALUE: value = step.param1_value; break;
+        case LXR_FM1_SEQ_FIELD_P2_DEST: value = step.param2_number; break;
+        case LXR_FM1_SEQ_FIELD_P2_VALUE: value = step.param2_value; break;
+        default: return 0u;
         }
-        card->parameter = PAR_NONE;
+        card->parameter = parameters[state->seq_bank][knob];
         card->raw_value = value;
-        card->label = labels[knob];
-        card->value[0] = (char)('0' + value / 100u);
-        card->value[1] = (char)('0' + (value / 10u) % 10u);
-        card->value[2] = (char)('0' + value % 10u);
-        card->value[3] = '\0';
+        card->label = labels[state->seq_bank][knob];
+        if (field == LXR_FM1_SEQ_FIELD_P1_DEST ||
+            field == LXR_FM1_SEQ_FIELD_P2_DEST) {
+            if (value == LXR_SEQ_NO_AUTOMATION) {
+                card->value[0] = 'o'; card->value[1] = 'f'; card->value[2] = 'f';
+                card->value[3] = '\0';
+            } else if (!lxr_fm1_ui_format_value(card->parameter, value, card->value)) {
+                return 0u;
+            }
+        } else if (!lxr_fm1_ui_format_value(card->parameter, value, card->value)) {
+            return 0u;
+        }
         return 1u;
     }
 
@@ -285,26 +316,42 @@ uint8_t lxr_fm1_ui_state_turn_knob(lxr_fm1_ui_state_t *state,
     if (state == 0 || delta == 0 || knob >= 4u)
         return 0u;
     if (state->seq_workspace) {
-        static const lxr_fm1_seq_field_t fields[4] = {
-            LXR_FM1_SEQ_FIELD_VOLUME, LXR_FM1_SEQ_FIELD_NOTE,
-            LXR_FM1_SEQ_FIELD_PROBABILITY, LXR_FM1_SEQ_FIELD_P1_VALUE
+        static const lxr_fm1_seq_field_t fields[2][4] = {
+            {LXR_FM1_SEQ_FIELD_VOLUME, LXR_FM1_SEQ_FIELD_NOTE,
+             LXR_FM1_SEQ_FIELD_PROBABILITY, LXR_FM1_SEQ_FIELD_P1_DEST},
+            {LXR_FM1_SEQ_FIELD_P1_VALUE, LXR_FM1_SEQ_FIELD_P2_DEST,
+             LXR_FM1_SEQ_FIELD_P2_VALUE, LXR_FM1_SEQ_FIELD_VOLUME}
         };
         lxr_fm1_step_t step;
+        lxr_fm1_seq_field_t field = fields[state->seq_bank][knob];
+        uint16_t parameter;
         uint8_t value;
         if (!lxr_fm1_seq_app_step_read(state->seq_pattern, state->track,
                                        state->seq_step, &step))
             return 0u;
-        switch (fields[knob]) {
-        case LXR_FM1_SEQ_FIELD_VOLUME: value = lxr_fm1_step_volume(&step); break;
-        case LXR_FM1_SEQ_FIELD_NOTE: value = step.note; break;
-        case LXR_FM1_SEQ_FIELD_PROBABILITY: value = step.probability; break;
-        default: value = step.param1_value; break;
+        switch (field) {
+        case LXR_FM1_SEQ_FIELD_VOLUME: value = lxr_fm1_step_volume(&step); parameter = PAR_STEP_VOLUME; break;
+        case LXR_FM1_SEQ_FIELD_NOTE: value = step.note; parameter = PAR_STEP_NOTE; break;
+        case LXR_FM1_SEQ_FIELD_PROBABILITY: value = step.probability; parameter = PAR_STEP_PROB; break;
+        case LXR_FM1_SEQ_FIELD_P1_DEST: value = step.param1_number; parameter = PAR_P1_DEST; break;
+        case LXR_FM1_SEQ_FIELD_P1_VALUE: value = step.param1_value; parameter = PAR_P1_VAL; break;
+        case LXR_FM1_SEQ_FIELD_P2_DEST: value = step.param2_number; parameter = PAR_P2_DEST; break;
+        case LXR_FM1_SEQ_FIELD_P2_VALUE: value = step.param2_value; parameter = PAR_P2_VAL; break;
+        default: return 0u;
         }
-        next = step_clamped(value, delta, 127u);
+        if (field == LXR_FM1_SEQ_FIELD_P1_DEST ||
+            field == LXR_FM1_SEQ_FIELD_P2_DEST) {
+            if (value == LXR_SEQ_NO_AUTOMATION)
+                value = 0u; /* target index zero is the original Off entry */
+            if (!lxr_fm1_ui_parameter_adjust(parameter, value, delta, 0u, &next))
+                return 0u;
+        } else {
+            next = step_clamped(value, delta, 127u);
+        }
         if (next == value)
             return 0u;
         return lxr_fm1_seq_app_step_write(state->seq_pattern, state->track,
-                                           state->seq_step, fields[knob], next);
+                                           state->seq_step, field, next);
     }
     parameter = lxr_fm1_ui_state_knob_parameter(state, knob);
     if (parameter == PAR_NONE)
