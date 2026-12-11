@@ -31,7 +31,7 @@ if len(target_names) != 204:
 dsp_source = DSP.read_text(encoding="utf-8")
 dispatch_start = dsp_source.index("static uint8_t apply_lxr_parameter")
 dispatch_end = dsp_source.index("static uint8_t automation_dispatch", dispatch_start)
-dispatch = dispatch_source = dsp_source[dispatch_start:dispatch_end]
+dispatch = dsp_source[dispatch_start:dispatch_end]
 supported = set(re.findall(r"\bcase\s+(PAR_[A-Z0-9_]+)", dispatch))
 
 # These original parameter families are dispatched by bounded contiguous ranges.
