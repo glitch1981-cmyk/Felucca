@@ -3,6 +3,7 @@
  */
 #include <stdint.h>
 #include "lxr_fm1_automation_bridge.h"
+#include "MidiParser.h"
 
 uint8_t midi_NoteOverride[7];
-uint8_t midiParser_originalCcValues[LXR_FM1_AUTOMATION_VALUE_COUNT];
+uint8_t midiParser_originalCcValues[LXR_FM1_MIDI_CC_VALUE_COUNT];
