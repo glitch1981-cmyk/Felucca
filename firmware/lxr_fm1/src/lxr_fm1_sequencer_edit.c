@@ -130,6 +130,27 @@ uint8_t lxr_fm1_seq_clear_automation(lxr_fm1_pattern_set_t *set,
     return 1u;
 }
 
+uint8_t lxr_fm1_seq_clear_track_automation(lxr_fm1_pattern_set_t *set,
+                                           uint8_t pattern, uint8_t track)
+{
+    if (!valid_track_pattern(set, pattern, track))
+        return 0u;
+    (void)lxr_fm1_seq_clear_automation(set, pattern, track, 0u);
+    (void)lxr_fm1_seq_clear_automation(set, pattern, track, 1u);
+    return 1u;
+}
+
+uint8_t lxr_fm1_seq_clear_pattern_automation(lxr_fm1_pattern_set_t *set,
+                                             uint8_t pattern)
+{
+    uint8_t track;
+    if (set == 0 || pattern >= LXR_SEQ_NUM_PATTERNS)
+        return 0u;
+    for (track = 0u; track < LXR_SEQ_NUM_TRACKS; ++track)
+        (void)lxr_fm1_seq_clear_track_automation(set, pattern, track);
+    return 1u;
+}
+
 uint8_t lxr_fm1_seq_copy_track(lxr_fm1_pattern_set_t *set,
                                uint8_t pattern, uint8_t source_track, uint8_t destination_track)
 {
