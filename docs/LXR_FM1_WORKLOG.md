@@ -16,7 +16,7 @@ This file is the durable handoff point for continuing work without relying on ch
 ## Current project snapshot — 2026-12-11
 
 - Active repository/branch: `glitch1981-cmyk/Felucca` / `lxr-v1-fm1` only.
-- Latest recorded implementation milestone: `f9fcc488e7b768006c0bd2e26eee680eb7b4ef77` — added and tested the four-knob page-slot mapping.
+- Latest recorded implementation milestone: `5bbc5952296dd8026021b0493a7ac1f69e2bc398` — added the normalized LXR UI state adapter and verified full encoder detent navigation.
 - Journal synchronization commit after that milestone: `6abd194024073a16b50f3d12526df532de30a373`. The live branch head is checked when resuming; this snapshot tracks the last substantive milestone rather than trying to record its own future commit.
 - Pinned original LXR source: `SonicPotions/LXR@dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`.
 - Latest completed milestone: FM-1 panel/UI foundation source audit and architecture documentation. No LXR UI pages or event adapter have been implemented yet.
@@ -466,3 +466,37 @@ Added `lxr_fm1_ui_page_knob_parameter(page, bank, knob)` to the source-derived p
 This is the tested page-slot mapping only. The active bank state, OCT−/OCT+ event handling and connection to the existing FM-1 input event loop are not implemented yet.
 
 Next: inspect the current normalized panel event interface and add an LXR UI state/event adapter that selects the active page, track and bank, routes KNOB_1..KNOB_4 deltas through `lxr_fm1_ui_adjust_and_apply_parameter()`, and maps OCT−/OCT+ contextually without creating a second panel scanner or input loop. Add host tests for event-to-bank/page selection before touching the main app loop.
+
+
+## 2026-12-11 — original LXR navigation audit and normalized FM-1 UI state
+
+Audited the pinned original front-panel behavior in:
+- front/LxrAvr/buttonHandler.c
+- front/LxrAvr/Menu/menu.c
+- front/LxrAvr/Menu/menuPages.h
+- front/LxrAvr/frontPanelParser.c
+
+Confirmed the original organization: seven voice/track selections, eight voice subpages, separate performance/step/global/Euclid/pattern/recording/SOM/load-save modes, and contextual button/shift behavior. The original panel has dedicated voice/part/select button groups and one encoder with select/edit behavior; these hardware events cannot be copied literally to FM-1.
+
+Rechecked the FM-1 foundation:
+- panel.c supplies normalized SELECT, ALGORITHM, PRESETS and KNOB_1..KNOB_4 encoder roles, plus the 12 labeled buttons and OCT−/OCT+.
+- ui_input.c is the existing gesture/event loop; panel_enc() consumes normalized detents and panel_btn_of() maps button matrix IDs to semantic roles.
+- The LXR integration must consume these existing roles and the existing UI loop. No second scanner, matrix reader or independent hardware event loop is to be added.
+
+Added a host-testable normalized LXR UI state adapter:
+- firmware/lxr_fm1/include/lxr_fm1_ui_state.h
+- firmware/lxr_fm1/src/lxr_fm1_ui_state.c
+- firmware/lxr_fm1/tests/test_ui_state.c
+- firmware/lxr_fm1/test_ui_state.sh
+- Added the GCC/Clang workflow step.
+
+The state adapter currently implements:
+- ALGORITHM detents select original track/voice 0–6, saturating at either end and preserving the full detent delta.
+- SELECT detents select original voice subpage 0–7, also saturating and preserving the full detent delta.
+- OCT− selects parameter bank 0 (slots 0–3); OCT+ selects bank 1 (slots 4–7).
+- KNOB_1..KNOB_4 resolve the active page slot, read the current base value or special modulation target state, and route edits through the original datatype/range adjustment plus the direct DSP setter.
+- Empty slots and unsupported non-DSP parameters fail closed.
+
+The adapter is not yet connected to ui_input.c or ui_draw.c. It is a tested state/parameter-routing seam only; button shortcuts, display pages, LED feedback, global/sequencer parameter services, target build integration and hardware tests remain pending. The FM-1 button labels do not correspond one-to-one with original LXR voice/part/shift buttons; the final mapping will use the existing XOX/Felucca labels contextually rather than transplanting the AVR button matrix.
+
+Next: audit the base renderer's page/card contract and existing button-family behavior, then connect the LXR state to the existing page/draw/input system without creating a parallel UI. Preserve the eight original LXR voice pages and their two four-knob banks. After that, map the 12 buttons contextually (HOME/ENV/MOD/FILTER/LFO/GLOBAL/SEQ/PLAY/REC/etc.) and test button actions.
