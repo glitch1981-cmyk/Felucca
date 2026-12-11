@@ -49,6 +49,14 @@ int main(void)
     assert(lxr_fm1_seq_app_active_pattern() == 0u);
     assert(lxr_fm1_seq_app_step_read(0u, 0u, 0u, &step) == 1u);
     assert(!lxr_fm1_step_is_active(&step));
+    assert(lxr_fm1_seq_app_main_step_active(0u, 0u, 0u) == 0u);
+    assert(lxr_fm1_seq_app_step_toggle(0u, 0u, 0u) == 1u);
+    assert(lxr_fm1_seq_app_main_step_active(0u, 0u, 0u) == 1u);
+    assert(lxr_fm1_seq_app_step_toggle(0u, 0u, 1u) == 1u);
+    assert(lxr_fm1_seq_app_step_toggle(0u, 0u, 0u) == 1u);
+    assert(lxr_fm1_seq_app_main_step_active(0u, 0u, 0u) == 1u);
+    assert(lxr_fm1_seq_app_step_toggle(0u, 0u, 1u) == 1u);
+    assert(lxr_fm1_seq_app_main_step_active(0u, 0u, 0u) == 0u);
     assert(lxr_fm1_seq_app_step_toggle(0u, 0u, 0u) == 1u);
     assert(lxr_fm1_seq_app_step_read(0u, 0u, 0u, &step) == 1u);
     assert(lxr_fm1_step_is_active(&step));
