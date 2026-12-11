@@ -996,3 +996,29 @@ Next exact task: add a host test for all seven track-to-voice mappings using stu
 - Added the test to both GCC and Clang host-check jobs.
 - Rechecked the pinned upstream declarations directly: `Drum_trigger`, `Snare_trigger`, `Cymbal_trigger`, and `HiHat_trigger` signatures match the adapter calls. Upstream `MidiVoiceControl.c` confirms the exact 0–2 / 3 / 4 / 5–6 mapping.
 - The test is committed but has not yet been executed by a confirmed GitHub Actions run in this session. Do not report it as passed until CI reports the result.
+
+
+## 2026-12-11 — sequencer application context and main-task service wired
+
+Added the first application-owned sequencer lifecycle on the single active branch:
+
+- Added `firmware/lxr_fm1/lxr_fm1_seq_app.c` and `include/lxr_fm1_seq_app.h`.
+- The eight-pattern store (50,528 bytes) and temporary pattern (6,316 bytes) are explicitly allocated in linker section `.pool`, not the 72 KiB `.bss` RAM region.
+- Initialization seeds every step with original-LXR defaults (volume 100, probability 127, note 63, both automation destinations `0xff`) while leaving all triggers and main-step masks inactive. It deliberately does not call the upstream clear-pattern helper because that helper activates each track's first substep.
+- The app initializes the seven-track DSP trigger adapter and sequencer runtime after `audio_init()` has initialized the original LXR DSP and RNG.
+- `main.c` services the runtime from the existing main/UI task using `fm1_ms` milliseconds. No sequencer callback is placed in the ALNK0 audio ISR.
+- `tools/build.py` now compiles and links the sequencer edit, playback, clock, record, automation, dispatch, runtime, DSP adapter and app-context objects into the actual FM-1 application link. This closes the prior gap where sequencer code was only in a separate relocatable audit object.
+
+Commits:
+- `f8eec9c` — add sequencer app lifecycle header.
+- `0be832a` — add POOL-backed app context and safe empty-pattern initialization.
+- `9307c31` — initialize/service runtime from the main task.
+- `569b5f8` — link sequencer runtime objects into the final application build.
+
+Validation boundary:
+- Source-level integration points and the linker `.pool` mapping were inspected.
+- GitHub Actions has not yet reported a run for commit `569b5f8`; the commit status currently has no completed checks. Do not claim host CI, target pi32v2 build, final image, or memory headroom as passed.
+- No PLAY button/UI action calls `lxr_fm1_seq_app_start()` yet. MIDI transport, external MIDI clock routing, pattern persistence, step-grid editing, SAVE/REC panel actions and the SEQ workspace are still pending.
+- Physical FM-1 flash/playback remains untested.
+
+Next exact task: add an isolated host test for app-context initialization/default-empty patterns, then use the target CI result to fix any compile/link or memory issues before routing PLAY/STOP and the panel controller into this live runtime.
