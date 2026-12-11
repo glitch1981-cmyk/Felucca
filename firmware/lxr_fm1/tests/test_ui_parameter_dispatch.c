@@ -1,3 +1,5 @@
+/* Copyright 2013 Julian Schmidt. Assertions cover LXR menu selector behavior.
+ * See LICENSES/LXR.txt for the applicable upstream terms. */
 #include <assert.h>
 #include <stdint.h>
 #include <string.h>
