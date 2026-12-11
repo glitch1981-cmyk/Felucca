@@ -43,6 +43,11 @@ jobs:
           CC: ${{ matrix.compiler == 'clang' && 'clang' || 'gcc' }}
         run: sh firmware/lxr_fm1/test_host.sh
 
+      - name: Verify original LXR parameter type and value ranges
+        env:
+          CC: ${{ matrix.compiler == 'clang' && 'clang' || 'gcc' }}
+        run: sh firmware/lxr_fm1/test_ui_parameter_types.sh
+
       - name: Verify LXR direct UI parameter dispatch
         env:
           CC: ${{ matrix.compiler == 'clang' && 'clang' || 'gcc' }}
