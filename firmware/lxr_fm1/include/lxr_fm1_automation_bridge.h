@@ -10,7 +10,8 @@
 
 #define LXR_FM1_AUTOMATION_VALUE_COUNT 227u
 
-typedef void (*lxr_fm1_automation_dispatch_fn)(
+/* Return zero when the parameter is not implemented by the FM-1 DSP adapter. */
+typedef uint8_t (*lxr_fm1_automation_dispatch_fn)(
     void *context, const lxr_fm1_seq_automation_message_t *message,
     uint8_t value);
 typedef void (*lxr_fm1_automation_notify_fn)(void *context,
@@ -25,9 +26,10 @@ typedef struct {
 
 /*
  * Dispatch one stored LXR destination. Apply updates the original-value
- * baseline; restore reuses the saved baseline without overwriting it.
- * Both paths notify modulation after the DSP setter, matching
- * midiParser_ccHandler() -> modNode_originalValueChanged().
+ * baseline only after the DSP setter accepts the target; restore reuses the
+ * saved baseline without overwriting it. Both paths notify modulation after
+ * the DSP setter, matching midiParser_ccHandler() ->
+ * modNode_originalValueChanged().
  */
 uint8_t lxr_fm1_automation_bridge_apply(void *bridge_context,
                                         uint8_t track, uint8_t lane,
