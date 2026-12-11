@@ -6,5 +6,6 @@
 #define LXR_FM1_MIDI_PARSER_COMPAT_H
 #include <stdint.h>
 extern uint8_t midi_NoteOverride[7];
-extern uint8_t midiParser_originalCcValues[0xff];
+#define LXR_FM1_MIDI_CC_VALUE_COUNT 0xffu
+extern uint8_t midiParser_originalCcValues[LXR_FM1_MIDI_CC_VALUE_COUNT];
 #endif
