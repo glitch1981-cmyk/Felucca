@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 #include "lxr_fm1_ui_value_format.h"
+#include "lxr_fm1_ui_parameter_types.h"
 
 static void expect(uint16_t parameter, uint8_t value, const char *expected)
 {
