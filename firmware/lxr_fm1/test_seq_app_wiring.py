@@ -9,11 +9,16 @@ MAIN = (ROOT / "firmware/src/main.c").read_text()
 AUDIO = (ROOT / "firmware/src/audio.c").read_text()
 BUILD = (ROOT / "tools/build.py").read_text()
 
+init_body = APP.split("static void initialize_empty_patterns(void)", 1)[1].split("\\n}\\n", 1)[0]
+normal_audio_init = MAIN.rfind("audio_init();")
+seq_init = MAIN.find("lxr_fm1_seq_app_init();")
+usb_start = MAIN.find("usb_start();", seq_init)
+
 checks = {
     "pattern set is explicitly placed in POOL": 'section(".pool")' in APP and "lxr_fm1_pattern_set_t lxr_patterns" in APP,
     "temporary pattern is explicitly placed in POOL": 'section(".pool")' in APP and "lxr_fm1_temp_pattern_t lxr_temp_pattern" in APP,
     "empty patterns are zeroed before defaults are seeded": "memset(&lxr_patterns, 0, sizeof(lxr_patterns));" in APP,
-    "default step volume is seeded without setting the active bit": "step->volume = LXR_SEQ_DEFAULT_VOLUME;" in APP and "LXR_SEQ_STEP_ACTIVE_MASK" not in APP,
+    "default step volume is seeded without setting the active bit": "step->volume = LXR_SEQ_DEFAULT_VOLUME;" in init_body and "LXR_SEQ_STEP_ACTIVE_MASK" not in init_body,
     "step defaults match original LXR contract": all(x in APP for x in (
         "LXR_SEQ_DEFAULT_VOLUME", "LXR_SEQ_DEFAULT_PROBABILITY",
         "LXR_SEQ_DEFAULT_NOTE", "LXR_SEQ_NO_AUTOMATION")),
