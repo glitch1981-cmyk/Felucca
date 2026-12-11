@@ -914,3 +914,16 @@ Added an LXR-only panel event adapter:
 - Added a strict C11 host test for context routing, SEL, one-shot gestures, track bounds and clear scope. The test is added to both GCC and Clang CI jobs.
 
 Next: connect this adapter inside the LXR-gated panel input path, after the existing one-time button/note scan and encoder reads. Then wire clear requests to the original LXR pattern storage edit APIs and the shared screen/LED state. Do not merge this into the stock Felucca input path.
+
+## 2026-12-11 — non-destructive SAVE clear operations
+
+Added sequencer-store helpers for the two clear gestures:
+
+- Track automation clear removes both recorded automation lanes from all 128 substeps of one selected track.
+- Pattern automation clear applies that operation to all seven LXR tracks in the selected pattern.
+- These functions receive only the LXR pattern-set storage object. They do not receive, reference, or write DSP/sound parameter state.
+- Added a panel action adapter that applies the controller's clear event to the selected pattern/track using the original sequencer edit functions.
+- Added tests for track-only clear, pattern clear, both automation lanes, preservation of notes/probability/trigger volume during automation clear, and preservation of PatternSetting. A sound-parameter sentinel is checked unchanged.
+- Both the sequencer-edit test and the new panel-action test are included in CI.
+
+The controller and clear-action modules are host-testable, but they are not yet wired into the live `ui_input()` event stream or LXR screen/LED renderer. The next integration step must preserve the single hardware scan and direct note routing; no flashable UI build is claimed yet.
