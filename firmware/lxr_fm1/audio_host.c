@@ -1,8 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * CPU0 ALNK0 double-buffer host for the pinned FM-1 BSP.
  *
- * The render callback is deliberately external until the original six-voice
- * LXR DSP graph and its parameter/modulation initialization are linked.
+ * The original six-voice LXR DSP graph is linked through render_adapter.c.
+ * Main-task DSP writes are not yet serialized through the command queue; that
+ * concurrency boundary remains an explicit integration gate.
  */
 #include <stdint.h>
 #include "fm1_audio.h"
