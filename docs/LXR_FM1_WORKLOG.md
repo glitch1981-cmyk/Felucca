@@ -16,7 +16,7 @@ This file is the durable handoff point for continuing work without relying on ch
 ## Current project snapshot — 2026-12-11
 
 - Active repository/branch: `glitch1981-cmyk/Felucca` / `lxr-v1-fm1` only.
-- Verified branch HEAD: `5253e9b3da5f4d456ef44a3d1299053b48012e7b` — `docs: make LXR FM-1 worklog the single project journal`.
+- Verified branch HEAD: `5253e9b3da5f4d456ef44a3d1299053b48012e7b` — last journal-sync commit; this audit entry is being committed now.ngle project journal`.
 - Previous commit: `36c0eb955e6995a588479f5326a49ab6d97d75bf` — recorded the FM-1 UI foundation audit; preceding commit `ebea8eb2d2b1a51f4fc34f43cebf0434db60035d` added the UI integration architecture document.
 - Pinned original LXR source: `SonicPotions/LXR@dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`.
 - Latest completed milestone: FM-1 panel/UI foundation source audit and architecture documentation. No LXR UI pages or event adapter have been implemented yet.
@@ -211,3 +211,40 @@ The DSP adapter object is included in the target DSP relocatable link, and the r
 - Rechecked original LXR front-panel references `front/LxrAvr/Menu/menu.h` and `front/LxrAvr/Menu/Cc2Text.c`, alongside the pinned parameter/sequencer source. Original per-voice parameter grouping and IDs are the semantic reference; FM-1 labels/layout may adapt, but parameter meaning, bounds, conversions and sequencer resolution must not be approximated.
 - Added `docs/LXR_FM1_UI_INTEGRATION.md` (commit `ebea8eb2d2b1a51f4fc34f43cebf0434db60035d`) documenting the existing foundation, control responsibilities, proposed voice/mixer/sequencer/global page model, event/DSP separation, and implementation/validation sequence.
 - No LXR UI code is claimed implemented yet. This milestone is a source audit and architecture checkpoint only. Next: audit original LXR page/action flow against the full FM-1 key matrix, then implement the parameter/page adapter and host tests. Target build and physical control/display validation remain outstanding.
+
+
+## 2026-12-11 — original LXR front-panel and FM-1 control audit
+
+Audited the pinned upstream files `front/LxrAvr/Menu/menuPages.h`, `menu.h`, `menu.c`, `buttonHandler.h`, `buttonHandler.c`, and `frontPanelParser.c`; checked the FM-1 foundation in `firmware/src/panel.c`, `ui_input.c`, and `ui.c`.
+
+### Original LXR page model — verified
+
+- Six sound engines/voices are presented as seven selectable sequencer tracks: Voice 1–6 plus Voice 7, which is the open-hi-hat view sharing the Voice 6 hi-hat DSP parameters but selecting the open decay and MIDI channel/note slot 7.
+- Voice pages have up to eight subpages. The common families are oscillator, amp envelope, modulation/velocity, FM, transient, filter, LFO, and mix/track setup. The actual parameter lists differ by voice type: snare/clap, cymbal and hi-hat have their own layouts; do not force a generic identical page table across all voices.
+- Global settings page has two populated subpages. Performance has shuffle, roll speed, crossfade/morph and global sample-rate controls. Step page dynamically displays step velocity, note, probability, and two automation destination/value pairs. Euclid page has length, pulse count, rotation, morph and roll speed. Pattern settings has beat and next-pattern. Recording page has automation track and quantisation. SOM generator is a separate mode/page.
+- Original page metadata has eight parameter slots per page, but the original UI encoder selects/edit modes; FM-1's four main knobs require a four-control visible page/card adaptation, not truncating or dropping the other parameters.
+
+### Original LXR button/gesture semantics — verified
+
+- Original front panel has 16 sequencer buttons, 8 substep/select buttons, 7 voice/track buttons, COPY, START/STOP, REC, SHIFT and four mode buttons.
+- Four mode buttons select VOICE, PERFORMANCE, STEP, and LOAD/SAVE. Holding SHIFT while choosing a mode selects the alternate mode: PATTERN GENERATOR, SOM GENERATOR, or MENU for the latter three; the shifted first mode value is reserved/unused in this source.
+- In VOICE mode, the 16 sequencer buttons add/remove main steps at multiples of eight; holding a main-step button invokes the automation-record timer path. SHIFT+main-step selects the main-step cursor. The 8 select buttons choose one of its eight subdivisions.
+- In STEP mode, main-step buttons select the step cursor; SHIFT+main-step adds/removes a main step. The 8 select buttons select subdivisions, with SHIFT changing the selected substep in the active step.
+- In PERFORMANCE mode, the first eight sequencer buttons momentarily trigger rolls; SHIFT+sequencer buttons set track rotation. The 8 select buttons choose one of eight patterns. Voice buttons mute/unmute according to the mode/SHIFT combination; normal voice selection selects one of seven tracks.
+- COPY enters track/pattern copy; SHIFT+COPY enters clear mode, with a distinct realtime erase path while recording and playing. START/STOP controls transport. REC toggles recording; SHIFT+REC opens the recording settings page. SHIFT held in VOICE opens the step-parameter page; in PERFORMANCE it opens pattern settings; release returns to the corresponding mode page. LED feedback is integral to selected track, step, substep, pattern, mute, roll and mode state.
+- The original AVR button IDs and LCD/LED driver must not be transplanted; only these behaviors and parameter semantics are the reference.
+
+### FM-1 foundation controls — verified
+
+- `panel.c` exposes 12 labeled buttons: FX, SCL, ENV, LFO, EDIT, GLO, HOME, SAVE, ARP, SEQ, PLAY and REC, plus OCT−/OCT+. The panel's physical matrix mapping is calibrated and stored; use the named roles and calibration, never hard-code assumed matrix positions.
+- It exposes seven encoder roles: SELECT, ALGORITHM, PRESETS, and KNOB 1–4. Encoder direction is normalized by calibration.
+- The current FM-1 UI uses these roles already: ALGORITHM changes selected track, PRESETS browses sounds, KNOB 1–4 edit the four visible columns, SELECT can control tempo or page navigation depending on settings/context. HOME, ENV, LFO, FX, SCL, EDIT, GLO, SAVE, ARP and SEQ are contextual page/family or quick-layer buttons. PLAY and REC are transport/record controls. OCT−/OCT+ are context-sensitive back/value actions in menus/dialogs and octave controls otherwise.
+- The keyboard/grid input reaches the UI as a 27-bit key set. Existing Felucca code already uses the same keys for note entry, a drum step/lane grid, and a 16-step piano roll with page navigation. The LXR adapter must consume normalized key edges only in its own active context and leave normal keyboard operation intact elsewhere.
+- FM-1 does not expose the LXR's separate 16+8+7 physical button banks. The exact LXR gesture model therefore needs a contextual keyboard/button-layer adaptation. Do not claim a one-to-one hardware mapping or finalize the step/substep layout until the full FM-1 key map and display constraints are verified against the board support package and tested on device.
+- UI input is currently a monolithic `ui_input()` path, with private normalized helpers (`panel_enc()`, `panel_btn_of()`) and the normal `ui_input()` → `ui_leds()` → `ui_draw()` loop. LXR integration should branch/dispatch inside this existing path or through an explicit normalized-event seam; it must not add another scanner, poll the matrix independently, consume encoder detents twice, or create a second display/LED driver.
+
+### Current implementation status and next exact task
+
+- This milestone is a source audit only. No LXR UI state machine, parameter page descriptor table, event adapter, rendering pages, or physical key mapping has been implemented.
+- Next: locate and verify the exact board-support key map and input edge semantics, then design a contextual FM-1 mapping for seven tracks, voice-page navigation, 16 main steps, eight subdivisions, patterns, mute, copy/clear, record and transport. Record each unavoidable adaptation and preserve every original action. Only after the map is grounded should the UI state/event adapter and host tests be implemented.
+- DSP latest-commit CI and physical FM-1 validation remain separate outstanding gates.
