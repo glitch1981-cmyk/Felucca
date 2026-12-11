@@ -89,7 +89,7 @@ mkdir -p "$OUT"
     "$HERE/build/voice_dsp/Snare.o" \
     "$HERE/build/voice_dsp/CymbalVoice.o" \
     "$HERE/build/voice_dsp/HiHat.o" \
-    "$HERE/build/dsp_init/dsp_init.o" \\
+    "$HERE/build/dsp_init/dsp_init.o" \
     "$HERE/build/automation_dsp/lxr_fm1_dsp_automation.o"
 "$NM" -u "$OUT/lxr_dsp_host.reloc.o" > "$OUT/undefined-symbols.txt"
 
