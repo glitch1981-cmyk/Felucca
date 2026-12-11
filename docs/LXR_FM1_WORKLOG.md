@@ -16,13 +16,13 @@ This file is the durable handoff point for continuing work without relying on ch
 ## Current project snapshot — 2026-12-11
 
 - Active repository/branch: `glitch1981-cmyk/Felucca` / `lxr-v1-fm1` only.
-- Latest recorded implementation milestone: `5bbc5952296dd8026021b0493a7ac1f69e2bc398` — added the normalized LXR UI state adapter and verified full encoder detent navigation.
+- Latest recorded implementation milestone before this update: `5a1e143f13ed6f554c04a95d5bc2e58e689935be` — added and tested the initial LIVE/EDIT control-state split and four-knob LIVE mapping.
 - Journal synchronization commit after that milestone: `6abd194024073a16b50f3d12526df532de30a373`. The live branch head is checked when resuming; this snapshot tracks the last substantive milestone rather than trying to record its own future commit.
 - Pinned original LXR source: `SonicPotions/LXR@dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`.
-- Latest completed milestone: FM-1 panel/UI foundation source audit and architecture documentation. No LXR UI pages or event adapter have been implemented yet.
+- Current UI milestone: source-derived voice pages, parameter datatype/range adjustment, four-knob page banks, normalized navigation state, and an initial LIVE performance-control mapping exist as host-testable modules. None is yet connected to the visible FM-1 renderer or live panel event loop.
 - DSP automation: source-derived dispatcher and sequencer-runtime callback binding are present in the branch; fresh CI for the latest code has not been confirmed.
 - Hardware: no physical FM-1 flash/playback/control test has been performed. Do not describe the port as hardware-verified or production-ready.
-- Next active task: audit original LXR front-panel page/action flow and FM-1 input/key matrix, then implement the LXR page/control adapter with host tests. Keep DSP target build/CI validation as a gate.
+- Next active task: build the LIVE display/page adapter on the existing Felucca renderer, add the compact four-control/voice status presentation and contextual button navigation, then connect normalized panel events. Keep fresh host CI and target build as gates; physical FM-1 testing remains mandatory.
 
 ### Single-journal rule and “гит” shortcut
 
@@ -523,3 +523,33 @@ Remaining work before UI integration:
 6. Only then integrate the new modules into felucca.c/ui_input.c/ui_draw.c and run a fresh target build/CI. Physical FM-1 display/control/audio tests remain pending.
 
 No renderer or app-loop code was changed in this audit. The LXR state adapter remains host-tested logic only; no live UI integration is claimed.
+
+## 2026-12-11 — initial LIVE performance-control mapping
+
+Added a distinct LXR UI mode state:
+- LIVE is the default state after initialization; EDIT retains the original eight voice pages and two four-knob parameter banks.
+- ALGORITHM voice/track selection remains active in both modes.
+- SELECT page navigation and OCT−/OCT+ bank selection are accepted only in EDIT, so accidental page/bank changes cannot disrupt LIVE performance.
+
+The first LIVE four-knob set is source-derived from the original LXR parameter model:
+1. Voice level: PAR_VOL1..PAR_VOL6.
+2. Decay: the selected track's original decay parameter. Track 7 (open hi-hat) uses PAR_VELOD6_OPEN; track 6 uses PAR_VELOD6_CLOSED.
+3. Filter cutoff: PAR_FILTER_FREQ_1..PAR_FILTER_FREQ_6.
+4. Filter resonance: PAR_RESO_1..PAR_RESO_6.
+
+Track 7 shares the original voice-6 level, filter cutoff and resonance DSP parameters, while retaining its separate open-hat decay value. This follows the upstream front/LxrAvr/Parameters.h enum and front/LxrAvr/Menu/menuPages.h track/page structure; it does not introduce a new sound engine or remap DSP algorithms. Edits still pass through the existing source-derived parameter range adjustment and DSP setter path.
+
+Changed:
+- firmware/lxr_fm1/include/lxr_fm1_ui_state.h
+- firmware/lxr_fm1/src/lxr_fm1_ui_state.c
+- firmware/lxr_fm1/tests/test_ui_state.c
+
+Host test coverage now checks all four LIVE knob destinations, open-hat decay selection, mode switching, EDIT-only page/bank navigation, and continued access to the existing detailed voice pages.
+
+Validation boundary:
+- Source-level implementation and test assertions are committed.
+- The repository's test_ui_state.sh is wired into GCC/Clang CI, but no Actions run for the newest commit has yet been returned; do not claim the test has passed.
+- This is a state/parameter-routing milestone, not a visible LIVE screen or hardware integration. The current renderer, button handling and panel event loop are unchanged.
+- No fresh target-pi32v2 build or physical FM-1 test is claimed.
+
+Next exact task: add a LIVE page descriptor/presentation adapter that uses the existing Felucca four-card renderer, supplies readable LXR labels/values and selected voice status, and then route the existing normalized panel events and contextual FM-1 buttons into LIVE/EDIT without adding a second input or render loop.
