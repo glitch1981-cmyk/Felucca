@@ -61,6 +61,11 @@ jobs:
           CC: ${{ matrix.compiler == 'clang' && 'clang' || 'gcc' }}
         run: sh firmware/lxr_fm1/test_ui_state.sh
 
+      - name: Verify FM-1 panel event controller and clear gestures
+        env:
+          CC: ${{ matrix.compiler == 'clang' && 'clang' || 'gcc' }}
+        run: sh firmware/lxr_fm1/test_panel_controller.sh
+
       - name: Verify LXR direct UI parameter dispatch
         env:
           CC: ${{ matrix.compiler == 'clang' && 'clang' || 'gcc' }}
