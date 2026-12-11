@@ -500,3 +500,26 @@ The state adapter currently implements:
 The adapter is not yet connected to ui_input.c or ui_draw.c. It is a tested state/parameter-routing seam only; button shortcuts, display pages, LED feedback, global/sequencer parameter services, target build integration and hardware tests remain pending. The FM-1 button labels do not correspond one-to-one with original LXR voice/part/shift buttons; the final mapping will use the existing XOX/Felucca labels contextually rather than transplanting the AVR button matrix.
 
 Next: audit the base renderer's page/card contract and existing button-family behavior, then connect the LXR state to the existing page/draw/input system without creating a parallel UI. Preserve the eight original LXR voice pages and their two four-knob banks. After that, map the 12 buttons contextually (HOME/ENV/MOD/FILTER/LFO/GLOBAL/SEQ/PLAY/REC/etc.) and test button actions.
+
+
+## 2026-12-11 — existing renderer/input integration contract audited
+
+Inspected the existing base page/render/input contract before adding LXR display code:
+
+- firmware/src/params.c owns the page_t table and page_desc(). A page describes four parameter cards, each resolved to a param_desc_t plus an int16_t value pointer.
+- firmware/src/ui_draw.c draws those four cards through page_desc() and param_format(); the existing renderer already supports names, units, numeric formatting and enum-name lists.
+- firmware/src/ui_input.c uses page_tap()/open_family() for button-to-page-family navigation, page_turn() for SELECT navigation, and page_desc()/param_turn() for the four knob edit path.
+- firmware/src/ui.c owns page-family navigation and UI state. Its existing ui.bank is already used by sequencer/grid behavior; do not repurpose it for LXR parameter banks.
+- firmware/src/panel.c remains the only physical scanner and provides normalized encoder/button roles.
+
+Integration decision: do not build a second LXR renderer or panel loop. Add an LXR page scope/descriptor adapter to the existing page_t/page_desc contract, supply four active LXR parameter descriptors based on the LXR bank state, and special-case only the LXR parameter edit path so it calls the source-derived LXR adjustment/DSP setter. Reuse ui_draw's existing four-card renderer and the base button/page-family navigation.
+
+Remaining work before UI integration:
+1. Derive the LXR card labels, units and enum display strings from the pinned original front-panel text tables; use the 273-entry datatype table for raw ranges.
+2. Add the LXR page scope and page-family entries without changing non-LXR pages.
+3. Add an LXR shadow value cache compatible with the base renderer's int16_t value pointers, synchronized with the original uint8_t parameter baseline table.
+4. Route the existing ALGORITHM, SELECT, OCT−/OCT+ and KNOB_1..4 normalized events to the LXR state adapter only in LXR mode.
+5. Add host tests for page descriptor resolution, displayed value formatting, knob commits and page-family/button navigation.
+6. Only then integrate the new modules into felucca.c/ui_input.c/ui_draw.c and run a fresh target build/CI. Physical FM-1 display/control/audio tests remain pending.
+
+No renderer or app-loop code was changed in this audit. The LXR state adapter remains host-tested logic only; no live UI integration is claimed.
