@@ -133,9 +133,9 @@ int main(void)
     context.lfo_voice[0] = 2u;
     assert(lxr_fm1_ui_adjust_and_apply_parameter(
         &context, PAR_TARGET_LFO1, 37u, 1, &next));
-    assert(next == 37u);
-    assert(context.lfo_target_index[0] == 37u);
-    assert(lfo_destination[0] == lxr_fm1_ui_mod_target_parameter(37u));
+    assert(next == 38u);
+    assert(context.lfo_target_index[0] == 38u);
+    assert(lfo_destination[0] == lxr_fm1_ui_mod_target_parameter(38u));
 
     assert(!lxr_fm1_ui_apply_parameter(0, PAR_COARSE1, 64u, 1));
     assert(!lxr_fm1_ui_adjust_and_apply_parameter(
