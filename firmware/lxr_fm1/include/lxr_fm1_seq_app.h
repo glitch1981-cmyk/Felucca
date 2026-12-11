@@ -16,7 +16,8 @@ uint8_t lxr_fm1_seq_app_stop(void);
 uint8_t lxr_fm1_seq_app_ready(void);
 
 
-/* UI-safe pattern editing API. Fields retain the original LXR 0..127 ranges. */
+/* UI-safe pattern editing API. Most step values are 0..127; automation
+ * destinations retain the original 0..204 target-index range (0xff = Off). */
 typedef enum {
     LXR_FM1_SEQ_FIELD_VOLUME = 0,
     LXR_FM1_SEQ_FIELD_NOTE,
