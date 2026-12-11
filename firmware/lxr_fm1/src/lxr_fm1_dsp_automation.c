@@ -115,6 +115,15 @@ static uint8_t apply_lxr_parameter(uint16_t parameter, uint8_t value)
     case PAR_MOD_OSC_GAIN1: hatVoice.fmModAmount1 = value / 127.0f; return 1u;
     case PAR_MOD_OSC_GAIN2: hatVoice.fmModAmount2 = value / 127.0f; return 1u;
     case PAR_MIX1: snareVoice.mix = value / 127.0f; return 1u;
+    case PAR_NOISE_FREQ1: snareVoice.noiseOsc.freq = (value / 127.0f) * 22000.0f; return 1u;
+
+    /* Original voice-specific pan setters. */
+    case PAR_PAN1: setPan(0u, value); return 1u;
+    case PAR_PAN2: setPan(1u, value); return 1u;
+    case PAR_PAN3: setPan(2u, value); return 1u;
+    case PAR_PAN4: Snare_setPan(value); return 1u;
+    case PAR_PAN5: Cymbal_setPan(value); return 1u;
+    case PAR_PAN6: HiHat_setPan(value); return 1u;
 
     /* Original filter type, cutoff, resonance and drive handling. */
     case PAR_FILTER_TYPE_1: voiceArray[0].filterType = (uint8_t)(value + 1u); return 1u;
