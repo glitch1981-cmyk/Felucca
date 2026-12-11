@@ -43,6 +43,9 @@ jobs:
           CC: ${{ matrix.compiler == 'clang' && 'clang' || 'gcc' }}
         run: sh firmware/lxr_fm1/test_host.sh
 
+      - name: Audit all LXR parameter type codes against upstream source
+        run: python3 firmware/lxr_fm1/test_parameter_types_source.py
+
       - name: Verify original LXR parameter type and value ranges
         env:
           CC: ${{ matrix.compiler == 'clang' && 'clang' || 'gcc' }}
