@@ -22,6 +22,8 @@ mkdir -p "$OUT"
 "$CC" -std=c11 -fgnu89-inline -Wall -Wextra -Werror \
     -I"$HERE/include" -I"$DSP" -I"$SRC/MIDI" -I"$SRC" \
     "$HERE/tests/test_dsp_render.c" "$HERE/tests/lxr_test_rng.c" \
+    "$HERE/src/lxr_fm1_automation_bridge.c" \
+    "$HERE/src/lxr_fm1_sequencer_automation.c" \
     "$HERE/build/dsp_link/lxr_dsp_host.reloc.o" -lm \
     -o "$OUT/test_dsp_render"
 "$OUT/test_dsp_render"
