@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
 #if FELUCCA_LXR
+#include "../lxr_fm1/include/lxr_fm1_rng.h"
 #include "../lxr_fm1/include/lxr_fm1_seq_app.h"
 #endif
 
@@ -164,6 +165,7 @@ static void fm1_main(void)
 #endif
     audio_init();
 #if FELUCCA_LXR
+    lxr_fm1_rng_init(); /* Seed the LXR PRNG after the FM-1 timebase is available. */
     (void)lxr_fm1_seq_app_init(); /* DSP is ready; pattern storage is initialized before the main task. */
 #endif
     usb_start();
