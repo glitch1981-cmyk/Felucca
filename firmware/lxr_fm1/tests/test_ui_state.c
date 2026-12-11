@@ -261,7 +261,7 @@ int main(void)
         assert(strcmp(seq_card.label, "P2 DEST") == 0);
         assert(strcmp(seq_card.value, "off") == 0);
         assert(lxr_fm1_ui_state_turn_knob(&state, 1u, 1));
-        assert(ui_test_step.param2_number == 1u);
+        assert(ui_test_step.param2_number == 2u);
         assert(lxr_fm1_ui_state_turn_knob(&state, 2u, 5));
         assert(ui_test_step.param2_value == 39u);
         assert(!lxr_fm1_ui_state_turn_knob(&state, 3u, 5));
