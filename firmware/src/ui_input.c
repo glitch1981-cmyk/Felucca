@@ -453,6 +453,12 @@ static void ui_leds(void)
 #if FELUCCA_LXR
     if (lxr_fm1_ui_enabled()) {
         const lxr_fm1_ui_state_t *state = lxr_fm1_ui_get_state();
+        uint8_t selected_step_active = 0u;
+        lxr_fm1_step_t selected_step;
+        if (state->seq_workspace &&
+            lxr_fm1_seq_app_step_read(state->seq_pattern, state->track,
+                                      state->seq_step, &selected_step))
+            selected_step_active = lxr_fm1_step_is_active(&selected_step);
         led_clear(nl, panel.btn[FAM_BTN[fam]]);
         led_put(nl, panel.btn[B_HOME], state->mode == LXR_FM1_UI_MODE_LIVE && !state->seq_workspace);
         led_put(nl, panel.btn[B_SEQ], state->seq_workspace);
@@ -464,8 +470,8 @@ static void ui_leds(void)
                 state->page == LXR_FM1_UI_LFO);
         led_put(nl, panel.btn[B_FX], state->mode == LXR_FM1_UI_MODE_EDIT &&
                 state->page == LXR_FM1_UI_FILTER);
-        led_put(nl, panel.btn[B_SCL], state->mode == LXR_FM1_UI_MODE_EDIT &&
-                state->bank != 0u);
+        led_put(nl, panel.btn[B_SCL], state->seq_workspace ? selected_step_active :
+                (state->mode == LXR_FM1_UI_MODE_EDIT && state->bank != 0u));
     }
 #endif
 #if FELUCCA_LXR
