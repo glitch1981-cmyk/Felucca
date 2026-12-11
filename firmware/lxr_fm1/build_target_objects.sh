@@ -31,7 +31,8 @@ TARGET="${LXR_TARGET:-pi32v2}"
 "$CC" -target "$TARGET" -std=c11 -Os -ffunction-sections -fdata-sections -Wall -Wextra \
     -I"$HERE/include" -c "$HERE/src/lxr_fm1_dsp_command_queue.c" \
     -o "$OUT/lxr_fm1_dsp_command_queue.o"
-"$OBJDUMP" -dr "$OUT/lxr_fm1_dsp_command_queue.o" > "$OUT/lxr_fm1_dsp_command_queue.dis"
+"$OBJDUMP" -d "$OUT/lxr_fm1_dsp_command_queue.o" > "$OUT/lxr_fm1_dsp_command_queue.dis"
+"$OBJDUMP" -r "$OUT/lxr_fm1_dsp_command_queue.o" > "$OUT/lxr_fm1_dsp_command_queue.relocations.txt"
 "$NM" -u "$OUT/lxr_fm1_dsp_command_queue.o" > "$OUT/lxr_fm1_dsp_command_queue.undefined.txt"
 if grep -Eq '[[:space:]]memcpy
 "$CC" -target "$TARGET" -std=c11 -Os -ffunction-sections -fdata-sections -Wall -Wextra \
