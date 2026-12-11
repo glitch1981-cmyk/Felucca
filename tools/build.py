@@ -324,7 +324,8 @@ def build_app():
                "-c", FW / "lxr_fm1" / "lxr_fm1_test_trigger.c",
                "-o", OUT / "lxr_fm1_test_trigger.o")
             link_objects.append(OUT / "lxr_fm1_test_trigger.o")
-    tc("pi32v2/bin/ld", "--gc-sections", "-T", FW / "app.ld", *link_objects, "-o", elf)
+    tc("pi32v2/bin/ld", "--gc-sections", "-T", FW / "app.ld",
+       "-Map", OUT / "felucca.map", *link_objects, "-o", elf)
     for sect in ("text.bin", "data.bin", "ramtext.bin", "c1text.bin"):   # (c1text.bin: before the BSP, its own section)
         (OUT / sect).unlink(missing_ok=True)
     *_, syms, dis, rt = tc_all(("common/bin/objcopy", "-O", "binary", "-j", ".text", elf, OUT / "text.bin"),
