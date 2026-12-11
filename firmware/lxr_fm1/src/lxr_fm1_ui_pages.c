@@ -138,3 +138,94 @@ uint16_t lxr_fm1_ui_page_knob_parameter(const lxr_fm1_ui_page_desc_t *page,
     return page->param[(uint8_t)(bank * 4u + knob)];
 }
 
+
+
+const char *lxr_fm1_ui_track_name(uint8_t track)
+{
+    static const char *const names[LXR_FM1_UI_TRACK_COUNT] = {
+        "VOICE 1", "VOICE 2", "VOICE 3", "SNARE", "CYMBAL",
+        "CLOSED HH", "OPEN HH"
+    };
+    return track < LXR_FM1_UI_TRACK_COUNT ? names[track] : "";
+}
+
+const char *lxr_fm1_ui_live_parameter_label(uint8_t knob)
+{
+    static const char *const labels[4] = {
+        "LEVEL", "DECAY", "FILTER", "RESONANCE"
+    };
+    return knob < 4u ? labels[knob] : "";
+}
+
+const char *lxr_fm1_ui_page_parameter_label(uint8_t track, uint8_t page,
+                                            uint8_t slot)
+{
+    static const char *const osc[3] = {"Coarse", "Fine", "Waveform"};
+    static const char *const snare_osc[5] = {
+        "Coarse", "Fine", "Noise", "Mix", "Waveform"
+    };
+    static const char *const amp[3] = {"Attack", "Decay", "Slope"};
+    static const char *const repeat_amp[4] = {
+        "Attack", "Decay", "Repeat", "Slope"
+    };
+    static const char *const drum_mod[8] = {
+        "Pitch Decay", "EG Slope", "Mod Amount", "",
+        "Velocity Dest", "Velocity Amt", "Volume Mod", ""
+    };
+    static const char *const hh_mod[8] = {
+        "Velocity Dest", "Velocity Amt", "Volume Mod", "", "", "", "", ""
+    };
+    static const char *const drum_fm[8] = {
+        "FM Amount", "FM Freq", "Waveform", "Mode", "", "", "", ""
+    };
+    static const char *const metal_fm[8] = {
+        "Freq 1", "Freq 2", "Gain 1", "Gain 2",
+        "Wave 2", "Wave 3", "", ""
+    };
+    static const char *const transient[8] = {
+        "Transient Wave", "Transient Vol", "Transient Freq", "", "", "", "", ""
+    };
+    static const char *const filter[8] = {
+        "Filter Freq", "Resonance", "Filter Type", "Filter Drive",
+        "", "", "", ""
+    };
+    static const char *const lfo[8] = {
+        "LFO Freq", "LFO Sync", "LFO Amount", "LFO Wave",
+        "LFO Retrigger", "LFO Offset", "Target Voice", "LFO Target"
+    };
+    static const char *const mix[8] = {
+        "Volume", "Pan", "Sample Rate", "Drive",
+        "Audio Out", "Pattern Length", "MIDI Channel", "Note"
+    };
+    const char *const *labels = 0;
+    uint8_t count = 8u;
+
+    if (track >= LXR_FM1_UI_TRACK_COUNT ||
+        page >= LXR_FM1_UI_VOICE_PAGE_COUNT ||
+        slot >= LXR_FM1_UI_PAGE_PARAM_SLOTS ||
+        lxr_fm1_ui_voice_pages[track][page].param[slot] == PAR_NONE)
+        return "";
+
+    switch (page) {
+    case LXR_FM1_UI_OSC:
+        labels = track == 3u ? snare_osc : osc;
+        count = track == 3u ? 5u : 3u;
+        break;
+    case LXR_FM1_UI_AMP_ENV:
+        labels = (track == 3u || track == 4u) ? repeat_amp : amp;
+        count = (track == 3u || track == 4u) ? 4u : 3u;
+        break;
+    case LXR_FM1_UI_MOD:
+        labels = (track >= 4u) ? hh_mod : drum_mod;
+        break;
+    case LXR_FM1_UI_FM:
+        labels = (track >= 4u) ? metal_fm : drum_fm;
+        break;
+    case LXR_FM1_UI_TRANSIENT: labels = transient; break;
+    case LXR_FM1_UI_FILTER: labels = filter; break;
+    case LXR_FM1_UI_LFO: labels = lfo; break;
+    case LXR_FM1_UI_MIX: labels = mix; break;
+    default: return "";
+    }
+    return slot < count ? labels[slot] : "";
+}
