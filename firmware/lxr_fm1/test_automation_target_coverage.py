@@ -58,7 +58,7 @@ if "modNode_originalValueChanged(parameter);" not in ui_setter:
 
 bridge_header = (ROOT / "firmware" / "lxr_fm1" / "include" / "lxr_fm1_automation_bridge.h").read_text(encoding="utf-8")
 midi_state = (ROOT / "firmware" / "lxr_fm1" / "midi_state_fm1.c").read_text(encoding="utf-8")
-if not re.search(r"#define\\s+LXR_FM1_AUTOMATION_VALUE_COUNT\\s+228u", bridge_header):
+if "#define LXR_FM1_AUTOMATION_VALUE_COUNT 228u" not in bridge_header:
     raise SystemExit("original-value table must include all 228 sound parameter slots (0..227)")
 if "midiParser_originalCcValues[LXR_FM1_AUTOMATION_VALUE_COUNT]" not in midi_state:
     raise SystemExit("FM-1 original CC value storage must use the full parameter count")
