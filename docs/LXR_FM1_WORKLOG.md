@@ -1022,3 +1022,11 @@ Validation boundary:
 - Physical FM-1 flash/playback remains untested.
 
 Next exact task: add an isolated host test for app-context initialization/default-empty patterns, then use the target CI result to fix any compile/link or memory issues before routing PLAY/STOP and the panel controller into this live runtime.
+
+
+### Follow-up — sequencer app wiring guard
+
+- Added `firmware/lxr_fm1/test_seq_app_wiring.py` and a GCC/Clang host-workflow step.
+- The guard checks explicit POOL placement, safe inactive pattern defaults, initialization after DSP startup, main-task millisecond servicing, absence of sequencer calls in the audio ISR, and inclusion of all runtime objects in the final app build.
+- CI has not yet produced a run for the sequencer-app integration commits. This is a source-wiring guard, not a substitute for target compilation, final link/memory checks, or physical testing.
+- Commits: `669b4c1` (wiring audit), `7de0850` (CI step).
