@@ -518,6 +518,9 @@ static void draw_lxr_seq_graph(const lxr_fm1_ui_state_t *state)
                 cv_rect(x + (int32_t)sub, (int32_t)baseline - 2,
                         1, 1, T_RAISE);
             }
+            if (index == state->seq_step)
+                cv_rect(x + (int32_t)sub, (int32_t)baseline - 7,
+                        1, 5, T_ACCENT);
         }
         if (i == (uint32_t)(state->seq_step / LXR_SEQ_SUBSTEPS))
             cv_rect(x, (int32_t)baseline + 2, 8, 2, T_ACCENT);
