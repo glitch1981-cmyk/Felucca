@@ -774,3 +774,23 @@ Implementation note:
 Validation boundary:
 - This entry records the confirmed interaction model and acceptance criteria only. It does not claim that section navigation, screen pages, LEDs or button handlers have been implemented or tested.
 - Branch HEAD before this journal update: `e817143d5467f2fe53452eee7fe65ef3e2878e71`.
+
+
+## 2026-12-11 — FM-1 LED and renderer integration source audit
+
+Inspected the current Felucca UI implementation before adding any LXR-specific rendering or LED behavior:
+
+- `ui_leds()` is the existing LED composition/update point, called by the main loop between `ui_input()` and `ui_draw()`. It composes complete per-column buffers and publishes them through the existing `fm1_led`, `fm1_led_dim`, `fm1_led_breath` and `fm1_led_mid` arrays. LXR must feed this path rather than create another LED service.
+- The existing LED model supports full, dim, breathing and mid-level indications. Brightness policy is already controlled by the user's LED setting and `fm1_led_dim_level()`; an LXR adapter must not overwrite those global preferences.
+- The current key map has 41 logical LED IDs, with the 27-key grid occupying IDs 14–40. PLAY also has a separate green LED at column 8 / row PA9, handled directly in the same LED composition. This gives enough existing primitives for contextual section/transport/step feedback, but the final allocation and priority policy still need a conflict-tested design.
+- The normal section-button indicator currently follows Felucca's `cur_fam()` / `FAM_BTN[]` state; REC, ARP and OCT indicators have independent semantics. LXR section indication must override or adapt these states only while LXR mode is active, leaving the stock mapping intact otherwise.
+- `ui_input()` obtains button and note edges once at entry, then handles normalized panel roles and contextual button behavior. LXR routing must reuse those already-read edges; it must not call the scanner again or discard note events.
+- `ui_draw_page()` owns the shared screen flow: after dialogs/layers it calls the existing `draw_head()`, `draw_columns()` and `draw_graph()`. The LXR view can be inserted as a conditional page branch and reuse `draw_column()`; the standard page flow must remain unchanged when `FELUCCA_LXR=0`.
+- `felucca.c` amalgamates `panel.c`, `ui.c`, `ui_draw.c` and `ui_input.c` in one translation unit. The LXR UI module must be included in that same build path under the feature guard; no separate UI loop is required.
+- `main.c` calls `ui_input()`, then `ui_leds()`, then `ui_draw()`; `audio_init()` runs before the main loop and calls `lxr_fm1_dsp_init()` when LXR is enabled. This confirms the existing initialization boundary for any UI state that reads DSP parameters.
+
+Validation boundary:
+- This is a source audit and integration design checkpoint only. No LED mapping, LXR draw branch, panel handler, direct note route or live screen behavior has been implemented by this entry.
+- No fresh GCC/Clang CI result, complete target build or physical FM-1 test is claimed.
+
+Next exact task: implement the conditional LXR header and four-card draw branch in the existing renderer, reusing the current card primitive and preserving the non-LXR path. Then add the LXR LED adapter against the audited arrays and the same shared UI state.
