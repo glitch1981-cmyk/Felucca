@@ -225,6 +225,10 @@ def build_app():
         v = os.environ.get(flag)    # unset: the default in firmware/src/felucca.c
         if v in ("0", "1"):
             flags.append(f"-D{flag}={v}")
+    if os.environ.get("FELUCCA_LXR") == "1":
+        # felucca.c includes the LXR UI declarations in its single translation
+        # unit; those headers use the pinned upstream Parameters.h identifiers.
+        flags.extend(("-Ifirmware/lxr/front/LxrAvr", "-Ifirmware/lxr_fm1/include"))
     v = os.environ.get("FELUCCA_USB_LAYOUT")   # firmware/src/usb.c: how the USB composite presents itself (#67), 0..3
     if v in ("0", "1", "2", "3"):
         flags.append(f"-DFELUCCA_USB_LAYOUT={v}")
