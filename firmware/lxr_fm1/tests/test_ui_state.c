@@ -1,0 +1,110 @@
+/* Copyright 2013 Julian Schmidt. Assertions cover the adapted LXR UI state.
+ * See LICENSES/LXR.txt for the applicable upstream terms. */
+#include <assert.h>
+#include <stdint.h>
+#include "lxr_fm1_ui_state.h"
+#include "lxr_fm1_ui_pages.h"
+#include "lxr_fm1_ui_mod_targets.h"
+
+static uint16_t velocity_destination[6];
+static uint16_t lfo_destination[6];
+static uint8_t sound_values[LXR_FM1_AUTOMATION_VALUE_COUNT];
+static uint16_t last_standard_parameter;
+static uint8_t last_standard_value;
+static unsigned velocity_calls, lfo_calls, standard_calls;
+
+uint16_t lxr_fm1_dsp_get_velocity_target(uint8_t modulator)
+{
+    return modulator < 6u ? velocity_destination[modulator] : PAR_NONE;
+}
+
+uint16_t lxr_fm1_dsp_get_lfo_target(uint8_t voice)
+{
+    return voice < 6u ? lfo_destination[voice] : PAR_NONE;
+}
+
+uint8_t lxr_fm1_dsp_get_sound_parameter(uint16_t parameter)
+{
+    return parameter < LXR_FM1_AUTOMATION_VALUE_COUNT ? sound_values[parameter] : 0u;
+}
+
+uint8_t lxr_fm1_dsp_set_velocity_target(uint8_t modulator, uint16_t destination)
+{
+    if (modulator >= 6u)
+        return 0u;
+    velocity_destination[modulator] = destination;
+    velocity_calls++;
+    return 1u;
+}
+
+uint8_t lxr_fm1_dsp_set_lfo_target(uint8_t voice, uint16_t destination)
+{
+    if (voice >= 6u)
+        return 0u;
+    lfo_destination[voice] = destination;
+    lfo_calls++;
+    return 1u;
+}
+
+uint8_t lxr_fm1_dsp_apply_sound_parameter(uint16_t parameter, uint8_t value)
+{
+    if (parameter >= LXR_FM1_AUTOMATION_VALUE_COUNT)
+        return 0u;
+    sound_values[parameter] = value;
+    last_standard_parameter = parameter;
+    last_standard_value = value;
+    standard_calls++;
+    return 1u;
+}
+
+int main(void)
+{
+    lxr_fm1_ui_state_t state;
+
+    velocity_destination[0] = PAR_COARSE1;
+    lfo_destination[0] = PAR_COARSE1;
+    sound_values[PAR_COARSE1] = 126u;
+    sound_values[PAR_COARSE2] = 10u;
+    lxr_fm1_ui_state_init(&state);
+
+    assert(state.track == 0u && state.page == 0u && state.bank == 0u);
+    assert(lxr_fm1_ui_state_knob_parameter(&state, 0u) == PAR_COARSE1);
+    assert(lxr_fm1_ui_state_turn_knob(&state, 0u, 5));
+    assert(sound_values[PAR_COARSE1] == 127u);
+    assert(last_standard_parameter == PAR_COARSE1 && last_standard_value == 127u);
+
+    assert(lxr_fm1_ui_state_set_bank(&state, 1u));
+    assert(lxr_fm1_ui_state_knob_parameter(&state, 0u) == PAR_NONE);
+    assert(!lxr_fm1_ui_state_turn_knob(&state, 0u, 1));
+    assert(!lxr_fm1_ui_state_set_bank(&state, 2u));
+    assert(lxr_fm1_ui_state_set_bank(&state, 0u));
+
+    assert(lxr_fm1_ui_state_turn_algorithm(&state, 1));
+    assert(state.track == 1u);
+    assert(lxr_fm1_ui_state_knob_parameter(&state, 0u) == PAR_COARSE2);
+    assert(lxr_fm1_ui_state_turn_knob(&state, 0u, -2));
+    assert(sound_values[PAR_COARSE2] == 8u);
+    assert(!lxr_fm1_ui_state_turn_algorithm(&state, 1) == 0u);
+    assert(state.track == 2u);
+
+    assert(lxr_fm1_ui_state_turn_select(&state, 1));
+    assert(state.page == LXR_FM1_UI_AMP_ENV);
+    assert(lxr_fm1_ui_state_turn_select(&state, -10));
+    assert(state.page == 0u);
+    assert(!lxr_fm1_ui_state_turn_select(&state, -1));
+    assert(!lxr_fm1_ui_state_turn_algorithm(&state, -10) == 0u);
+    assert(state.track == 0u);
+
+    /* The MOD page's bank 1 knob 1 edits the velocity target via the original
+     * modNode_setDestination path (mocked here at the DSP boundary).
+     */
+    assert(lxr_fm1_ui_state_turn_select(&state, 1));
+    assert(lxr_fm1_ui_state_set_bank(&state, 1u));
+    assert(lxr_fm1_ui_state_knob_parameter(&state, 0u) == PAR_VEL_DEST_1);
+    assert(lxr_fm1_ui_state_turn_knob(&state, 0u, -1));
+    assert(velocity_destination[0] == PAR_NONE);
+    assert(velocity_calls == 1u);
+
+    assert(standard_calls == 2u);
+    return 0;
+}
