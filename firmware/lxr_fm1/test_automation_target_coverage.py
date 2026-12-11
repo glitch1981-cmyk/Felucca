@@ -48,9 +48,18 @@ if unsupported != expected_unsupported:
         f"unimplemented={missing}, expected-special-but-dispatched={unexpectedly_supported}"
     )
 
+ui_setter_start = dsp_source.index("uint8_t lxr_fm1_dsp_apply_sound_parameter")
+ui_setter_end = dsp_source.index("uint16_t lxr_fm1_dsp_get_velocity_target", ui_setter_start)
+ui_setter = dsp_source[ui_setter_start:ui_setter_end]
+if "midiParser_originalCcValues[parameter] = value;" not in ui_setter:
+    raise SystemExit("direct UI sound edits must refresh the original CC baseline")
+if "modNode_originalValueChanged(parameter);" not in ui_setter:
+    raise SystemExit("direct UI sound edits must refresh modulation baselines")
+
 front_panel = uncomment(FRONT_PANEL.read_text(encoding="utf-8"))
 if "FRONT_CC_VELO_TARGET" not in front_panel or "modNode_setDestination" not in front_panel:
     raise SystemExit("dedicated original velocity-target assignment path not found")
 
 print(f"PASS: {len(target_names)} active LXR UI targets; {len(supported & target_names)} have DSP CC/CC2 setters.")
+print("PASS: direct UI edits refresh original CC and modulation baselines.")
 print("PASS: six PAR_VEL_DEST selectors remain excluded for the dedicated modNode_setDestination path.")
