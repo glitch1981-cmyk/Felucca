@@ -1069,3 +1069,28 @@ Important real-time boundary:
 No source behavior was changed in this audit. No tests or target build were run here. No physical FM-1 verification is claimed.
 
 Next exact task: design and test the ISR-to-main event handoff with preserved event order, track, note, velocity and timestamp; define a sample-accurate LXR playhead/record position for those events; then implement upstream-compatible chord/hold/TIE/overdub/count-in semantics and LXR REC status without calling DSP or mutating pattern storage unsafely from the keyboard ISR.
+
+
+### 2026-12-11 — audio/DSP ownership and clock audit
+
+Followed the keyboard and LXR trigger paths into the actual render ISR and checked the current LXR clock implementation.
+
+Confirmed execution ownership:
+- firmware/src/audio.c: fm1_alnk0_irq() renders each CTL block through audio_block(); with FELUCCA_LXR enabled, that calls lxr_fm1_render_q15() in the ALNK0 ISR.
+- firmware/src/seq.c explicitly runs keyboard_block() in that same ALNK0 audio path. The key path already has the source track, mapped note, chord expansion and velocity at the point of the event.
+- firmware/src/main.c calls lxr_fm1_seq_app_tick(fm1_ms) from the main/UI loop, not the audio ISR.
+- lxr_fm1_seq_dsp_adapter.c maps sequencer events to Drum_trigger(), Snare_trigger(), Cymbal_trigger() and HiHat_trigger(). Since runtime dispatch is serviced by the main-task tick while the same DSP is rendered in ALNK0, this is a real concurrent DSP-state access boundary; the callback must not remain a direct main-task voice mutation.
+- firmware/src/timer5.c documents TIMER5 as a higher-priority nested interrupt used for input scanning and timestamped MIDI ring production. Its comment explicitly keeps UART parsing from changing sequencer/synth state; ALNK0 consumes the ring.
+
+Clock/position finding:
+- lxr_fm1_seq_app_tick() currently receives fm1_ms. lxr_fm1_sequencer_clock.c derives a floating-point millisecond step interval from 60000 / tempo and advances the playback state when that elapsed-time threshold is crossed.
+- The runtime exposes per-track step indices and a master-step counter, but the current app integration does not expose a continuously advancing sample-position/playhead timestamp for a keyboard event between main-loop ticks.
+- The existing optional FM1_INPUT_LAT diagnostic timestamps the expected output start of a rendered keyboard block (kb_out_tick) for latency statistics; it is not yet a general LXR recording timestamp/clock contract.
+
+Implementation consequence:
+1. Serialize every LXR voice-state mutation with the audio renderer. The preferred boundary is a bounded main-to-audio event queue drained by ALNK0 at a defined CTL-block boundary; sequencer dispatch must enqueue trigger/automation effects rather than call voice DSP directly from the main task.
+2. Preserve keyboard event order and metadata from the audio ISR. Keyboard-originated note-on/off can be delivered to the LXR voice path at the audio-owned boundary, while recording mutations are handed to the main-task owner of the POOL-backed pattern store.
+3. Define one monotonic audio sample clock and a deterministic mapping from each keyboard event timestamp to LXR track/substep position, including swing, wrap, pattern changes and external sync. A queue without that mapping is not sufficient for source-faithful quantization.
+4. Add bounded-queue overflow behavior and host tests for ordering, full/empty transitions, simultaneous press/release, timestamp wrap, block-boundary delivery and playhead-to-step mapping before enabling live REC.
+
+No source behavior was changed in this audit. No tests, target build, linker map or physical FM-1 verification were run.
