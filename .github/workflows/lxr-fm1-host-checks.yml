@@ -51,6 +51,11 @@ jobs:
           CC: ${{ matrix.compiler == 'clang' && 'clang' || 'gcc' }}
         run: sh firmware/lxr_fm1/test_ui_parameter_types.sh
 
+      - name: Verify normalized LXR FM-1 UI state and encoder routing
+        env:
+          CC: ${{ matrix.compiler == 'clang' && 'clang' || 'gcc' }}
+        run: sh firmware/lxr_fm1/test_ui_state.sh
+
       - name: Verify LXR direct UI parameter dispatch
         env:
           CC: ${{ matrix.compiler == 'clang' && 'clang' || 'gcc' }}
