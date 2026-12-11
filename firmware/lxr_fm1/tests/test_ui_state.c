@@ -88,6 +88,10 @@ int main(void)
         assert(strcmp(card.value, " 77") == 0);
         assert(lxr_fm1_ui_state_set_mode(&card_state, LXR_FM1_UI_MODE_EDIT));
         assert(strcmp(lxr_fm1_ui_state_page_name(&card_state), "OSC") == 0);
+        assert(lxr_fm1_ui_state_set_page(&card_state, LXR_FM1_UI_LFO));
+        assert(card_state.page == LXR_FM1_UI_LFO && card_state.bank == 0u);
+        assert(!lxr_fm1_ui_state_set_page(&card_state, LXR_FM1_UI_LFO));
+        assert(lxr_fm1_ui_state_set_page(&card_state, LXR_FM1_UI_OSC));
         assert(lxr_fm1_ui_state_card(&card_state, 0u, &card));
         assert(card.parameter == PAR_COARSE6);
         assert(strcmp(card.label, "Coarse") == 0);
