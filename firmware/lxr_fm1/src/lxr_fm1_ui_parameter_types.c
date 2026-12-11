@@ -65,6 +65,10 @@ uint8_t lxr_fm1_ui_parameter_adjust(uint16_t parameter,
     case LXR_FM1_UI_DTYPE_MENU:
         if (menu_id >= 15u || menu_entry_counts[menu_id] == 0u)
             return 0u;
+        /* MenuText stores an entry count, while the selector indexes from 0.
+         * Clamp to count-1 to prevent the original AVR off-by-one from
+         * indexing one past the final menu label on FM-1.
+         */
         if (value >= menu_entry_counts[menu_id])
             value = (uint8_t)(menu_entry_counts[menu_id] - 1u);
         break;
