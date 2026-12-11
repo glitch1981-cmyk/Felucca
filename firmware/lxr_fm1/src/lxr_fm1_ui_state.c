@@ -4,6 +4,7 @@
 #include "lxr_fm1_ui_state.h"
 #include "lxr_fm1_ui_pages.h"
 #include "lxr_fm1_dsp_automation.h"
+#include "lxr_fm1_ui_value_format.h"
 
 static uint8_t step_clamped(uint8_t current, int32_t delta, uint8_t maximum)
 {
@@ -121,6 +122,66 @@ static uint8_t current_value(const lxr_fm1_ui_state_t *state, uint16_t parameter
     if (parameter >= PAR_TARGET_LFO1 && parameter <= PAR_TARGET_LFO6)
         return state->parameters.lfo_target_index[parameter - PAR_TARGET_LFO1];
     return lxr_fm1_dsp_get_sound_parameter(parameter);
+}
+
+const char *lxr_fm1_ui_state_page_name(const lxr_fm1_ui_state_t *state)
+{
+    const lxr_fm1_ui_page_desc_t *page;
+    if (state == 0)
+        return "";
+    if (state->mode == LXR_FM1_UI_MODE_LIVE)
+        return "LIVE";
+    if (state->mode != LXR_FM1_UI_MODE_EDIT ||
+        state->track >= LXR_FM1_UI_TRACK_COUNT ||
+        state->page >= LXR_FM1_UI_VOICE_PAGE_COUNT)
+        return "";
+    page = lxr_fm1_ui_voice_page(state->track, state->page);
+    return page ? page->name : "";
+}
+
+uint8_t lxr_fm1_ui_state_card(const lxr_fm1_ui_state_t *state,
+                              uint8_t knob,
+                              lxr_fm1_ui_card_t *card)
+{
+    uint8_t slot;
+    uint16_t parameter;
+    if (card == 0)
+        return 0u;
+    card->parameter = PAR_NONE;
+    card->raw_value = 0u;
+    card->label = "";
+    card->value[0] = '-';
+    card->value[1] = '-';
+    card->value[2] = '-';
+    card->value[3] = '\0';
+    if (state == 0 || knob >= 4u ||
+        state->track >= LXR_FM1_UI_TRACK_COUNT)
+        return 0u;
+
+    parameter = lxr_fm1_ui_state_knob_parameter(state, knob);
+    if (parameter == PAR_NONE)
+        return 0u;
+
+    if (state->mode == LXR_FM1_UI_MODE_LIVE) {
+        card->label = lxr_fm1_ui_live_parameter_label(knob);
+    } else if (state->mode == LXR_FM1_UI_MODE_EDIT) {
+        slot = (uint8_t)(state->bank * 4u + knob);
+        card->label = lxr_fm1_ui_page_parameter_label(
+            state->track, state->page, slot);
+    } else {
+        return 0u;
+    }
+    if (card->label == 0 || card->label[0] == '\0')
+        return 0u;
+
+    card->parameter = parameter;
+    card->raw_value = current_value(state, parameter);
+    if (!lxr_fm1_ui_format_value(parameter, card->raw_value, card->value)) {
+        card->parameter = PAR_NONE;
+        card->label = "";
+        return 0u;
+    }
+    return 1u;
 }
 
 uint8_t lxr_fm1_ui_state_turn_knob(lxr_fm1_ui_state_t *state,
