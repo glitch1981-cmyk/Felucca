@@ -251,7 +251,20 @@ uint8_t lxr_fm1_ui_format_value(uint16_t parameter, uint8_t value,
             text3(out, label);
         } else if (menu_id == 2u && value >= 6u) {
             out[0] = 's';
-            number_compact(&out[1], (uint8_t)(value - 6u));
+            {
+                uint8_t sample = (uint8_t)(value - 6u);
+                if (sample > 99u) {
+                    out[1] = (char)('0' + sample / 100u);
+                    sample = (uint8_t)(sample % 100u);
+                    out[2] = (char)('0' + sample / 10u);
+                } else if (sample > 9u) {
+                    out[1] = (char)('0' + sample / 10u);
+                    out[2] = (char)('0' + sample % 10u);
+                } else {
+                    out[1] = (char)('0' + sample);
+                    out[2] = ' ';
+                }
+            }
             out[3] = '\0';
         }
         break;
