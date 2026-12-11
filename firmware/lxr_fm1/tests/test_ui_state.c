@@ -15,6 +15,52 @@ static uint16_t last_standard_parameter;
 static uint8_t last_standard_value;
 static unsigned velocity_calls, lfo_calls, standard_calls;
 
+static lxr_fm1_step_t ui_test_step;
+static uint8_t ui_test_pattern;
+uint8_t lxr_fm1_seq_app_ready(void) { return 1u; }
+uint8_t lxr_fm1_seq_app_active_pattern(void) { return ui_test_pattern; }
+uint8_t lxr_fm1_seq_app_select_pattern(uint8_t pattern)
+{
+    if (pattern >= LXR_SEQ_NUM_PATTERNS) return 0u;
+    ui_test_pattern = pattern;
+    return 1u;
+}
+uint8_t lxr_fm1_seq_app_step_read(uint8_t pattern, uint8_t track,
+                                  uint8_t substep, lxr_fm1_step_t *step)
+{
+    if (pattern >= LXR_SEQ_NUM_PATTERNS || track >= LXR_SEQ_NUM_TRACKS ||
+        substep >= LXR_SEQ_NUM_STEPS || step == 0) return 0u;
+    *step = ui_test_step;
+    return 1u;
+}
+uint8_t lxr_fm1_seq_app_step_write(uint8_t pattern, uint8_t track,
+                                   uint8_t substep, lxr_fm1_seq_field_t field,
+                                   uint8_t value)
+{
+    if (pattern >= LXR_SEQ_NUM_PATTERNS || track >= LXR_SEQ_NUM_TRACKS ||
+        substep >= LXR_SEQ_NUM_STEPS) return 0u;
+    switch (field) {
+    case LXR_FM1_SEQ_FIELD_VOLUME: ui_test_step.volume = (uint8_t)((ui_test_step.volume & 0x80u) | value); break;
+    case LXR_FM1_SEQ_FIELD_NOTE: ui_test_step.note = value; break;
+    case LXR_FM1_SEQ_FIELD_PROBABILITY: ui_test_step.probability = value; break;
+    case LXR_FM1_SEQ_FIELD_P1_VALUE: ui_test_step.param1_value = value; break;
+    case LXR_FM1_SEQ_FIELD_P1_DEST: ui_test_step.param1_number = value; break;
+    case LXR_FM1_SEQ_FIELD_P2_VALUE: ui_test_step.param2_value = value; break;
+    case LXR_FM1_SEQ_FIELD_P2_DEST: ui_test_step.param2_number = value; break;
+    default: return 0u;
+    }
+    return 1u;
+}
+uint8_t lxr_fm1_seq_app_step_toggle(uint8_t pattern, uint8_t track,
+                                    uint8_t substep)
+{
+    if (pattern >= LXR_SEQ_NUM_PATTERNS || track >= LXR_SEQ_NUM_TRACKS ||
+        substep >= LXR_SEQ_NUM_STEPS) return 0u;
+    ui_test_step.volume ^= 0x80u;
+    return 1u;
+}
+
+
 uint16_t lxr_fm1_dsp_get_velocity_target(uint8_t modulator)
 {
     return modulator < 6u ? velocity_destination[modulator] : PAR_NONE;
@@ -70,6 +116,7 @@ int main(void)
     lxr_fm1_ui_state_init(&state);
 
     assert(state.mode == LXR_FM1_UI_MODE_LIVE);
+    assert(state.seq_workspace == 0u);
     assert(state.track == 0u && state.page == 0u && state.bank == 0u);
     {
         lxr_fm1_ui_state_t card_state;
@@ -168,6 +215,30 @@ int main(void)
     assert(lxr_fm1_ui_state_turn_knob(&state, 0u, -1));
     assert(velocity_destination[0] == PAR_NONE);
     assert(velocity_calls == 1u);
+
+
+    assert(lxr_fm1_ui_state_enter_seq(&state));
+    assert(state.seq_workspace == 1u);
+    assert(strcmp(lxr_fm1_ui_state_page_name(&state), "SEQ") == 0);
+    ui_test_step.volume = 0u;
+    ui_test_step.note = 63u;
+    ui_test_step.probability = 127u;
+    ui_test_step.param1_value = 12u;
+    {
+        lxr_fm1_ui_card_t seq_card;
+        assert(lxr_fm1_ui_state_card(&state, 0u, &seq_card));
+        assert(strcmp(seq_card.label, "VOLUME") == 0);
+        assert(strcmp(seq_card.value, "000") == 0);
+        assert(lxr_fm1_ui_state_turn_knob(&state, 0u, 5));
+        assert(lxr_fm1_step_volume(&ui_test_step) == 5u);
+        assert(lxr_fm1_ui_state_turn_select(&state, 3));
+        assert(state.seq_step == 3u);
+        assert(lxr_fm1_ui_state_toggle_seq_step(&state));
+        assert(lxr_fm1_step_is_active(&ui_test_step));
+        assert(lxr_fm1_ui_state_turn_seq_pattern(&state, 1));
+        assert(state.seq_pattern == 1u);
+        assert(lxr_fm1_ui_state_leave_seq(&state));
+    }
 
     assert(standard_calls == 6u);
     assert(lfo_calls == 0u);
