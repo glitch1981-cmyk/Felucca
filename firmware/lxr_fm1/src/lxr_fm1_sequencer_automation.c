@@ -16,7 +16,7 @@
  * 173-214, 221-226. IDs 149-154 are front-panel velocity-target
  * selectors, not functional CC2 cases in the original MIDI parser.
  */
-static uint8_t destination_is_supported(uint8_t destination)
+uint8_t lxr_fm1_seq_automation_destination_supported(uint8_t destination)
 {
     static const uint8_t target_bits[32] = {
         0xbc, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
@@ -31,10 +31,49 @@ static uint8_t destination_is_supported(uint8_t destination)
                       (uint8_t)(1u << (destination & 7u))) != 0u);
 }
 
+uint8_t lxr_fm1_seq_automation_next_destination(uint8_t current,
+                                                 int8_t delta,
+                                                 uint8_t *next)
+{
+    int16_t cursor;
+    int16_t direction;
+    int16_t count;
+    if (next == 0 || delta == 0)
+        return 0u;
+    cursor = (current == LXR_SEQ_NO_AUTOMATION || current == 0u)
+        ? -1 : (int16_t)current;
+    direction = delta > 0 ? 1 : -1;
+    if (direction < 0 && cursor < 0)
+        return 0u;
+    count = delta > 0 ? (int16_t)delta : (int16_t)(-(int16_t)delta);
+    while (count-- > 0) {
+        int16_t candidate;
+        if (direction > 0) {
+            candidate = cursor + 1;
+            while (candidate <= 204 &&
+                   !lxr_fm1_seq_automation_destination_supported((uint8_t)candidate))
+                candidate++;
+            if (candidate > 204)
+                break;
+            cursor = candidate;
+        } else {
+            candidate = cursor - 1;
+            while (candidate >= 2 &&
+                   !lxr_fm1_seq_automation_destination_supported((uint8_t)candidate))
+                candidate--;
+            cursor = candidate < 2 ? -1 : candidate;
+            if (cursor < 0)
+                break; /* Off is the predecessor of the first valid target. */
+        }
+    }
+    *next = cursor < 0 ? LXR_SEQ_NO_AUTOMATION : (uint8_t)cursor;
+    return (uint8_t)(*next != current);
+}
+
 uint8_t lxr_fm1_seq_automation_encode(uint8_t destination,
                                       lxr_fm1_seq_automation_message_t *message)
 {
-    if (message == 0 || !destination_is_supported(destination))
+    if (message == 0 || !lxr_fm1_seq_automation_destination_supported(destination))
         return 0u;
 
     if (destination > 127u) {
@@ -91,7 +130,7 @@ uint8_t lxr_fm1_seq_automation_process(lxr_fm1_seq_automation_state_t *state,
      */
     for (uint8_t lane = 0u; lane < 2u; ++lane) {
         if (destinations[lane] != LXR_SEQ_NO_AUTOMATION &&
-            !destination_is_supported(destinations[lane]))
+            !lxr_fm1_seq_automation_destination_supported(destinations[lane]))
             return 0u;
     }
 
