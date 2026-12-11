@@ -78,6 +78,12 @@ int main(void)
     assert(lxr_fm1_seq_app_step_write(0u, 0u, 0u,
            LXR_FM1_SEQ_FIELD_PROBABILITY, 255u) == 0u);
     assert(lxr_fm1_seq_app_step_write(0u, 0u, 0u,
+           LXR_FM1_SEQ_FIELD_P1_DEST, 204u) == 1u);
+    assert(lxr_fm1_seq_app_step_write(0u, 0u, 0u,
+           LXR_FM1_SEQ_FIELD_P2_DEST, 204u) == 1u);
+    assert(lxr_fm1_seq_app_step_write(0u, 0u, 0u,
+           LXR_FM1_SEQ_FIELD_P2_DEST, 205u) == 0u);
+    assert(lxr_fm1_seq_app_step_write(0u, 0u, 0u,
            LXR_FM1_SEQ_FIELD_P2_DEST, 254u) == 0u);
     assert(lxr_fm1_seq_app_step_write(0u, 0u, 0u,
            (lxr_fm1_seq_field_t)99, 1u) == 0u);
