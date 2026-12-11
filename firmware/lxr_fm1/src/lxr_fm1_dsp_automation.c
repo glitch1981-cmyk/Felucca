@@ -46,9 +46,45 @@ static TransientGenerator *transient_for_voice(uint8_t voice)
 
 static lxr_fm1_automation_bridge_t dsp_automation_bridge;
 
+static void set_osc_coarse(OscInfo *osc, uint8_t value)
+{
+    osc->midiFreq &= 0x00ffu;
+    osc->midiFreq |= (uint16_t)value << 8;
+    osc_recalcFreq(osc);
+}
+
+static void set_osc_fine(OscInfo *osc, uint8_t value)
+{
+    osc->midiFreq &= 0xff00u;
+    osc->midiFreq |= value;
+    osc_recalcFreq(osc);
+}
+
 static uint8_t apply_lxr_parameter(uint16_t parameter, uint8_t value)
 {
     switch (parameter) {
+    /* Original coarse/fine oscillator frequency updates and recalculation. */
+    case PAR_COARSE1: set_osc_coarse(&voiceArray[0].osc, value); return 1u;
+    case PAR_COARSE2: set_osc_coarse(&voiceArray[1].osc, value); return 1u;
+    case PAR_COARSE3: set_osc_coarse(&voiceArray[2].osc, value); return 1u;
+    case PAR_COARSE4: set_osc_coarse(&snareVoice.osc, value); return 1u;
+    case PAR_COARSE5: set_osc_coarse(&cymbalVoice.osc, value); return 1u;
+    case PAR_FINE1: set_osc_fine(&voiceArray[0].osc, value); return 1u;
+    case PAR_FINE2: set_osc_fine(&voiceArray[1].osc, value); return 1u;
+    case PAR_FINE3: set_osc_fine(&voiceArray[2].osc, value); return 1u;
+    case PAR_FINE4: set_osc_fine(&snareVoice.osc, value); return 1u;
+    case PAR_FINE5: set_osc_fine(&cymbalVoice.osc, value); return 1u;
+    case PAR_FINE6: set_osc_fine(&hatVoice.osc, value); return 1u;
+
+    /* Original FM/modulator coarse-frequency controls. */
+    case PAR_FM_FREQ1: set_osc_coarse(&voiceArray[0].modOsc, value); return 1u;
+    case PAR_FM_FREQ2: set_osc_coarse(&voiceArray[1].modOsc, value); return 1u;
+    case PAR_FM_FREQ3: set_osc_coarse(&voiceArray[2].modOsc, value); return 1u;
+    case PAR_MOD_OSC_F1_CYM: set_osc_coarse(&cymbalVoice.modOsc, value); return 1u;
+    case PAR_MOD_OSC_F2_CYM: set_osc_coarse(&cymbalVoice.modOsc2, value); return 1u;
+    case PAR_MOD_OSC_F1: set_osc_coarse(&hatVoice.modOsc, value); return 1u;
+    case PAR_MOD_OSC_F2: set_osc_coarse(&hatVoice.modOsc2, value); return 1u;
+
     /* Original direct waveform assignments. */
     case PAR_OSC_WAVE_DRUM1: voiceArray[0].osc.waveform = value; return 1u;
     case PAR_OSC_WAVE_DRUM2: voiceArray[1].osc.waveform = value; return 1u;
