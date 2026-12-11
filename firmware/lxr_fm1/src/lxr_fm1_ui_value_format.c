@@ -5,8 +5,6 @@
 #include "lxr_fm1_ui_parameter_types.h"
 #include "lxr_fm1_ui_mod_targets.h"
 
-#include <string.h>
-
 static void text3(char out[4], const char *text)
 {
     out[0] = text[0];
@@ -128,9 +126,22 @@ static const char *menu_value(uint8_t menu_id, uint8_t value)
     return 0;
 }
 
+static uint8_t text_equal(const char *left, const char *right)
+{
+    if (left == 0 || right == 0)
+        return 0u;
+    while (*left != '\0' && *right != '\0') {
+        if (*left != *right)
+            return 0u;
+        ++left;
+        ++right;
+    }
+    return (uint8_t)(*left == *right);
+}
+
 static const char *target_short_name(const char *key)
 {
-#define TARGET(key_name, short_name) if (strcmp(key, #key_name) == 0) return short_name
+#define TARGET(key_name, short_name) if (text_equal(key, #key_name)) return short_name
     TARGET(TEXT_SAMPLE_RATE, "srt");
     TARGET(TEXT_COARSE, "coa");
     TARGET(TEXT_FINE, "fin");
