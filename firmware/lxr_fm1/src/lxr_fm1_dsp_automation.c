@@ -69,6 +69,7 @@ static uint8_t apply_lxr_parameter(uint16_t parameter, uint8_t value)
     case PAR_COARSE3: set_osc_coarse(&voiceArray[2].osc, value); return 1u;
     case PAR_COARSE4: set_osc_coarse(&snareVoice.osc, value); return 1u;
     case PAR_COARSE5: set_osc_coarse(&cymbalVoice.osc, value); return 1u;
+    case PAR_COARSE6: set_osc_coarse(&hatVoice.osc, value); return 1u;
     case PAR_FINE1: set_osc_fine(&voiceArray[0].osc, value); return 1u;
     case PAR_FINE2: set_osc_fine(&voiceArray[1].osc, value); return 1u;
     case PAR_FINE3: set_osc_fine(&voiceArray[2].osc, value); return 1u;
@@ -289,6 +290,15 @@ static uint8_t apply_lxr_parameter(uint16_t parameter, uint8_t value)
     case PAR_MIDI_NOTE4: midi_NoteOverride[3] = value; return 1u;
     case PAR_MIDI_NOTE5: midi_NoteOverride[4] = value; return 1u;
     case PAR_MIDI_NOTE6: midi_NoteOverride[5] = value; return 1u;
+    case PAR_MIDI_NOTE7: midi_NoteOverride[6] = value; return 1u;
+
+    /* Original mixer output routing assignments (six voices). */
+    case PAR_AUDIO_OUT1: mixer_audioRouting[0] = value; return 1u;
+    case PAR_AUDIO_OUT2: mixer_audioRouting[1] = value; return 1u;
+    case PAR_AUDIO_OUT3: mixer_audioRouting[2] = value; return 1u;
+    case PAR_AUDIO_OUT4: mixer_audioRouting[3] = value; return 1u;
+    case PAR_AUDIO_OUT5: mixer_audioRouting[4] = value; return 1u;
+    case PAR_AUDIO_OUT6: mixer_audioRouting[5] = value; return 1u;
 
     default:
         break;
