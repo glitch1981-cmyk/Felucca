@@ -26,5 +26,6 @@ uint8_t lxr_fm1_ui_mod_target_index_for_parameter(uint16_t parameter);
 uint8_t lxr_fm1_ui_mod_target_voice(uint8_t index);
 uint8_t lxr_fm1_ui_mod_target_gap_index(uint8_t index);
 uint8_t lxr_fm1_ui_mod_target_index_from_gap(uint8_t voice, uint8_t gap_index);
+uint8_t lxr_fm1_ui_mod_target_clamp_index(uint8_t voice, uint8_t index, int8_t direction);
 
 #endif
