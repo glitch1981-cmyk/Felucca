@@ -8,7 +8,8 @@
 
 #include "lxr_fm1_sequencer_automation.h"
 
-#define LXR_FM1_AUTOMATION_VALUE_COUNT 227u
+/* All original sound parameter IDs 0..227, including open-hat note override. */
+#define LXR_FM1_AUTOMATION_VALUE_COUNT 228u
 
 /* Return zero when the parameter is not implemented by the FM-1 DSP adapter. */
 typedef uint8_t (*lxr_fm1_automation_dispatch_fn)(
