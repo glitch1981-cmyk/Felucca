@@ -555,3 +555,28 @@ Validation boundary:
 Next exact task: add a LIVE page descriptor/presentation adapter that uses the existing Felucca four-card renderer, supplies readable LXR labels/values and selected voice status, and then route the existing normalized panel events and contextual FM-1 buttons into LIVE/EDIT without adding a second input or render loop.
 
 Test-maintenance note: the EDIT navigation test was corrected after review so it asserts the actual page boundary state without expecting a second state change from an already-selected first page. The test remains unexecuted in this environment; the latest branch commit has no associated GitHub Actions run available through the connected repository API.
+
+
+## 2026-12-11 — original per-voice page structure rechecked against LIVE mapping
+
+Re-read the pinned upstream files directly:
+- `front/LxrAvr/Parameters.h`
+- `front/LxrAvr/Menu/menu.h`
+- `front/LxrAvr/Menu/menuPages.h`
+
+Confirmed before visible UI integration:
+- The seven original selectable tracks are not seven independent DSP engines: track 7 is the open-hi-hat articulation of voice 6. It shares voice-6 oscillator/FM/filter/mix DSP parameters and has its own open-decay and MIDI channel/note slot.
+- Voice pages are genuinely voice-specific. The first three drum voices have oscillator, amp EG, modulation, FM, transient, filter, LFO and mix pages; snare/clap, cymbal and hi-hat pages have different parameter layouts and different FM/transient controls. Empty slots in the original page table are meaningful and must remain empty.
+- The two banks on FM-1 are a hardware adaptation of the original eight-slot page: bank 0 exposes original slots 0–3; bank 1 exposes slots 4–7. This must preserve original slot order and per-voice labels/types.
+- The current four-control LIVE set (level, decay, filter cutoff, resonance) is an FM-1 performance convenience, not a claim that the original LXR had this exact LIVE page. It uses original LXR parameter IDs and original DSP setters. EDIT remains the faithful route to the original voice-specific page structure.
+- Track 7 correctly shares voice-6 level/cutoff/resonance but selects `PAR_VELOD6_OPEN`; track 6 selects `PAR_VELOD6_CLOSED`.
+
+Implementation consequence:
+- Do not flatten the six original voice engines into one generic page template.
+- Do not replace the original EDIT pages with the four LIVE controls.
+- The next display adapter must resolve original page labels and parameter IDs per selected track, including the different snare/cymbal/hi-hat page layouts and empty slots. Keep the existing four-card renderer and two-bank presentation.
+
+Validation boundary:
+- This is a source audit against the pinned upstream revision, not a new build or hardware test.
+- The latest branch head checked before this journal update was `6e12f5681d4851c0c3b6d063ddcfaf93ea5096e1`. No Actions run is associated with that exact head in the repository API; the most recent visible successful host workflow is older and does not validate the LIVE adapter.
+- No claim is made yet that the LIVE/EDIT adapter is connected to the screen or panel.
