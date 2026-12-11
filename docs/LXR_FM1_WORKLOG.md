@@ -190,3 +190,14 @@ Not complete: 198 UI automation destinations are not all implemented. The LFO en
 The sequencer runtime now binds the real DSP automation callbacks by default when an application has not provided overrides. Host runtime tests verify callback installation, step-triggered apply, and track-reset restore using test doubles. This confirms the runtime path is wired at the callback boundary; it does not substitute for a target build of the latest commit or hardware audio test.
 
 The DSP adapter object is included in the target DSP relocatable link, and the runtime object is included in the target sequencer relocatable link. A fresh CI run for the latest commits is still pending/unavailable.
+
+
+## 2026-12-11 — FM-1 foundation and LXR UI integration audit
+
+- User confirmed the governing approach: use all capabilities of the existing FM-1/Felucca foundation and adapt only where required, using original LXR behavior as the reference.
+- Audited the actual application composition and main loop: `firmware/src/felucca.c` includes the existing panel, UI, drawing, input and layer modules; `firmware/src/main.c` initializes the existing input/panel stack and services `ui_input()`, `ui_leds()` and `ui_draw()` from the normal UI loop.
+- Audited `firmware/src/panel.c`: the base already exposes 12 labeled buttons plus OCT−/OCT+, and seven encoder roles (SELECT, ALGORITHM, PRESETS, KNOB 1–4), with calibration and direction correction. LXR must consume these normalized roles rather than create another hardware scanner or assume unverified physical matrix positions.
+- Audited `firmware/src/ui_input.c` and `ui_draw.c`: button gestures/layers, encoder detents, contextual OCT actions, key-grid handling, LED composition and display primitives already exist. The LXR UI should be an adapter/page model within this foundation.
+- Rechecked original LXR front-panel references `front/LxrAvr/Menu/menu.h` and `front/LxrAvr/Menu/Cc2Text.c`, alongside the pinned parameter/sequencer source. Original per-voice parameter grouping and IDs are the semantic reference; FM-1 labels/layout may adapt, but parameter meaning, bounds, conversions and sequencer resolution must not be approximated.
+- Added `docs/LXR_FM1_UI_INTEGRATION.md` (commit `ebea8eb2d2b1a51f4fc34f43cebf0434db60035d`) documenting the existing foundation, control responsibilities, proposed voice/mixer/sequencer/global page model, event/DSP separation, and implementation/validation sequence.
+- No LXR UI code is claimed implemented yet. This milestone is a source audit and architecture checkpoint only. Next: audit original LXR page/action flow against the full FM-1 key matrix, then implement the parameter/page adapter and host tests. Target build and physical control/display validation remain outstanding.
