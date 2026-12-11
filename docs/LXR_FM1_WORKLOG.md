@@ -1040,3 +1040,6 @@ Next exact task: add an isolated host test for app-context initialization/defaul
 - Tightened the source wiring guard so it checks the exact normal-path placement after `audio_init()` and immediately after `ui_input()`, rather than relying on broad string ordering.
 - Added the lifecycle test to the GCC/Clang host workflow.
 - This is a host test definition committed to Git; no CI result has yet been returned for these new commits, so it is not yet reported as passed.
+
+
+- Follow-up correction: fixed the wiring guard's escaped-newline literals so its exact normal-path source checks match actual C line breaks.
