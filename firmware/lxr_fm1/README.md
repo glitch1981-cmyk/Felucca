@@ -149,8 +149,10 @@ Run it with:
 sh firmware/lxr_fm1/test_rng_provider.sh
 ```
 
-GCC 14 and Clang 17 host tests passed. The production FM-1 RNG source is
-still unresolved and must be validated on the physical device.
+The host test compiles the production timer-seeded provider with a controlled
+test tick source and checks repeatability, seed dependence and a non-zero
+output sequence. This does not prove physical timer behavior or entropy quality
+on the FM-1.
 
 
 ## Original dither host test
@@ -222,9 +224,12 @@ not run any pi32v2 target compile or firmware link.
 
 `random_fm1.c` keeps the original LXR `initRng()` and
 `GetRngValue()` calls, delegating hardware access to
-`lxr_fm1_rng_init()` and `lxr_fm1_rng32()`. The provider is deliberately
-not selected yet. The deterministic xorshift32 implementation exists only
-under `tests/` and is never linked into production firmware.
+`lxr_fm1_rng_init()` and `lxr_fm1_rng32()`. The production build selects `lxr_fm1_rng_timer.c`, which seeds a
+non-cryptographic xorshift32 generator from the FM-1 free-running TIMER4
+timebase via `fm1_ticks()`. The timer is a per-boot seed source, not an
+entropy peripheral. The deterministic test provider under `tests/` is
+host-only and is never linked into production firmware. The full production
+target link and physical-device behavior still require verification.
 
 
 ## FM-1 ALNK0 sample format and output boundary
