@@ -53,13 +53,27 @@ int main(void)
     velocity_destination[0] = PAR_COARSE1;
     velocity_destination[1] = PAR_COARSE2;
     lfo_destination[0] = PAR_COARSE1;
-    lfo_destination[1] = PAR_FINE2;
+    lfo_destination[1] = lxr_fm1_ui_mod_target_parameter(106u);
     lxr_fm1_ui_parameter_context_init(&context);
 
     assert(context.velocity_target_index[0] == 2u);
     assert(context.lfo_voice[0] == 1u);
     assert(context.lfo_target_index[0] == 2u);
     assert(context.lfo_target_gap[0] == 0u);
+
+    /* Voice 4 has a target category absent on Voice 1. The original UI keeps
+     * the gap category while the target is Off, so switching back restores it.
+     */
+    assert(context.lfo_voice[1] == 4u);
+    assert(context.lfo_target_index[1] == 106u);
+    assert(context.lfo_target_gap[1] == 2u);
+    assert(lxr_fm1_ui_apply_parameter(&context, PAR_VOICE_LFO2, 1u, 1));
+    assert(context.lfo_target_index[1] == 0u);
+    assert(context.lfo_target_gap[1] == 2u);
+    assert(lfo_destination[1] == PAR_NONE);
+    assert(lxr_fm1_ui_apply_parameter(&context, PAR_VOICE_LFO2, 4u, 1));
+    assert(context.lfo_target_index[1] == 106u);
+    assert(lfo_destination[1] == lxr_fm1_ui_mod_target_parameter(106u));
 
     /* Voice 1 -> voice 2 keeps the same logical target (coarse oscillator). */
     assert(lxr_fm1_ui_apply_parameter(&context, PAR_VOICE_LFO1, 2u, 1));
