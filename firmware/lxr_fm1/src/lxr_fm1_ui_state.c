@@ -7,11 +7,11 @@
 
 static uint8_t step_clamped(uint8_t current, int32_t delta, uint8_t maximum)
 {
-    if (delta > 0 && current < maximum)
-        return (uint8_t)(current + 1u);
-    if (delta < 0 && current > 0u)
-        return (uint8_t)(current - 1u);
-    return current;
+    if (delta > (int32_t)(maximum - current))
+        return maximum;
+    if (delta < -(int32_t)current)
+        return 0u;
+    return (uint8_t)((int32_t)current + delta);
 }
 
 void lxr_fm1_ui_state_init(lxr_fm1_ui_state_t *state)
