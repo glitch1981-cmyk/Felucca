@@ -23,6 +23,7 @@ required_ui = (
     "led_put(nl, panel.btn[B_SCL]",
     "lxr_fm1_ui_state_enter_seq(state)",
     "lxr_fm1_ui_state_toggle_seq_step(state)",
+    "lxr_fm1_ui_state_toggle_seq_bank(state)",
     "lxr_fm1_seq_app_start(fm1_ms)",
     "lxr_fm1_seq_app_stop()",
     "lxr_fm1_seq_app_running()",
