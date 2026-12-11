@@ -63,6 +63,9 @@ jobs:
       - name: Audit FM-1 panel controls, LXR page routing and LEDs
         run: python3 firmware/lxr_fm1/test_ui_panel_wiring.py
 
+      - name: Audit LXR 16-step overview drawing and native-sequencer isolation
+        run: python3 firmware/lxr_fm1/test_ui_draw_lxr.py
+
       - name: Verify FM-1 panel event controller and clear gestures
         env:
           CC: ${{ matrix.compiler == 'clang' && 'clang' || 'gcc' }}
