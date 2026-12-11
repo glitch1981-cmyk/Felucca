@@ -1,0 +1,122 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * FM-1 application-owned LXR sequencer state.
+ *
+ * Pattern storage lives in the linker-managed POOL, not the 72 KiB RAM
+ * region touched by the audio and input interrupt paths. The sequencer is
+ * serviced by main.c and never called from audio.c's ALNK0 ISR.
+ */
+#include <stdint.h>
+#include <string.h>
+
+#include "lxr_fm1_seq_app.h"
+#include "lxr_fm1_rng.h"
+#include "lxr_fm1_sequencer_runtime.h"
+#include "lxr_fm1_seq_dsp_adapter.h"
+
+static lxr_fm1_pattern_set_t lxr_patterns
+    __attribute__((section(".pool"), aligned(4)));
+static lxr_fm1_temp_pattern_t lxr_temp_pattern
+    __attribute__((section(".pool"), aligned(4)));
+static lxr_fm1_seq_runtime_t lxr_runtime;
+static uint8_t lxr_ready;
+
+static uint32_t app_random(void *context)
+{
+    (void)context;
+    return lxr_fm1_rng32();
+}
+
+static void initialize_empty_patterns(void)
+{
+    uint8_t pattern;
+    uint8_t track;
+    uint16_t step_index;
+
+    memset(&lxr_patterns, 0, sizeof(lxr_patterns));
+    memset(&lxr_temp_pattern, 0, sizeof(lxr_temp_pattern));
+
+    /* Empty means no active triggers and no enabled main steps. Still seed
+       every step with valid original-LXR defaults for immediate editing. */
+    for (pattern = 0u; pattern < LXR_SEQ_NUM_PATTERNS; ++pattern) {
+        lxr_patterns.settings[pattern].change_bar = 0u;
+        lxr_patterns.settings[pattern].next_pattern = pattern;
+        for (track = 0u; track < LXR_SEQ_NUM_TRACKS; ++track) {
+            lxr_patterns.length_rotate[pattern][track].value = 0u;
+            for (step_index = 0u; step_index < LXR_SEQ_NUM_STEPS; ++step_index) {
+                lxr_fm1_step_t *step =
+                    &lxr_patterns.steps[pattern][track][step_index];
+                step->volume = LXR_SEQ_DEFAULT_VOLUME;
+                step->probability = LXR_SEQ_DEFAULT_PROBABILITY;
+                step->note = LXR_SEQ_DEFAULT_NOTE;
+                step->param1_number = LXR_SEQ_NO_AUTOMATION;
+                step->param1_value = 0u;
+                step->param2_number = LXR_SEQ_NO_AUTOMATION;
+                step->param2_value = 0u;
+            }
+        }
+    }
+
+    lxr_temp_pattern.settings.change_bar = 0u;
+    lxr_temp_pattern.settings.next_pattern = 0u;
+    for (track = 0u; track < LXR_SEQ_NUM_TRACKS; ++track) {
+        lxr_temp_pattern.length_rotate[track].value = 0u;
+        for (step_index = 0u; step_index < LXR_SEQ_NUM_STEPS; ++step_index) {
+            lxr_fm1_step_t *step = &lxr_temp_pattern.steps[track][step_index];
+            step->volume = LXR_SEQ_DEFAULT_VOLUME;
+            step->probability = LXR_SEQ_DEFAULT_PROBABILITY;
+            step->note = LXR_SEQ_DEFAULT_NOTE;
+            step->param1_number = LXR_SEQ_NO_AUTOMATION;
+            step->param1_value = 0u;
+            step->param2_number = LXR_SEQ_NO_AUTOMATION;
+            step->param2_value = 0u;
+        }
+    }
+}
+
+uint8_t lxr_fm1_seq_app_init(void)
+{
+    lxr_fm1_seq_runtime_ops_t ops;
+
+    lxr_ready = 0u;
+    memset(&ops, 0, sizeof(ops));
+    initialize_empty_patterns();
+
+    if (!lxr_fm1_seq_dsp_adapter_init(&ops))
+        return 0u;
+    if (!lxr_fm1_seq_runtime_init(&lxr_runtime,
+                                 &lxr_patterns,
+                                 &lxr_temp_pattern,
+                                 app_random,
+                                 0,
+                                 &ops,
+                                 0u))
+        return 0u;
+
+    lxr_ready = 1u;
+    return 1u;
+}
+
+void lxr_fm1_seq_app_tick(uint32_t now_ms)
+{
+    if (lxr_ready && lxr_runtime.playback.running)
+        (void)lxr_fm1_seq_runtime_tick(&lxr_runtime, now_ms);
+}
+
+uint8_t lxr_fm1_seq_app_start(uint32_t now_ms)
+{
+    if (!lxr_ready)
+        return 0u;
+    return lxr_fm1_seq_runtime_start(&lxr_runtime, now_ms);
+}
+
+uint8_t lxr_fm1_seq_app_stop(void)
+{
+    if (!lxr_ready)
+        return 0u;
+    return lxr_fm1_seq_runtime_stop(&lxr_runtime);
+}
+
+uint8_t lxr_fm1_seq_app_ready(void)
+{
+    return lxr_ready;
+}
