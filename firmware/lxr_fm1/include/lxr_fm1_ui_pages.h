@@ -1,8 +1,9 @@
 /* Copyright 2013 Julian Schmidt. LXR parameter/page identifiers follow the
  * pinned Sonic Potions LXR source. See LICENSES/LXR.txt for the applicable
- * upstream terms. */
+ * upstream terms.
  * LXR-to-FM-1 UI page descriptors. Parameter IDs follow the pinned upstream
- * Sonic Potions LXR front/LxrAvr/Parameters.h and Menu/menuPages.h. */
+ * Sonic Potions LXR front/LxrAvr/Parameters.h and Menu/menuPages.h.
+ */
 #ifndef LXR_FM1_UI_PAGES_H
 #define LXR_FM1_UI_PAGES_H
 
