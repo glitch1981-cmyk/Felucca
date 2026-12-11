@@ -68,17 +68,36 @@ int main(void)
     sound_values[PAR_COARSE2] = 10u;
     lxr_fm1_ui_state_init(&state);
 
+    assert(state.mode == LXR_FM1_UI_MODE_LIVE);
     assert(state.track == 0u && state.page == 0u && state.bank == 0u);
-    assert(lxr_fm1_ui_state_knob_parameter(&state, 0u) == PAR_COARSE1);
+    /* LIVE is a four-control performance surface: level, decay, cutoff,
+     * resonance. Track 7 uses the original open-hat decay parameter. */
+    assert(lxr_fm1_ui_state_knob_parameter(&state, 0u) == PAR_VOL1);
+    assert(lxr_fm1_ui_state_knob_parameter(&state, 1u) == PAR_VELOD1);
+    assert(lxr_fm1_ui_state_knob_parameter(&state, 2u) == PAR_FILTER_FREQ_1);
+    assert(lxr_fm1_ui_state_knob_parameter(&state, 3u) == PAR_RESO_1);
     assert(lxr_fm1_ui_state_turn_knob(&state, 0u, 5));
-    assert(sound_values[PAR_COARSE1] == 127u);
-    assert(last_standard_parameter == PAR_COARSE1 && last_standard_value == 127u);
+    assert(last_standard_parameter == PAR_VOL1 && last_standard_value == 5u);
+    assert(lxr_fm1_ui_state_turn_algorithm(&state, 6));
+    assert(state.track == 6u);
+    assert(lxr_fm1_ui_state_knob_parameter(&state, 1u) == PAR_VELOD6_OPEN);
+    assert(lxr_fm1_ui_state_knob_parameter(&state, 0u) == PAR_VOL6);
+    assert(!lxr_fm1_ui_state_turn_select(&state, 1));
+    assert(!lxr_fm1_ui_state_set_bank(&state, 1u));
 
+    assert(lxr_fm1_ui_state_set_mode(&state, LXR_FM1_UI_MODE_EDIT));
+    assert(lxr_fm1_ui_state_knob_parameter(&state, 0u) == PAR_COARSE6);
+    assert(lxr_fm1_ui_state_turn_select(&state, 1));
+    assert(state.page == LXR_FM1_UI_AMP_ENV);
     assert(lxr_fm1_ui_state_set_bank(&state, 1u));
     assert(lxr_fm1_ui_state_knob_parameter(&state, 0u) == PAR_NONE);
     assert(!lxr_fm1_ui_state_turn_knob(&state, 0u, 1));
     assert(!lxr_fm1_ui_state_set_bank(&state, 2u));
     assert(lxr_fm1_ui_state_set_bank(&state, 0u));
+    assert(lxr_fm1_ui_state_turn_algorithm(&state, -6));
+    assert(state.track == 0u);
+    assert(lxr_fm1_ui_state_turn_knob(&state, 0u, 5));
+    assert(last_standard_parameter == PAR_VELOA1 && last_standard_value == 5u);
 
     assert(lxr_fm1_ui_state_turn_algorithm(&state, 1));
     assert(state.track == 1u);
@@ -88,12 +107,10 @@ int main(void)
     assert(lxr_fm1_ui_state_turn_algorithm(&state, 1));
     assert(state.track == 2u);
 
-    assert(lxr_fm1_ui_state_turn_select(&state, 1));
-    assert(state.page == LXR_FM1_UI_AMP_ENV);
     assert(lxr_fm1_ui_state_turn_select(&state, -10));
     assert(state.page == 0u);
     assert(!lxr_fm1_ui_state_turn_select(&state, -1));
-    assert(lxr_fm1_ui_state_turn_algorithm(&state, -10));
+    assert(!lxr_fm1_ui_state_turn_algorithm(&state, -10));
     assert(state.track == 0u);
     assert(!lxr_fm1_ui_state_turn_algorithm(&state, -1));
 
@@ -109,7 +126,7 @@ int main(void)
     assert(velocity_destination[0] == PAR_NONE);
     assert(velocity_calls == 1u);
 
-    assert(standard_calls == 2u);
+    assert(standard_calls == 3u);
     assert(lfo_calls == 0u);
     return 0;
 }
