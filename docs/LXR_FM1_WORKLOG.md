@@ -16,8 +16,8 @@ This file is the durable handoff point for continuing work without relying on ch
 ## Current project snapshot — 2026-12-11
 
 - Active repository/branch: `glitch1981-cmyk/Felucca` / `lxr-v1-fm1` only.
-- Verified branch HEAD: `73c63c28c94683526d93f44cdf5bb3d29b470e13` — `docs: record original LXR and FM-1 control audit`.
-- Previous commit: `12064d50ec5f6c2fed387dfc4c491cd5c2cc387a` — synced the single-journal snapshot; preceding commit `5253e9b3da5f4d456ef44a3d1299053b48012e7b` established the single-journal rule.
+- Latest recorded source/audit milestone: `73c63c28c94683526d93f44cdf5bb3d29b470e13` — `docs: record original LXR and FM-1 control audit`.
+- Journal synchronization commit after that milestone: `6abd194024073a16b50f3d12526df532de30a373`. The live branch head is checked when resuming; this snapshot tracks the last substantive milestone rather than trying to record its own future commit.
 - Pinned original LXR source: `SonicPotions/LXR@dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`.
 - Latest completed milestone: FM-1 panel/UI foundation source audit and architecture documentation. No LXR UI pages or event adapter have been implemented yet.
 - DSP automation: source-derived dispatcher and sequencer-runtime callback binding are present in the branch; fresh CI for the latest code has not been confirmed.
@@ -248,3 +248,31 @@ Audited the pinned upstream files `front/LxrAvr/Menu/menuPages.h`, `menu.h`, `me
 - This milestone is a source audit only. No LXR UI state machine, parameter page descriptor table, event adapter, rendering pages, or physical key mapping has been implemented.
 - Next: locate and verify the exact board-support key map and input edge semantics, then design a contextual FM-1 mapping for seven tracks, voice-page navigation, 16 main steps, eight subdivisions, patterns, mute, copy/clear, record and transport. Record each unavoidable adaptation and preserve every original action. Only after the map is grounded should the UI state/event adapter and host tests be implemented.
 - DSP latest-commit CI and physical FM-1 validation remain separate outstanding gates.
+
+
+## 2026-12-11 — FM-1 board key map and normalized input semantics verified
+
+Inspected the actual board-support submodule, not an assumed key layout:
+- Repository: `hugelton/felucca-bsp`.
+- Exact submodule commit pinned by this Felucca branch: `9670b5d34082700d0a7413eb6264abe1756c0ece`.
+- Source: `boards/fm1/fm1_input.h`, especially the `FM1_KEYMAP`, `fm1_in` input state and edge-taking functions.
+
+Verified physical/input facts:
+- FM-1 input matrix is 11 columns × 6 packed rows; 41 IDs total: 14 button IDs (0–13) and 27 note-key IDs (14–40).
+- Note-key IDs 0–26 in the note bitset run chromatically from F3 to G5. This is 27 keys, not 25.
+- `fm1_in.notes` is the debounced held-key bitset; `fm1_input_note_edges()` consumes note press edges. Button edges are separately consumed by `fm1_input_edges()`. Encoder deltas are consumed with `fm1_enc_take()`; all are IRQ-safe.
+- Matrix scanning is already serviced by TIMER5. The BSP documents asymmetric debounce: press after two closed frames (~1.1–2.2 ms), release after about nine open frames (~9 ms). The matrix has diodes and no ghosting.
+- The 12 labeled panel controls plus OCT−/OCT+ are exactly the 14 button IDs; their logical labels are resolved by the calibrated `panel.btn[]` table. Encoder roles are likewise resolved by calibrated `panel.enc[]` and normalized direction.
+
+### FM-1 adaptation direction — proposed, not yet implemented
+
+- Use the 27-key input only in LXR's active sequencer context; preserve normal musical note input in all other contexts.
+- A contextual key view can represent the original 16 main-step positions, then reuse a smaller key bank for the selected step's eight subdivisions and another context for eight patterns. This reuses the actual 27-key surface without pretending that the FM-1 has the LXR's separate 16-step and 8-select button banks. Exact visual/LED behavior still needs the display/event adapter and hardware validation.
+- Use ALGORITHM as the seven-track selector while LXR is active (including the distinct Voice 7/open-hi-hat track view). Do not rely on Felucca's base `NTRK=4` selection state for LXR's seven-track sequencer.
+- Use KNOB 1–4 for four visible parameter cards. Every original LXR parameter must remain reachable through voice-specific page groups; parameters beyond the four visible cards need additional pages/contexts, not deletion.
+- Use SELECT for page/subpage navigation under the existing SELECT PAGE behavior; GLO+SELECT retains the tempo role. Use existing named buttons for contextual page-family jumps and transport/record actions, with the original LXR semantics retained behind those actions.
+- Reuse the BSP input edge/encoder APIs and Felucca panel calibration/LED/display path. Do not read matrix registers, scan a second time, or consume the same encoder steps in both base UI and LXR adapter.
+
+### Next exact implementation gate
+
+Build the LXR UI adapter/state model around normalized panel/key events. Before writing event code, finish a source-grounded descriptor for all seven LXR track views and page groups, including Voice 7's open-hat-specific decay/channel/note behavior. Then add host tests for track/page selection, main-step/substep/pattern context, key-edge routing, parameter bounds and preservation of normal non-LXR key input. Only after those pass should the adapter be hooked into the existing `ui_input()` path and renderer. This remains an implementation plan, not completed UI code; no physical FM-1 control test is claimed.
