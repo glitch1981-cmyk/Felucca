@@ -375,6 +375,7 @@ static const page_t *cur_page(void) { return page_over ? page_over : &PAGES[ui.p
 
 #if FELUCCA_LXR
 #include "../lxr_fm1/include/lxr_fm1_ui_state.h"
+#include "../lxr_fm1/include/lxr_fm1_seq_app.h"
 static lxr_fm1_ui_state_t lxr_ui_state;
 static uint8_t lxr_ui_state_ready;
 
