@@ -324,6 +324,19 @@ static void head_group(void)
 }
 static void draw_head(void)
 {
+#if FELUCCA_LXR
+    if (lxr_fm1_ui_enabled()) {
+        lxr_fm1_ui_state_t *state = lxr_fm1_ui_get_state();
+        char track[8] = {'T', 0, 0, 0, 0, 0, 0, 0};
+        fmt_int(track + 1, (int32_t)state->track + 1);
+        cv_begin(240, H_HEAD, T_BG);
+        cv_text(8, HEAD_MY, &AF_M, "LXR", T_ACCENT);
+        cv_text(48, HEAD_MY, &AF_M, track, T_THEME);
+        cv_text(104, HEAD_MY, &AF_M, lxr_fm1_ui_state_page_name(state), T_THEME);
+        cv_blit(0, Y_HEAD);
+        return;
+    }
+#endif
     static int16_t metro_x = -1;                       /* the metronome's ink as drawn (-1: hidden), its beat */
     static int8_t metro_beat;
     char b[16];
@@ -981,6 +994,19 @@ static void draw_columns(void)
     uint32_t c;
     char val[12];
     const char *unit;
+#if FELUCCA_LXR
+    if (lxr_fm1_ui_enabled()) {
+        lxr_fm1_ui_state_t *state = lxr_fm1_ui_get_state();
+        lxr_fm1_ui_card_t card;
+        for (c = 0; c < 4u; c++) {
+            if (lxr_fm1_ui_state_card(state, (uint8_t)c, &card))
+                draw_column(c, card.label, card.value, "", VAL(c), -1, ICON_NONE);
+            else
+                draw_column(c, "", "", "", T_THEME, -1, ICON_NONE);
+        }
+        return;
+    }
+#endif
     (void)motion_mask(song.sel, card_mot_mask);       /* (PLAY OFF: no scan) */
     if (ui.home) {
         for (c = 0; c < 4u; c++) {
@@ -1682,6 +1708,13 @@ static void ui_draw_page(uint32_t counting)
     draw_head();
     felucca_dbg.stage = 4;
     draw_columns();
+#if FELUCCA_LXR
+    if (lxr_fm1_ui_enabled()) {
+        /* First LXR UI milestone: source-derived four-card view; graph/SEQ workspace follows separately. */
+        ui.force = 0;
+        return;
+    }
+#endif
     felucca_dbg.stage = 5;
     draw_graph();
     if (ui.msg_t && !--ui.msg_t && ui.msg2[0]) {     /* the second message (ui_notices) */
