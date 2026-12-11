@@ -47,5 +47,13 @@ int main(void)
     assert(lxr_fm1_ui_mod_target_index_from_gap(6u, 0u) == 0u);
     assert(lxr_fm1_ui_mod_target_index_from_gap(0u, LXR_FM1_UI_MOD_TARGET_GAP_COUNT) == 0u);
 
+    assert(lxr_fm1_ui_mod_target_clamp_index(0u, 1u, -1) == 0u);
+    assert(lxr_fm1_ui_mod_target_clamp_index(0u, 1u, 1) == 2u);
+    assert(lxr_fm1_ui_mod_target_clamp_index(0u, 20u, 1) == 20u);
+    assert(lxr_fm1_ui_mod_target_clamp_index(0u, 36u, 1) == 35u);
+    assert(lxr_fm1_ui_mod_target_clamp_index(5u, 170u, -1) == 0u);
+    assert(lxr_fm1_ui_mod_target_clamp_index(5u, 170u, 1) == 171u);
+    assert(lxr_fm1_ui_mod_target_clamp_index(6u, 100u, 1) == 0u);
+
     return 0;
 }
