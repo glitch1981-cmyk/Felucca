@@ -285,6 +285,18 @@ uint8_t lxr_fm1_ui_mod_target_gap_index(uint8_t index)
     return LXR_FM1_UI_MOD_TARGET_INVALID;
 }
 
+uint8_t lxr_fm1_ui_mod_target_clamp_index(uint8_t voice, uint8_t index,
+                                             int8_t direction)
+{
+    if (voice >= LXR_FM1_UI_MOD_TARGET_VOICE_COUNT)
+        return 0u;
+    if (index < voice_ranges[voice].start)
+        return direction < 0 ? 0u : voice_ranges[voice].start;
+    if (index > voice_ranges[voice].end)
+        return voice_ranges[voice].end;
+    return index;
+}
+
 /* Port of getModTargetIdxFromGapIdx(): zero means Off/unavailable. */
 uint8_t lxr_fm1_ui_mod_target_index_from_gap(uint8_t voice, uint8_t gap_index)
 {
