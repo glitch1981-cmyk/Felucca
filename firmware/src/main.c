@@ -1,5 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
+#if FELUCCA_LXR
+#include "../lxr_fm1/include/lxr_fm1_seq_app.h"
+#endif
+
 /* FELUCCA boot and main loop. Boot order: WDT first, boot-loop guard, fatal vectors,
  * guards; then LCD, input (TIMER5 IRQ, 10 kHz), audio (ALNK0 IRQ). */
 extern uint32_t _data_start[], _data_end[], _data_load[], _bss_start[], _bss_end[];
@@ -159,6 +163,9 @@ static void fm1_main(void)
     }
 #endif
     audio_init();
+#if FELUCCA_LXR
+    (void)lxr_fm1_seq_app_init(); /* DSP is ready; pattern storage is initialized before the main task. */
+#endif
     usb_start();
 #if FELUCCA_UART
     uart_midi_init();
@@ -274,6 +281,9 @@ static void fm1_main(void)
         felucca_dbg.home = ui.home;
         felucca_dbg.stage = 1;
         ui_input();
+#if FELUCCA_LXR
+        lxr_fm1_seq_app_tick(fm1_ms); /* millisecond task tick; never from ALNK0 ISR */
+#endif
         settings_poll();                              /* queued settings save: only while stopped */
         autosave_poll();                              /* (1.2) the music, stopped and idle: project.c */
         felucca_dbg.stage = 2;
