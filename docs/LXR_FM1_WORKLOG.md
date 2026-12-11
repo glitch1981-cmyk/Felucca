@@ -889,3 +889,15 @@ The user added the following requirements to the LXR FM-1 interaction model. Tre
 - The LXR UI controller is not yet implemented. Existing UI state currently supports LIVE/EDIT, track, voice page and four-knob bank only. Section routing, SEL confirmation, PRESETS behavior, automation clear and track/pattern clear are not claimed implemented.
 
 Next exact task: reconcile the SEL physical control against the actual FM-1 button map, then implement a host-tested LXR panel-event controller for SELECT/PRESETS/ALGORITHM and the confirmed button gestures. Add tests proving that track/pattern clear and automation clear are independent and never mutate sound parameters. Only then connect it to the single existing `ui_input()` event stream and the shared screen/LED state.
+
+### Correction — SEL physical button identity resolved
+
+The preceding source-reconciliation note is resolved by comparing the FM-1 panel layout with the Felucca logical map:
+
+- The FM-1 has a dedicated physical **SEL** button in the top row, between FX and ENV. The hardware layout is documented in the FM-1 manual and independently shown in the FM-1 quickstart panel drawing.
+- In this Felucca source, the corresponding second top-row logical button is named `B_SCL` and is assigned the stock Scale function. This is a firmware role/name, not evidence that the hardware button is physically labeled SCL.
+- For the LXR build, reuse this exact normalized button edge as **SEL = confirm/enter**. Do not add a second physical button, do not bind confirmation to pressing the SELECT encoder, and do not consume a different button.
+- The stock Scale function remains unchanged when `FELUCCA_LXR=0`. Its availability within LXR, if required, must be exposed contextually without stealing SEL's confirmed primary role.
+- Implementation must use the already-read normalized edge bit and keep note-edge handling intact.
+
+This corrects the earlier statement that SEL was absent from the physical button group. The remaining next task is the host-tested controller and non-destructive clear-operation tests.
