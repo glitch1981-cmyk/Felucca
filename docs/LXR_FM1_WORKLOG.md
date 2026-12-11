@@ -944,3 +944,21 @@ The LXR-only UI path now consumes the existing panel scan without adding a secon
 - Fixed the target app compile flags to include the pinned upstream LXR Parameters.h path when FELUCCA_LXR=1.
 
 This is an incremental UI integration, not a test-ready full firmware claim. The current screen still renders the four source-derived parameter cards; the sequencer workspace, preset navigation, global pages, automation recording, and connection of the non-destructive clear adapter to the live LXR pattern store remain unfinished. No new GitHub Actions result or physical FM-1 test has been verified for these latest commits.
+
+
+## 2026-12-11 — application integration boundary audit
+
+A source audit of the current branch confirms the sequencer is not yet part of the running FM-1 application:
+
+- `lxr_fm1_panel_controller.c` and `lxr_fm1_panel_actions.c` exist and have standalone host tests, but `firmware/src/ui_input.c` does not include or call the panel controller. The current LXR input path still handles the existing voice UI directly; PRESETS is consumed, and SEQ only shows a placeholder message.
+- `tools/build.py` links the LXR DSP relocatable object and six LXR UI-model objects into the application. It does not compile/link the panel controller or the sequencer modules into the final application.
+- `build_target_objects.sh` compiles the sequencer edit/playback/clock/record/automation/dispatch/runtime modules and relocatably links them into `lxr_fm1_target.reloc.o` as a target-toolchain dependency-closure check. That object is not added to the final app link by `tools/build.py`.
+- The sequencer storage ABI is source-guarded at 50,528 bytes for eight patterns, plus 6,316 bytes for a temporary pattern. The linker script provides a separate 360 KiB POOL region for large runtime buffers, so storage placement must be explicit rather than left in the 72 KiB .bss budget.
+- No application-owned live pattern store or sequencer runtime instance is currently referenced from `main.c`, `audio.c`, or `ui_input.c`.
+
+This is an integration boundary, not a failed test. Do not route SAVE/REC clear events into a temporary or disconnected pattern object. Next implementation order:
+1. Add an application-owned LXR sequencer context and place the pattern/temp storage in the POOL section.
+2. Add source-verified FM-1 DSP trigger/note-off callbacks and initialize the runtime only after LXR DSP initialization.
+3. Tick the sequencer from the main/UI task (never the audio ISR); route PLAY/transport and external clock through the same runtime.
+4. Only then connect panel events, clear confirmations, step-grid editing, and the SEQ workspace to that live context.
+5. Add the new app objects to the final link and enforce memory/link checks in CI before claiming a working sequencer.
