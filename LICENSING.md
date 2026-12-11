@@ -7,6 +7,10 @@ texts are in `LICENSES/`.
 
 Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
 
+## Sonic Potions LXR
+
+The upstream LXR source in `firmware/lxr/` and source-derived LXR material in the FM-1 port (including the voice/page descriptor table under `firmware/lxr_fm1/`) retain the original Sonic Potions LXR licence. It is not GPL-3.0-only: the upstream terms prohibit sale and commercial use, require complete corresponding source for modified distributions, and require reproduction of the copyright notice, conditions and disclaimer. The full text is kept at `LICENSES/LXR.txt`; the pinned source is `SonicPotions/LXR@dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`.
+
 ## What is GPL-3.0-only
 
 Every file in this tree that carries an `SPDX-License-Identifier: GPL-3.0-only` header:
