@@ -236,12 +236,18 @@ int main(void)
         assert(strcmp(seq_card.value, "000") == 0);
         assert(lxr_fm1_ui_state_turn_knob(&state, 0u, 5));
         assert(lxr_fm1_step_volume(&ui_test_step) == 5u);
+        assert(lxr_fm1_ui_state_card(&state, 3u, &seq_card));
+        assert(strcmp(seq_card.label, "P1 DEST") == 0);
+        assert(strcmp(seq_card.value, "off") == 0);
         assert(lxr_fm1_ui_state_turn_select(&state, 3));
         assert(state.seq_step == 3u);
         assert(lxr_fm1_ui_state_toggle_seq_step(&state));
         assert(lxr_fm1_step_is_active(&ui_test_step));
         assert(lxr_fm1_ui_state_turn_knob(&state, 3u, 1));
         assert(ui_test_step.param1_number == 1u);
+        ui_test_step.param1_number = 203u;
+        assert(lxr_fm1_ui_state_turn_knob(&state, 3u, 1));
+        assert(ui_test_step.param1_number == 204u);
         assert(lxr_fm1_ui_state_toggle_seq_bank(&state));
         assert(state.seq_bank == 1u);
         assert(lxr_fm1_ui_state_card(&state, 0u, &seq_card));
@@ -250,6 +256,7 @@ int main(void)
         assert(ui_test_step.param1_value == 17u);
         assert(lxr_fm1_ui_state_card(&state, 1u, &seq_card));
         assert(strcmp(seq_card.label, "P2 DEST") == 0);
+        assert(strcmp(seq_card.value, "off") == 0);
         assert(lxr_fm1_ui_state_turn_knob(&state, 1u, 1));
         assert(ui_test_step.param2_number == 1u);
         assert(lxr_fm1_ui_state_turn_knob(&state, 2u, 5));
