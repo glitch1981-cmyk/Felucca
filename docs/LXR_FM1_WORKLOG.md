@@ -750,3 +750,27 @@ Validation boundary:
 - This checkpoint records confirmed requirements and implementation order only.
 - No LED source audit, visible screen integration, button mapping, target build or physical-device test is claimed complete by this entry.
 - Branch HEAD before this journal update: `2e98b0a6839bb585e98dcb60c1b7f99ecd43ef2b`.
+
+
+## 2026-12-11 — contextual section-first navigation confirmed
+
+The user clarified the usability requirement: controls must be organized by clear functional sections, not exposed as an undifferentiated collection of parameters. Pressing a labeled FM-1 button should take the user directly to the corresponding function and show its relevant controls on screen.
+
+Navigation principles:
+- Section buttons are direct entry points. Examples: LFO opens LFO parameters; SEQ opens the sequencer; ENV opens envelope parameters; FX opens effects; SCL opens scale/note settings; GLO opens global settings; HOME returns to the main performance view; EDIT opens the deeper original LXR parameter-page navigation.
+- The active section must be explicit on screen at all times. Show the selected voice/track, section/page name, visible parameter labels and values, and the current control-bank/page context.
+- The four encoder knobs always control only the four parameters visibly assigned to them on the current screen. OCT−/OCT+ switch parameter banks/pages with visible feedback; they must never silently change unrelated modes or instruments.
+- SEQ must be a dedicated, legible sequencer workspace with step/key-grid context and access to original step data such as note, velocity, probability and automation, rather than a generic parameter page.
+- LFO/ENV/FX and other section pages must resolve parameters for the currently selected LXR voice and preserve original parameter IDs, ranges, scaling and DSP setter behavior.
+- The LED state must agree with the screen: active section, selected voice, play/record state and relevant step/selection feedback should not contradict one another.
+- Use the FM-1's labeled controls as straightforward shortcuts, but preserve original LXR functions through contextual actions and explicit on-screen guidance. Avoid requiring memorized hidden button combinations for common operations.
+- This is a section-first FM-1 navigation layer over the original LXR model, not a replacement sound engine or a redesign of original parameter semantics.
+
+Implementation note:
+- Before coding button handlers, build a source-grounded action map for every FM-1 button and every original LXR mode/action, identify conflicts, and define back/home behavior and section-specific OCT± behavior.
+- Then implement and test section routing as a small UI state/controller adapter; feed the existing renderer and LED service from the same state.
+- Do not assume that the illustrative button-to-section examples above are final mappings until checked against the actual FM-1 button labels, existing Felucca actions, and the original LXR mode semantics.
+
+Validation boundary:
+- This entry records the confirmed interaction model and acceptance criteria only. It does not claim that section navigation, screen pages, LEDs or button handlers have been implemented or tested.
+- Branch HEAD before this journal update: `e817143d5467f2fe53452eee7fe65ef3e2878e71`.
