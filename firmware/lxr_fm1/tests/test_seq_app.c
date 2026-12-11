@@ -38,13 +38,41 @@ void lxr_fm1_dsp_automation_restore_callback(void *context, uint8_t track,
 
 int main(void)
 {
+    lxr_fm1_step_t step;
     assert(lxr_fm1_seq_app_ready() == 0u);
     assert(lxr_fm1_seq_app_start(1000u) == 0u);
     assert(lxr_fm1_seq_app_init() == 1u);
     assert(lxr_fm1_seq_app_ready() == 1u);
 
+    /* The UI adapter exposes real LXR step data without leaking storage pointers. */
+    assert(lxr_fm1_seq_app_active_pattern() == 0u);
+    assert(lxr_fm1_seq_app_step_read(0u, 0u, 0u, &step) == 1u);
+    assert(!lxr_fm1_step_is_active(&step));
+    assert(lxr_fm1_seq_app_step_toggle(0u, 0u, 0u) == 1u);
+    assert(lxr_fm1_seq_app_step_read(0u, 0u, 0u, &step) == 1u);
+    assert(lxr_fm1_step_is_active(&step));
+    assert(lxr_fm1_seq_app_step_write(0u, 0u, 0u,
+           LXR_FM1_SEQ_FIELD_VOLUME, 72u) == 1u);
+    assert(lxr_fm1_seq_app_step_read(0u, 0u, 0u, &step) == 1u);
+    assert(lxr_fm1_step_is_active(&step));
+    assert(lxr_fm1_step_volume(&step) == 72u);
+    assert(lxr_fm1_seq_app_step_write(0u, 0u, 0u,
+           LXR_FM1_SEQ_FIELD_NOTE, 91u) == 1u);
+    assert(lxr_fm1_seq_app_step_read(0u, 0u, 0u, &step) == 1u);
+    assert(step.note == 91u);
+    assert(lxr_fm1_seq_app_step_write(0u, 0u, 0u,
+           LXR_FM1_SEQ_FIELD_P1_DEST, LXR_SEQ_NO_AUTOMATION) == 1u);
+    assert(lxr_fm1_seq_app_step_write(0u, 0u, 0u,
+           LXR_FM1_SEQ_FIELD_P1_VALUE, 127u) == 1u);
+    assert(lxr_fm1_seq_app_step_write(0u, 0u, 0u,
+           (lxr_fm1_seq_field_t)99, 1u) == 0u);
+    assert(lxr_fm1_seq_app_step_read(LXR_SEQ_NUM_PATTERNS, 0u, 0u, &step) == 0u);
+    assert(lxr_fm1_seq_app_select_pattern(1u) == 1u);
+    assert(lxr_fm1_seq_app_active_pattern() == 1u);
+
     /* An empty power-on pattern must never fire any of the seven DSP voices. */
     assert(lxr_fm1_seq_app_start(1000u) == 1u);
+    assert(lxr_fm1_seq_app_select_pattern(2u) == 0u); /* no live pattern switch mid-run */
     lxr_fm1_seq_app_tick(1000u);
     lxr_fm1_seq_app_tick(1025u);
     lxr_fm1_seq_app_tick(1050u);
