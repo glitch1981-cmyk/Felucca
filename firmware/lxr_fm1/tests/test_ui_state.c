@@ -244,7 +244,10 @@ int main(void)
         assert(lxr_fm1_ui_state_toggle_seq_step(&state));
         assert(lxr_fm1_step_is_active(&ui_test_step));
         assert(lxr_fm1_ui_state_turn_knob(&state, 3u, 1));
-        assert(ui_test_step.param1_number == 1u);
+        assert(ui_test_step.param1_number == 2u);
+        ui_test_step.param1_number = 148u;
+        assert(lxr_fm1_ui_state_turn_knob(&state, 3u, 1));
+        assert(ui_test_step.param1_number == 155u);
         ui_test_step.param1_number = 203u;
         assert(lxr_fm1_ui_state_turn_knob(&state, 3u, 1));
         assert(ui_test_step.param1_number == 204u);
