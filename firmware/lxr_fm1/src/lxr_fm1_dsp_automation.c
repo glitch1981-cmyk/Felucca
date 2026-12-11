@@ -365,6 +365,23 @@ uint8_t lxr_fm1_dsp_set_modulation_destination(struct ModulatorStruct *node,
     return 1u;
 }
 
+uint8_t lxr_fm1_dsp_set_velocity_target(uint8_t modulator,
+                                          uint16_t destination)
+{
+    if (modulator >= 6u)
+        return 0u;
+    return lxr_fm1_dsp_set_modulation_destination(&velocityModulators[modulator],
+                                                   destination);
+}
+
+uint8_t lxr_fm1_dsp_set_lfo_target(uint8_t voice, uint16_t destination)
+{
+    Lfo *lfo = lfo_for_voice(voice);
+    if (lfo == 0)
+        return 0u;
+    return lxr_fm1_dsp_set_modulation_destination(&lfo->modTarget, destination);
+}
+
 static void automation_notify(void *context, uint16_t parameter_number)
 {
     (void)context;
