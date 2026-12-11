@@ -145,6 +145,9 @@ jobs:
         env:
           CC: ${{ matrix.compiler == 'clang' && 'clang' || 'gcc' }}
         run: sh firmware/lxr_fm1/test_seq_dsp_adapter.sh
+ 
+      - name: Audit application-owned LXR sequencer context and main-task wiring
+        run: python3 firmware/lxr_fm1/test_seq_app_wiring.py
 
       - name: Render all six original LXR voices through the mixer
         if: matrix.compiler == 'clang'
