@@ -203,6 +203,7 @@ def ld_regions():
 
 def build_app():
     lxr_obj = None
+    lxr_ui_objects = []
     if os.environ.get("FELUCCA_LXR") == "1":
         env = os.environ.copy()
         sdk = Path(env.get("AC79_SDK", Path.home() / "fw-AC79_AIoT_SDK")).resolve()
@@ -254,12 +255,29 @@ def build_app():
     link_objects.append(OUT / "felucca.o")
     if lxr_obj is not None:
         link_objects.append(lxr_obj)
+        link_objects.extend(lxr_ui_objects)
         tc("cc", "-std=c11", "-Os", "-ffunction-sections", "-fdata-sections",
            "-isystem", str(sdk / "include_lib" / "newlib" / "include"),
            "-Ifirmware/lxr_fm1/include", "-Ifirmware/bsp/chip",
            "-c", FW / "lxr_fm1" / "lxr_fm1_rng_timer.c",
            "-o", OUT / "lxr_fm1_rng_timer.o")
         link_objects.append(OUT / "lxr_fm1_rng_timer.o")
+        # The LXR UI model is kept in separate objects: the host tests and target
+        # firmware compile the exact same source-derived page/format/dispatch code.
+        for name in (
+            "lxr_fm1_ui_mod_targets",
+            "lxr_fm1_ui_parameter_types",
+            "lxr_fm1_ui_parameter_dispatch",
+            "lxr_fm1_ui_pages",
+            "lxr_fm1_ui_state",
+            "lxr_fm1_ui_value_format",
+        ):
+            obj = OUT / (name + ".o")
+            tc("cc", "-std=c11", "-Os", "-ffunction-sections", "-fdata-sections",
+               "-isystem", str(sdk / "include_lib" / "newlib" / "include"),
+               "-Ifirmware/lxr_fm1/include", "-Ifirmware/lxr/front/LxrAvr",
+               "-c", FW / "lxr_fm1" / "src" / (name + ".c"), "-o", obj)
+            lxr_ui_objects.append(obj)
         if os.environ.get("FELUCCA_LXR_AUDIO_TEST") == "1":
             tc("cc", "-mcpu=r3", "-mfprev1", "-ffp-contract=off", "-std=c11", "-fgnu89-inline",
                "-Os", "-ffunction-sections", "-fdata-sections",
