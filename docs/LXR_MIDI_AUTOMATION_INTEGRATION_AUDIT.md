@@ -162,7 +162,7 @@ Re-read the pinned upstream implementations directly:
 | Decimation | Preserve `valueShaperI2F(value, -0.7f)` and the per-voice/all-voice destination indexing. |
 | LFO frequency, amount, waveform, retrigger, sync and phase offset | Preserve `lfo_setFreq()`, `lfo_setSync()`, the correct LFO instance, and the 32-bit phase scaling. |
 | Transient waveform, volume and pitch | Preserve `transient_setWaveform()`, normalized volume and the original pitch formula `1.f + ((value / 33.9f) - 0.75f)`. |
-| MIDI note override 221..226 | Direct byte assignment to the selected voice's note-override slot. |
+| MIDI note override 221..227 | Direct byte assignment to the selected voice's note-override slot. |
 
 ### Six velocity destination selectors are a separate protocol
 
@@ -242,3 +242,16 @@ A source-level comparison against the pinned `ParameterArray.h` enum and `midiPa
 - NRPN metadata, reserved entries, mod-wheel, and sequencer mute actions: not ordinary DSP sound setters; mute belongs to the sequencer control path.
 
 This is source-enum coverage, not a successful compile or audio equivalence claim. The latest source changes still require a fresh pi32v2 build and device verification.
+
+
+## Source re-check: parameter IDs vs MIDI baseline storage — 2026-12-11
+
+Rechecked the exact pinned upstream commit `SonicPotions/LXR@dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`:
+
+- `ParameterArray.h` resolves `PAR_MIDI_NOTE1 = 221`, `PAR_MIDI_NOTE7 = 227`, and `END_OF_SOUND_PARAMETERS = 228`. The sound-parameter ID range is therefore 0..227, requiring 228 entries in a parameter-indexed FM-1 adapter.
+- `MidiParser.h` separately declares `midiParser_originalCcValues[0xff]`; the parser's saved-CC table is 255 bytes (indices 0..254), not 228 bytes.
+- The original CC path saves at `paramNr + 1`; the original CC2 path saves at `paramNr`. Automation destinations use those same destination indexes when restoring values.
+- The FM-1 port had conflated these two capacities: its bridge needs 228 parameter IDs, while its original-CC baseline storage must retain the upstream 255-byte capacity. The compatibility header and FM-1 storage definition are now aligned to the original 255-byte table; the bridge's 228-entry parameter count remains separate.
+- The seventh MIDI note override (parameter 227) is a real original CC2 DSP target. It is not part of the current `modTargets[]` automation whitelist, whose highest supported stored destination is 226; it remains a valid DSP parameter but not an automation destination.
+
+This corrects the earlier shorthand that described the saved-CC table as if it had the same size as the sound-parameter enum. Host and target CI must still confirm the implementation; no physical FM-1 test is claimed.
