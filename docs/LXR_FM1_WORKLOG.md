@@ -839,3 +839,21 @@ Validation boundary:
 - This entry is an input/voice-route audit only. It does not claim that any LXR panel controls or held-note playback are connected.
 - The next controller must accept the already-decoded button-edge mask and normalized encoder deltas, and return explicit consumption results; it must not call `fm1_input_edges()`, `fm1_input_note_edges()` or `panel_enc()` internally.
 - Direct key/note routing remains a prerequisite for safely consuming the LXR key grid.
+
+
+## 2026-12-11 — compact, function-first interface requirement
+
+The user confirmed that the LXR FM-1 interface must stay visually uncluttered. Functional completeness and ease of use take priority over displaying every control or status element at once.
+
+Design acceptance criteria:
+- Keep the active screen focused on the current task; avoid decorative panels, redundant status, and unnecessary menu layers.
+- Show only the context needed to operate safely: selected voice/track, active section/page, and the four parameter labels/values assigned to the four knobs.
+- Each knob must control exactly the parameter visibly assigned to it.
+- Keep section entry direct and predictable; preserve access to the full original LXR feature set without crowding the default performance view.
+- Put sequencer-specific detail on the sequencer workspace, not on every screen.
+- Use concise contextual feedback for bank/page changes and mode/transport state; do not duplicate information already obvious from the active screen.
+- Screen and LEDs must communicate the same state, with clear priorities and no conflicting indicators.
+
+This is a design constraint for the pending panel controller, section routing, sequencer workspace and LED adapter. It does not claim these features are implemented or tested.
+
+Next: continue source-grounded normalized panel-controller design, keeping the default view compact and exposing detail only in the relevant section.
