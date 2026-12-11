@@ -213,9 +213,9 @@ Added `lxr_fm1_dsp_automation.c` as a deliberately narrow dispatcher over the pi
 
 The implemented source-derived subset currently covers:
 - oscillator/modulator waveform assignments for the six LXR voices;
-- voice volume, FM depths, snare mix, and the three drum voices' mix-osc switch;
+- voice volume, FM depths, snare mix, snare noise frequency, and the three drum voices' mix-osc switch;
 - all six volume-modulation enables and velocity-modulation amounts;
-- filter type, cutoff, resonance, filter drive, and distortion-shape controls;
+- coarse/fine oscillator frequencies and recalculation for source-supported oscillator targets, voice pan, filter type/cutoff/resonance/drive, and distortion-shape controls;
 - volume-envelope attack/decay/slope, pitch-envelope decay/slope, and pitch-modulation amount;
 - all six voice-decimation values and the all-voices decimation slot;
 - all six transient waveform, volume, and pitch parameters, including the original pitch formula;
@@ -224,4 +224,4 @@ The implemented source-derived subset currently covers:
 
 The adapter calls original LXR setters where the source does (filter, envelope, distortion, transient, and LFO paths), preserves normalized 0..127 conversions and the original decimation/pitch mappings, and calls `modNode_originalValueChanged()` after a successful dispatch. Velocity target selectors 149–154 remain rejected. The monolithic MIDI parser remains excluded.
 
-**Important limits:** this is a supported-target subset, not full coverage of the 198 UI automation targets. Oscillator coarse/fine frequency, pan, cymbal/snare-specific frequency and other still-unimplemented targets remain rejected even if the generic destination encoder recognizes them. The sequencer runtime exposes callback injection; an application still needs to assign `lxr_fm1_dsp_automation_apply_callback` and `lxr_fm1_dsp_automation_restore_callback` in its dispatch ops. The current diagnostic app does not yet instantiate the sequencer runtime. CI has not yet run against this newest commit, and no physical FM-1 test is claimed.
+**Important limits:** this is a supported-target subset, not full coverage of the 198 UI automation targets. The sixth coarse oscillator-frequency selector is not handled because the pinned original CC handler has no matching case; audio-routing and other still-unimplemented targets remain rejected even if the generic destination encoder recognizes them. The sequencer runtime exposes callback injection; an application still needs to assign `lxr_fm1_dsp_automation_apply_callback` and `lxr_fm1_dsp_automation_restore_callback` in its dispatch ops. The current diagnostic app does not yet instantiate the sequencer runtime. CI has not yet run against this newest commit, and no physical FM-1 test is claimed.
