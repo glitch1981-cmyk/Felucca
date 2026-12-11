@@ -497,7 +497,6 @@ static void draw_lxr_seq_graph(const lxr_fm1_ui_state_t *state)
     cv_begin(240, gh, T_BG);
     for (i = 0; i < 16u; i++) {
         uint32_t sub;
-        uint8_t active = 0u, peak = 0u;
         uint8_t main_enabled =
             lxr_fm1_seq_app_main_step_active(state->seq_pattern, state->track,
                                              (uint8_t)i);
@@ -508,23 +507,17 @@ static void draw_lxr_seq_graph(const lxr_fm1_ui_state_t *state)
             if (lxr_fm1_seq_app_step_read(state->seq_pattern, state->track,
                                           index, &step) &&
                 lxr_fm1_step_is_active(&step)) {
-                uint8_t volume = lxr_fm1_step_volume(&step);
-                active = 1u;
-                if (volume > peak)
-                    peak = volume;
+                uint32_t bar_h = (uint32_t)lxr_fm1_step_volume(&step) * usable / 127u;
+                uint32_t color = !main_enabled ? T_RAISE :
+                    (index == state->seq_step ? T_ACCENT : T_THEME);
+                if (bar_h < 2u)
+                    bar_h = 2u;
+                cv_rect(x + (int32_t)sub, (int32_t)(baseline - bar_h),
+                        1, (int32_t)bar_h, color);
+            } else {
+                cv_rect(x + (int32_t)sub, (int32_t)baseline - 2,
+                        1, 1, T_RAISE);
             }
-        }
-        if (active) {
-            uint32_t bar_h = (uint32_t)peak * usable / 127u;
-            if (bar_h < 3u)
-                bar_h = 3u;
-            cv_rrect(x, (int32_t)(baseline - bar_h), 8, (int32_t)bar_h,
-                     2, !main_enabled ? T_RAISE :
-                     (i == (uint32_t)(state->seq_step / LXR_SEQ_SUBSTEPS) ?
-                      T_ACCENT : T_THEME), T_BG);
-        } else {
-            cv_rrect(x, (int32_t)(baseline - 3u), 8, 3, 1,
-                     T_RAISE, T_BG);
         }
         if (i == (uint32_t)(state->seq_step / LXR_SEQ_SUBSTEPS))
             cv_rect(x, (int32_t)baseline + 2, 8, 2, T_ACCENT);
