@@ -43,6 +43,11 @@ jobs:
           CC: ${{ matrix.compiler == 'clang' && 'clang' || 'gcc' }}
         run: sh firmware/lxr_fm1/test_host.sh
 
+      - name: Verify source-derived LXR FM-1 UI page descriptors
+        env:
+          CC: ${{ matrix.compiler == 'clang' && 'clang' || 'gcc' }}
+        run: sh firmware/lxr_fm1/test_ui_pages.sh
+
       - name: Verify original LXR sequencer storage ABI
         env:
           CC: ${{ matrix.compiler == 'clang' && 'clang' || 'gcc' }}
