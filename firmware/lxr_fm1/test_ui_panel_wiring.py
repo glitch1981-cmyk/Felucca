@@ -22,6 +22,7 @@ required_ui = (
     "led_put(nl, panel.btn[B_EDIT]",
     "led_put(nl, panel.btn[B_LFO]",
     "led_put(nl, panel.btn[B_SCL]",
+    "selected_step_active = lxr_fm1_step_is_active(&selected_step)",
     "lxr_fm1_ui_state_enter_seq(state)",
     "lxr_fm1_ui_state_toggle_seq_step(state)",
     "lxr_fm1_ui_state_toggle_seq_bank(state)",
