@@ -23,6 +23,7 @@ required = [
     "cv_rect(x + (int32_t)sub",
     "!main_enabled ? T_RAISE",
     "index == state->seq_step",
+    "(int32_t)baseline - 7",
     "cv_blit(0, graph_y())",
 ]
 for token in required:
