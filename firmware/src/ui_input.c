@@ -1882,10 +1882,11 @@ static void ui_input(void)
                 /* LXR PLAY belongs exclusively to the LXR runtime. */
                 if (lxr_fm1_seq_app_running())
                     (void)lxr_fm1_seq_app_stop();
-                else if (lxr_fm1_seq_app_ready())
+                else if (lxr_fm1_ui_get_state()->seq_workspace &&
+                         lxr_fm1_seq_app_ready())
                     (void)lxr_fm1_seq_app_start(fm1_ms);
                 else
-                    ui_message("LXR SEQ UNAVAILABLE");
+                    ui_message("OPEN SEQ FIRST");
                 ui.force = 1u;
                 break;
             }
