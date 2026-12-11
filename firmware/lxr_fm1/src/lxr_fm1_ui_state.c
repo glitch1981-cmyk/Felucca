@@ -5,6 +5,7 @@
 #include "lxr_fm1_ui_pages.h"
 #include "lxr_fm1_dsp_automation.h"
 #include "lxr_fm1_ui_value_format.h"
+#include "lxr_fm1_seq_app.h"
 
 static uint8_t step_clamped(uint8_t current, int32_t delta, uint8_t maximum)
 {
@@ -23,6 +24,9 @@ void lxr_fm1_ui_state_init(lxr_fm1_ui_state_t *state)
     state->track = 0u;
     state->page = 0u;
     state->bank = 0u;
+    state->seq_workspace = 0u;
+    state->seq_pattern = 0u;
+    state->seq_step = 0u;
     lxr_fm1_ui_parameter_context_init(&state->parameters);
 }
 
@@ -80,7 +84,16 @@ uint8_t lxr_fm1_ui_state_turn_algorithm(lxr_fm1_ui_state_t *state, int32_t delta
 uint8_t lxr_fm1_ui_state_turn_select(lxr_fm1_ui_state_t *state, int32_t delta)
 {
     uint8_t next;
-    if (state == 0 || delta == 0 || state->mode != LXR_FM1_UI_MODE_EDIT)
+    if (state == 0 || delta == 0)
+        return 0u;
+    if (state->seq_workspace) {
+        next = step_clamped(state->seq_step, delta, LXR_SEQ_NUM_STEPS - 1u);
+        if (next == state->seq_step)
+            return 0u;
+        state->seq_step = next;
+        return 1u;
+    }
+    if (state->mode != LXR_FM1_UI_MODE_EDIT)
         return 0u;
     next = step_clamped(state->page, delta, LXR_FM1_UI_VOICE_PAGE_COUNT - 1u);
     if (next == state->page)
@@ -91,7 +104,7 @@ uint8_t lxr_fm1_ui_state_turn_select(lxr_fm1_ui_state_t *state, int32_t delta)
 
 uint8_t lxr_fm1_ui_state_set_page(lxr_fm1_ui_state_t *state, uint8_t page)
 {
-    if (state == 0 || state->mode != LXR_FM1_UI_MODE_EDIT ||
+    if (state == 0 || state->seq_workspace || state->mode != LXR_FM1_UI_MODE_EDIT ||
         page >= LXR_FM1_UI_VOICE_PAGE_COUNT || state->page == page)
         return 0u;
     state->page = page;
@@ -101,11 +114,50 @@ uint8_t lxr_fm1_ui_state_set_page(lxr_fm1_ui_state_t *state, uint8_t page)
 
 uint8_t lxr_fm1_ui_state_set_bank(lxr_fm1_ui_state_t *state, uint8_t bank)
 {
-    if (state == 0 || state->mode != LXR_FM1_UI_MODE_EDIT ||
+    if (state == 0 || state->seq_workspace || state->mode != LXR_FM1_UI_MODE_EDIT ||
         bank > 1u || state->bank == bank)
         return 0u;
     state->bank = bank;
     return 1u;
+}
+
+
+uint8_t lxr_fm1_ui_state_enter_seq(lxr_fm1_ui_state_t *state)
+{
+    if (state == 0 || !lxr_fm1_seq_app_ready())
+        return 0u;
+    state->seq_pattern = lxr_fm1_seq_app_active_pattern();
+    state->seq_step = 0u;
+    state->seq_workspace = 1u;
+    return 1u;
+}
+
+uint8_t lxr_fm1_ui_state_leave_seq(lxr_fm1_ui_state_t *state)
+{
+    if (state == 0 || !state->seq_workspace)
+        return 0u;
+    state->seq_workspace = 0u;
+    return 1u;
+}
+
+uint8_t lxr_fm1_ui_state_turn_seq_pattern(lxr_fm1_ui_state_t *state, int32_t delta)
+{
+    uint8_t next;
+    if (state == 0 || !state->seq_workspace || delta == 0)
+        return 0u;
+    next = step_clamped(state->seq_pattern, delta, LXR_SEQ_NUM_PATTERNS - 1u);
+    if (next == state->seq_pattern || !lxr_fm1_seq_app_select_pattern(next))
+        return 0u;
+    state->seq_pattern = next;
+    return 1u;
+}
+
+uint8_t lxr_fm1_ui_state_toggle_seq_step(lxr_fm1_ui_state_t *state)
+{
+    if (state == 0 || !state->seq_workspace)
+        return 0u;
+    return lxr_fm1_seq_app_step_toggle(state->seq_pattern, state->track,
+                                       state->seq_step);
 }
 
 uint16_t lxr_fm1_ui_state_knob_parameter(const lxr_fm1_ui_state_t *state,
@@ -139,6 +191,8 @@ const char *lxr_fm1_ui_state_page_name(const lxr_fm1_ui_state_t *state)
     const lxr_fm1_ui_page_desc_t *page;
     if (state == 0)
         return "";
+    if (state->seq_workspace)
+        return "SEQ";
     if (state->mode == LXR_FM1_UI_MODE_LIVE)
         return "LIVE";
     if (state->mode != LXR_FM1_UI_MODE_EDIT ||
@@ -167,6 +221,34 @@ uint8_t lxr_fm1_ui_state_card(const lxr_fm1_ui_state_t *state,
     if (state == 0 || knob >= 4u ||
         state->track >= LXR_FM1_UI_TRACK_COUNT)
         return 0u;
+
+
+    if (state->seq_workspace) {
+        static const char *const labels[4] = {"VOLUME", "NOTE", "PROB", "P1 VALUE"};
+        static const lxr_fm1_seq_field_t fields[4] = {
+            LXR_FM1_SEQ_FIELD_VOLUME, LXR_FM1_SEQ_FIELD_NOTE,
+            LXR_FM1_SEQ_FIELD_PROBABILITY, LXR_FM1_SEQ_FIELD_P1_VALUE
+        };
+        lxr_fm1_step_t step;
+        uint8_t value;
+        if (!lxr_fm1_seq_app_step_read(state->seq_pattern, state->track,
+                                       state->seq_step, &step))
+            return 0u;
+        switch (fields[knob]) {
+        case LXR_FM1_SEQ_FIELD_VOLUME: value = lxr_fm1_step_volume(&step); break;
+        case LXR_FM1_SEQ_FIELD_NOTE: value = step.note; break;
+        case LXR_FM1_SEQ_FIELD_PROBABILITY: value = step.probability; break;
+        default: value = step.param1_value; break;
+        }
+        card->parameter = PAR_NONE;
+        card->raw_value = value;
+        card->label = labels[knob];
+        card->value[0] = (char)('0' + value / 100u);
+        card->value[1] = (char)('0' + (value / 10u) % 10u);
+        card->value[2] = (char)('0' + value % 10u);
+        card->value[3] = '\\0';
+        return 1u;
+    }
 
     parameter = lxr_fm1_ui_state_knob_parameter(state, knob);
     if (parameter == PAR_NONE)
@@ -200,8 +282,30 @@ uint8_t lxr_fm1_ui_state_turn_knob(lxr_fm1_ui_state_t *state,
 {
     uint16_t parameter;
     uint8_t next;
-    if (state == 0 || delta == 0)
+    if (state == 0 || delta == 0 || knob >= 4u)
         return 0u;
+    if (state->seq_workspace) {
+        static const lxr_fm1_seq_field_t fields[4] = {
+            LXR_FM1_SEQ_FIELD_VOLUME, LXR_FM1_SEQ_FIELD_NOTE,
+            LXR_FM1_SEQ_FIELD_PROBABILITY, LXR_FM1_SEQ_FIELD_P1_VALUE
+        };
+        lxr_fm1_step_t step;
+        uint8_t value, next;
+        if (!lxr_fm1_seq_app_step_read(state->seq_pattern, state->track,
+                                       state->seq_step, &step))
+            return 0u;
+        switch (fields[knob]) {
+        case LXR_FM1_SEQ_FIELD_VOLUME: value = lxr_fm1_step_volume(&step); break;
+        case LXR_FM1_SEQ_FIELD_NOTE: value = step.note; break;
+        case LXR_FM1_SEQ_FIELD_PROBABILITY: value = step.probability; break;
+        default: value = step.param1_value; break;
+        }
+        next = step_clamped(value, delta, 127u);
+        if (next == value)
+            return 0u;
+        return lxr_fm1_seq_app_step_write(state->seq_pattern, state->track,
+                                           state->seq_step, fields[knob], next);
+    }
     parameter = lxr_fm1_ui_state_knob_parameter(state, knob);
     if (parameter == PAR_NONE)
         return 0u;
