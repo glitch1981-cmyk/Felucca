@@ -228,7 +228,7 @@ uint8_t lxr_fm1_ui_state_card(const lxr_fm1_ui_state_t *state,
     card->value[1] = '-';
     card->value[2] = '-';
     card->value[3] = '\0';
-    if (state == 0 || knob >= 4u ||
+    if (state == 0 || knob >= 4u || state->seq_bank > 1u ||
         state->track >= LXR_FM1_UI_TRACK_COUNT)
         return 0u;
 
@@ -313,7 +313,7 @@ uint8_t lxr_fm1_ui_state_turn_knob(lxr_fm1_ui_state_t *state,
 {
     uint16_t parameter;
     uint8_t next;
-    if (state == 0 || delta == 0 || knob >= 4u)
+    if (state == 0 || delta == 0 || knob >= 4u || state->seq_bank > 1u)
         return 0u;
     if (state->seq_workspace) {
         static const lxr_fm1_seq_field_t fields[2][4] = {
