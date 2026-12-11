@@ -328,11 +328,19 @@ static void draw_head(void)
     if (lxr_fm1_ui_enabled()) {
         lxr_fm1_ui_state_t *state = lxr_fm1_ui_get_state();
         char track[8] = {'T', 0, 0, 0, 0, 0, 0, 0};
+        char pattern[8] = {'P', 0, 0, 0, 0, 0, 0, 0};
+        char step[8] = {'S', 0, 0, 0, 0, 0, 0, 0};
         fmt_int(track + 1, (int32_t)state->track + 1);
         cv_begin(240, H_HEAD, T_BG);
         cv_text(8, HEAD_MY, &AF_M, "LXR", T_ACCENT);
         cv_text(48, HEAD_MY, &AF_M, track, T_THEME);
         cv_text(104, HEAD_MY, &AF_M, lxr_fm1_ui_state_page_name(state), T_THEME);
+        if (state->seq_workspace) {
+            fmt_int(pattern + 1, (int32_t)state->seq_pattern + 1);
+            fmt_int(step + 1, (int32_t)state->seq_step + 1);
+            cv_text(158, HEAD_MY, &AF_S, pattern, T_MID);
+            cv_text(194, HEAD_MY, &AF_S, step, T_THEME);
+        }
         cv_blit(0, Y_HEAD);
         return;
     }
