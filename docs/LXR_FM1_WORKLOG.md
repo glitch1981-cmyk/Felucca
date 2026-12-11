@@ -1094,3 +1094,23 @@ Implementation consequence:
 4. Add bounded-queue overflow behavior and host tests for ordering, full/empty transitions, simultaneous press/release, timestamp wrap, block-boundary delivery and playhead-to-step mapping before enabling live REC.
 
 No source behavior was changed in this audit. No tests, target build, linker map or physical FM-1 verification were run.
+
+
+### Follow-up — complete DSP mutation surface audit — 2026-12-11
+
+A further call-path check shows that serializing only sequencer voice triggers would be incomplete.
+
+Confirmed main-task DSP mutation paths:
+- lxr_fm1_seq_dsp_adapter.c::trigger_voice() directly invokes the original Drum/Snare/Cymbal/HiHat trigger functions from sequencer dispatch.
+- lxr_fm1_dsp_automation.c::automation_dispatch() calls apply_lxr_parameter(), which writes directly into live voice, envelope, LFO, transient-generator, mixer and MIDI-override state. The sequencer runtime's default automation apply/restore callbacks reach this bridge from the main-task tick.
+- lxr_fm1_ui_parameter_dispatch.c routes panel parameter changes to lxr_fm1_dsp_apply_sound_parameter() and the velocity/LFO destination setters. These setters also mutate original DSP modulation nodes and parameter state from the UI task.
+- audio.c::audio_block() calls lxr_fm1_render_q15() from ALNK0. The same original DSP objects are therefore read/rendered while main-task automation and UI code can write them.
+
+Implementation consequence:
+- The audio ownership boundary must cover the full DSP mutation surface, not only note triggers: sequencer triggers, sequencer automation apply/restore, UI sound-parameter changes, and velocity/LFO modulation destination changes.
+- Do not queue only voice events and then claim the DSP race is solved. Either route all live DSP mutations through a typed, ordered audio-command queue consumed by ALNK0, or establish and verify a target-specific critical-section protocol that makes each complete mutation atomic relative to ALNK0. The latter must be proven against interrupt priorities and bounded audio deadlines.
+- Preserve UI acknowledgement semantics: queue-full must be reported/retried or otherwise handled explicitly; UI must not silently claim a parameter change succeeded when its command was dropped.
+- Preserve automation ordering relative to note triggers within each sequencer tick. A single ordered command stream is preferable to independent queues if the original dispatcher relies on automation-before-trigger order.
+- The pattern store remains main-task-owned; audio command consumption must not read or write POOL-backed patterns.
+
+This expands the next gate: audit every DSP mutation entrypoint, select one safe serialization mechanism, define queue capacity/overflow policy and command ordering, then add host tests for all command types before connecting live keyboard recording.
