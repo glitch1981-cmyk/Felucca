@@ -927,3 +927,20 @@ Added sequencer-store helpers for the two clear gestures:
 - Both the sequencer-edit test and the new panel-action test are included in CI.
 
 The controller and clear-action modules are host-testable, but they are not yet wired into the live `ui_input()` event stream or LXR screen/LED renderer. The next integration step must preserve the single hardware scan and direct note routing; no flashable UI build is claimed yet.
+
+## 2026-12-11 — LXR voice controls connected to the FM-1 UI
+
+The LXR-only UI path now consumes the existing panel scan without adding a second hardware read:
+
+- Right KNOB 1–4 call the LXR parameter dispatcher for the four values currently displayed. The stock Felucca parameter-edit path is bypassed in LXR mode.
+- ALGORITHM changes the selected LXR voice/track (clamped to the seven original LXR tracks).
+- SELECT changes the voice subpage while EDIT is active.
+- HOME returns to LIVE. EDIT opens the voice editor. ENV, LFO and FX open the original AMP EG, LFO and FILTER pages. The dedicated physical SEL key (B_SCL in the stock source) toggles the second four-parameter bank while editing.
+- LXR mode bypasses Felucca's quick-layer gestures so a held section key cannot accidentally edit a stock Felucca control. The existing direct key-edge scan is left in place.
+- LEDs now indicate LIVE/EDIT, the active ENV/LFO/FILTER section, and bank 2.
+- SAVE and REC are deliberately prevented from invoking Felucca's stock undo/record actions in LXR mode. They remain unassigned until the LXR pattern store and safe clear-confirmation UI are connected.
+- PRESETS is consumed without invoking Felucca preset loading; the LXR preset browser is still pending. SEQ workspace and global/performance pages are also pending.
+- Added a source-level CI audit for the LXR input, page and LED routing.
+- Fixed the target app compile flags to include the pinned upstream LXR Parameters.h path when FELUCCA_LXR=1.
+
+This is an incremental UI integration, not a test-ready full firmware claim. The current screen still renders the four source-derived parameter cards; the sequencer workspace, preset navigation, global pages, automation recording, and connection of the non-destructive clear adapter to the live LXR pattern store remain unfinished. No new GitHub Actions result or physical FM-1 test has been verified for these latest commits.
