@@ -311,6 +311,8 @@ def build_app():
                "-Ifirmware/lxr_fm1/include", "-Ifirmware/lxr/front/LxrAvr",
                "-c", FW / "lxr_fm1" / "src" / (name + ".c"), "-o", obj)
             lxr_ui_objects.append(obj)
+        # Include the compiled LXR UI model in the final production application link.
+        link_objects.extend(lxr_ui_objects)
         if os.environ.get("FELUCCA_LXR_AUDIO_TEST") == "1":
             tc("cc", "-mcpu=r3", "-mfprev1", "-ffp-contract=off", "-std=c11", "-fgnu89-inline",
                "-Os", "-ffunction-sections", "-fdata-sections",
