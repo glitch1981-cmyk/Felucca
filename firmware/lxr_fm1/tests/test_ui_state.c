@@ -70,6 +70,35 @@ int main(void)
 
     assert(state.mode == LXR_FM1_UI_MODE_LIVE);
     assert(state.track == 0u && state.page == 0u && state.bank == 0u);
+    {
+        lxr_fm1_ui_card_t card;
+        assert(strcmp(lxr_fm1_ui_state_page_name(&state), "LIVE") == 0);
+        assert(lxr_fm1_ui_state_card(&state, 0u, &card));
+        assert(card.parameter == PAR_VOL1);
+        assert(strcmp(card.label, "LEVEL") == 0);
+        assert(strcmp(card.value, "  0") == 0);
+        sound_values[PAR_VELOD6_OPEN] = 77u;
+        assert(lxr_fm1_ui_state_turn_algorithm(&state, 6));
+        assert(lxr_fm1_ui_state_card(&state, 1u, &card));
+        assert(card.parameter == PAR_VELOD6_OPEN);
+        assert(strcmp(card.label, "DECAY") == 0);
+        assert(strcmp(card.value, " 77") == 0);
+        assert(lxr_fm1_ui_state_set_mode(&state, LXR_FM1_UI_MODE_EDIT));
+        assert(strcmp(lxr_fm1_ui_state_page_name(&state), "OSC") == 0);
+        assert(lxr_fm1_ui_state_card(&state, 0u, &card));
+        assert(card.parameter == PAR_COARSE6);
+        assert(strcmp(card.label, "Coarse") == 0);
+        assert(!lxr_fm1_ui_state_card(&state, 3u, &card));
+        assert(card.parameter == PAR_NONE);
+        assert(strcmp(card.value, "---") == 0);
+        assert(lxr_fm1_ui_state_turn_algorithm(&state, -6));
+        assert(lxr_fm1_ui_state_turn_select(&state, 2));
+        assert(lxr_fm1_ui_state_set_bank(&state, 1u));
+        assert(lxr_fm1_ui_state_card(&state, 0u, &card));
+        assert(card.parameter == PAR_VEL_DEST_1);
+        assert(strcmp(card.label, "Velocity Dest") == 0);
+        assert(strcmp(card.value, "coa") == 0);
+    }
     /* LIVE is a four-control performance surface: level, decay, cutoff,
      * resonance. Track 7 uses the original open-hat decay parameter. */
     assert(lxr_fm1_ui_state_knob_parameter(&state, 0u) == PAR_VOL1);
