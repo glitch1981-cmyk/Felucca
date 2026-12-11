@@ -446,6 +446,22 @@ static void ui_leds(void)
     }
     for (k = 0; k < NB; k++)
         led_put(nd, panel.btn[k], 1);
+#if FELUCCA_LXR
+    if (lxr_fm1_ui_enabled()) {
+        const lxr_fm1_ui_state_t *state = lxr_fm1_ui_get_state();
+        led_clear(nl, panel.btn[FAM_BTN[fam]]);
+        led_put(nl, panel.btn[B_HOME], state->mode == LXR_FM1_UI_MODE_LIVE);
+        led_put(nl, panel.btn[B_EDIT], state->mode == LXR_FM1_UI_MODE_EDIT);
+        led_put(nl, panel.btn[B_ENV], state->mode == LXR_FM1_UI_MODE_EDIT &&
+                state->page == LXR_FM1_UI_AMP_ENV);
+        led_put(nl, panel.btn[B_LFO], state->mode == LXR_FM1_UI_MODE_EDIT &&
+                state->page == LXR_FM1_UI_LFO);
+        led_put(nl, panel.btn[B_FX], state->mode == LXR_FM1_UI_MODE_EDIT &&
+                state->page == LXR_FM1_UI_FILTER);
+        led_put(nl, panel.btn[B_SCL], state->mode == LXR_FM1_UI_MODE_EDIT &&
+                state->bank != 0u);
+    }
+#endif
     if (song.playing || seq_counting())                 /* playing: PLAY's green, its own LED dark in every mode */
         led_clear(nd, panel.btn[B_PLAY]);
     for (c = 0; c < FM1_NCOL; c++) {
@@ -1706,10 +1722,15 @@ static void ui_input(void)
         }
     }
     if (rec == BT_TAP && !ui.menu && !ui.confirm && !name_on()) {   /* REC pressed in another layer (REC alone: */
-        if (fm1_in.buttons & (1u << panel.btn[B_SEQ]))  /* its layer's tap); nothing in the menu, a dialog or NAME; */
-            step_rec_toggle();                          /* SEQ held: STEP REC / LIVE REC (#256) */
-        else
-            rec_tap();
+#if FELUCCA_LXR
+        if (!lxr_fm1_ui_enabled())
+#endif
+        {
+            if (fm1_in.buttons & (1u << panel.btn[B_SEQ]))  /* its layer's tap); nothing in the menu, a dialog or NAME; */
+                step_rec_toggle();                      /* SEQ held: STEP REC / LIVE REC (#256) */
+            else
+                rec_tap();
+        }
     }
     if ((ui.menu || ui.confirm || name_on()) && ((pressed >> panel.btn[B_PLAY]) & 1u) &&
         (song.playing || chain_busy() || seq_counting()))
@@ -1731,12 +1752,17 @@ static void ui_input(void)
         name_input(notes, oct);
         return;
     }
-    if (save == BT_HOLD && chain_busy())
-        ui_message("STOP TO UNDO");
-    else if (save == BT_HOLD)                                /* SAVE held: undo the last sound load */
-        undo_swap();
-    else if (save == BT_TAP && !ui.confirm)             /* SAVE acts on release (a hold is the undo) */
-        open_family(FAM_SAVE);
+#if FELUCCA_LXR
+    if (!lxr_fm1_ui_enabled())
+#endif
+    {
+        if (save == BT_HOLD && chain_busy())
+            ui_message("STOP TO UNDO");
+        else if (save == BT_HOLD)                            /* SAVE held: undo the last sound load */
+            undo_swap();
+        else if (save == BT_TAP && !ui.confirm)         /* SAVE acts on release (a hold is the undo) */
+            open_family(FAM_SAVE);
+    }
     if (ui.confirm) {                                   /* OCT- cancels, OCT+ does it; nothing else reacts */
         if (oct & 2u) {
             uint32_t kind = ui.confirm;
@@ -1828,12 +1854,17 @@ static void ui_input(void)
                 transport_req = 1;
             break;
         case B_SEQ:
-        case B_REC:                                     /* tap: above; held, its layer (ui_layer.c) */
-        case B_SAVE:
-        case B_FX:                                      /* the layers' buttons: ui_layer.c */
+        case B_FX:
         case B_GLO:
         case B_SCL:
         case B_EDIT:
+#if FELUCCA_LXR
+            if (lxr_fm1_ui_enabled())
+                ui.pg_down |= (uint16_t)(1u << id);
+#endif
+            break;
+        case B_REC:                                     /* tap: above; held, its layer (ui_layer.c) */
+        case B_SAVE:
         case B_HOME:
             break;
         case B_OCTDN:
