@@ -145,3 +145,16 @@ The current FM-1 record helper covers that basic step mutation and pattern-wrap 
 **Concurrency/timing gate:** sequencer voice callbacks currently run in the main task, while `audio_block()` / `lxr_fm1_render_q15()` render from the ALNK0 ISR. Keyboard events originate in that ISR. Before wiring them, the adapter must define safe DSP-trigger ownership and an ordered event handoff with timestamps/playhead reconstruction. Do not call LXR DSP callbacks or mutate the POOL-backed pattern set directly from `keyboard_block()`; do not accept a main-loop queue unless its latency and step-position accuracy are explicitly covered by tests.
 
 This audit is source inspection only. It does not claim that live recording is implemented, that tests/build pass, or that hardware has been verified.
+
+
+### Audio ownership and recording-clock gate — 2026-12-11
+
+The render ownership check confirms that lxr_fm1_render_q15() executes from audio.c's ALNK0 ISR, while lxr_fm1_seq_app_tick(fm1_ms) and its sequencer dispatch execute in the main/UI task. The current DSP adapter directly calls the original voice trigger functions from that main-task dispatch. This must be changed before playback is considered race-safe: LXR voice-state mutations need to be serialized with the renderer, preferably by enqueueing bounded trigger events for consumption at a defined audio CTL-block boundary.
+
+The FM-1 keyboard_block() is already in the ALNK0 audio path and has the resolved track, note, chord and velocity. It can hand voice events to the audio-owned DSP path without crossing tasks, but it must not mutate the POOL-backed LXR pattern set from the ISR. Recording events need an ordered handoff to the main-task pattern owner.
+
+The present LXR clock is advanced from fm1_ms using a floating-point millisecond interval. Although playback exposes per-track step indices and a master-step counter, there is no continuously advancing sample-position contract for reconstructing the exact LXR step/substep at an arbitrary keyboard event timestamp. The optional FM1_INPUT_LAT diagnostic's kb_out_tick is only a latency measurement, not a general recording clock.
+
+Therefore the next implementation gate is: establish a monotonic audio sample clock; map timestamped keyboard events to the LXR per-track playhead with swing, wrap, pattern-change and external-sync behavior; serialize all DSP triggers through the audio ISR; and test bounded queue ordering/overflow plus timestamp-to-step mapping. Only after those tests should live recording, chord/hold/TIE, overdub, count-in and REC indication be connected.
+
+No source code changed in this audit. No test, target-build, linker-map or physical FM-1 pass is claimed.
