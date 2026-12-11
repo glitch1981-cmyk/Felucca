@@ -5,6 +5,7 @@
 #define LXR_FM1_SEQ_APP_H
 
 #include <stdint.h>
+#include "lxr_fm1_sequencer_types.h"
 
 /* Call once after lxr_fm1_dsp_init() has completed. */
 uint8_t lxr_fm1_seq_app_init(void);
@@ -15,3 +16,24 @@ uint8_t lxr_fm1_seq_app_stop(void);
 uint8_t lxr_fm1_seq_app_ready(void);
 
 #endif
+
+/* UI-safe pattern editing API. Fields retain the original LXR 0..127 ranges. */
+typedef enum {
+    LXR_FM1_SEQ_FIELD_VOLUME = 0,
+    LXR_FM1_SEQ_FIELD_NOTE,
+    LXR_FM1_SEQ_FIELD_PROBABILITY,
+    LXR_FM1_SEQ_FIELD_P1_DEST,
+    LXR_FM1_SEQ_FIELD_P1_VALUE,
+    LXR_FM1_SEQ_FIELD_P2_DEST,
+    LXR_FM1_SEQ_FIELD_P2_VALUE
+} lxr_fm1_seq_field_t;
+
+uint8_t lxr_fm1_seq_app_active_pattern(void);
+uint8_t lxr_fm1_seq_app_select_pattern(uint8_t pattern);
+uint8_t lxr_fm1_seq_app_step_read(uint8_t pattern, uint8_t track,
+                                  uint8_t substep, lxr_fm1_step_t *step);
+uint8_t lxr_fm1_seq_app_step_write(uint8_t pattern, uint8_t track,
+                                   uint8_t substep, lxr_fm1_seq_field_t field,
+                                   uint8_t value);
+uint8_t lxr_fm1_seq_app_step_toggle(uint8_t pattern, uint8_t track,
+                                    uint8_t substep);
