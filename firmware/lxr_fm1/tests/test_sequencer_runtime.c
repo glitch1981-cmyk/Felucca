@@ -1,6 +1,25 @@
 #include <assert.h>
 #include <string.h>
 #include "../include/lxr_fm1_sequencer_runtime.h"
+#include "../include/lxr_fm1_dsp_automation.h"
+
+static uint8_t dsp_apply_calls;
+static uint8_t dsp_restore_calls;
+
+void lxr_fm1_dsp_automation_apply_callback(void *context, uint8_t track,
+                                            uint8_t lane, uint8_t destination,
+                                            uint8_t value)
+{
+    (void)context; (void)track; (void)lane; (void)destination; (void)value;
+    ++dsp_apply_calls;
+}
+
+void lxr_fm1_dsp_automation_restore_callback(void *context, uint8_t track,
+                                              uint8_t lane, uint8_t destination)
+{
+    (void)context; (void)track; (void)lane; (void)destination;
+    ++dsp_restore_calls;
+}
 
 typedef struct {
     uint32_t random_calls;
@@ -96,6 +115,8 @@ int main(void)
     lxr_fm1_seq_dispatch_set_tx_filter(&runtime.dispatch, LXR_SEQ_MIDI_TX_NOTE_FILTER);
     assert(lxr_fm1_seq_runtime_start(&runtime, 1000u));
     assert(runtime.playback.running == 1u);
+    assert(runtime.ops.dispatch.automation_apply == lxr_fm1_dsp_automation_apply_callback);
+    assert(runtime.ops.dispatch.automation_restore == lxr_fm1_dsp_automation_restore_callback);
 
     /* The first scheduler tick emits the first active LXR substep. */
     assert(lxr_fm1_seq_runtime_tick(&runtime, 1000u));
