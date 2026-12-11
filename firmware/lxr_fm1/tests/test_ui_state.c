@@ -78,6 +78,12 @@ int main(void)
     assert(lxr_fm1_ui_state_knob_parameter(&state, 3u) == PAR_RESO_1);
     assert(lxr_fm1_ui_state_turn_knob(&state, 0u, 5));
     assert(last_standard_parameter == PAR_VOL1 && last_standard_value == 5u);
+    assert(lxr_fm1_ui_state_turn_knob(&state, 1u, 1));
+    assert(last_standard_parameter == PAR_VELOD1 && last_standard_value == 1u);
+    assert(lxr_fm1_ui_state_turn_knob(&state, 2u, 2));
+    assert(last_standard_parameter == PAR_FILTER_FREQ_1 && last_standard_value == 2u);
+    assert(lxr_fm1_ui_state_turn_knob(&state, 3u, 3));
+    assert(last_standard_parameter == PAR_RESO_1 && last_standard_value == 3u);
     assert(lxr_fm1_ui_state_turn_algorithm(&state, 6));
     assert(state.track == 6u);
     assert(lxr_fm1_ui_state_knob_parameter(&state, 1u) == PAR_VELOD6_OPEN);
@@ -128,7 +134,7 @@ int main(void)
     assert(velocity_destination[0] == PAR_NONE);
     assert(velocity_calls == 1u);
 
-    assert(standard_calls == 3u);
+    assert(standard_calls == 6u);
     assert(lfo_calls == 0u);
     return 0;
 }
