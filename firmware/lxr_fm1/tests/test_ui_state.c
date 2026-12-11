@@ -112,5 +112,6 @@ int main(void)
     assert(velocity_calls == 1u);
 
     assert(standard_calls == 2u);
+    assert(lfo_calls == 0u);
     return 0;
 }
