@@ -97,6 +97,16 @@ int main(void)
 
     assert(lxr_fm1_seq_app_stop() == 1u);
     assert(lxr_fm1_seq_app_running() == 0u);
+
+    /* A panel-created step must pass the original main-step gate and reach
+       the DSP voice adapter on the first sequencer clock tick. */
+    assert(lxr_fm1_seq_app_select_pattern(2u) == 1u);
+    assert(lxr_fm1_seq_app_step_toggle(2u, 0u, 0u) == 1u);
+    assert(lxr_fm1_seq_app_main_step_active(2u, 0u, 0u) == 1u);
+    assert(lxr_fm1_seq_app_start(2000u) == 1u);
+    lxr_fm1_seq_app_tick(2000u);
+    assert(voice_triggers == 1u);
     assert(lxr_fm1_seq_app_stop() == 1u);
+    assert(lxr_fm1_seq_app_running() == 0u);
     return 0;
 }
