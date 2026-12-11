@@ -242,7 +242,7 @@ uint8_t lxr_fm1_ui_state_card(const lxr_fm1_ui_state_t *state,
             {LXR_FM1_SEQ_FIELD_VOLUME, LXR_FM1_SEQ_FIELD_NOTE,
              LXR_FM1_SEQ_FIELD_PROBABILITY, LXR_FM1_SEQ_FIELD_P1_DEST},
             {LXR_FM1_SEQ_FIELD_P1_VALUE, LXR_FM1_SEQ_FIELD_P2_DEST,
-             LXR_FM1_SEQ_FIELD_P2_VALUE, LXR_FM1_SEQ_FIELD_VOLUME}
+             LXR_FM1_SEQ_FIELD_P2_VALUE, LXR_FM1_SEQ_FIELD_NONE}
         };
         static const uint16_t parameters[2][4] = {
             {PAR_STEP_VOLUME, PAR_STEP_NOTE, PAR_STEP_PROB, PAR_P1_DEST},
@@ -320,7 +320,7 @@ uint8_t lxr_fm1_ui_state_turn_knob(lxr_fm1_ui_state_t *state,
             {LXR_FM1_SEQ_FIELD_VOLUME, LXR_FM1_SEQ_FIELD_NOTE,
              LXR_FM1_SEQ_FIELD_PROBABILITY, LXR_FM1_SEQ_FIELD_P1_DEST},
             {LXR_FM1_SEQ_FIELD_P1_VALUE, LXR_FM1_SEQ_FIELD_P2_DEST,
-             LXR_FM1_SEQ_FIELD_P2_VALUE, LXR_FM1_SEQ_FIELD_VOLUME}
+             LXR_FM1_SEQ_FIELD_P2_VALUE, LXR_FM1_SEQ_FIELD_NONE}
         };
         lxr_fm1_step_t step;
         lxr_fm1_seq_field_t field = fields[state->seq_bank][knob];
