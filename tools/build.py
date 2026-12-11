@@ -273,6 +273,7 @@ def build_app():
             "lxr_fm1_sequencer_playback",
             "lxr_fm1_sequencer_clock",
             "lxr_fm1_sequencer_record",
+            "lxr_fm1_automation_bridge",
             "lxr_fm1_sequencer_automation",
             "lxr_fm1_sequencer_dispatch",
             "lxr_fm1_sequencer_runtime",
