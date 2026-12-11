@@ -1407,6 +1407,52 @@ static void layer_lock_input(uint32_t pressed);
 static int page_tap(uint32_t b)
 {
     uint32_t f;
+#if FELUCCA_LXR
+    if (lxr_fm1_ui_enabled()) {
+        lxr_fm1_ui_state_t *state = lxr_fm1_ui_get_state();
+        uint8_t handled = 1u;
+        switch (b) {
+        case B_HOME:
+            (void)lxr_fm1_ui_state_set_mode(state, LXR_FM1_UI_MODE_LIVE);
+            ui.home = 1u;
+            break;
+        case B_EDIT:
+            (void)lxr_fm1_ui_state_set_mode(state, LXR_FM1_UI_MODE_EDIT);
+            ui.home = 0u;
+            break;
+        case B_ENV:
+            (void)lxr_fm1_ui_state_set_mode(state, LXR_FM1_UI_MODE_EDIT);
+            (void)lxr_fm1_ui_state_set_page(state, LXR_FM1_UI_AMP_ENV);
+            ui.home = 0u;
+            break;
+        case B_LFO:
+            (void)lxr_fm1_ui_state_set_mode(state, LXR_FM1_UI_MODE_EDIT);
+            (void)lxr_fm1_ui_state_set_page(state, LXR_FM1_UI_LFO);
+            ui.home = 0u;
+            break;
+        case B_FX:
+            (void)lxr_fm1_ui_state_set_mode(state, LXR_FM1_UI_MODE_EDIT);
+            (void)lxr_fm1_ui_state_set_page(state, LXR_FM1_UI_FILTER);
+            ui.home = 0u;
+            break;
+        case B_SCL:
+            if (state->mode == LXR_FM1_UI_MODE_EDIT)
+                (void)lxr_fm1_ui_state_set_bank(state, (uint8_t)(state->bank ^ 1u));
+            break;
+        case B_SEQ:
+            ui_message("SEQ WORKSPACE NEXT");
+            break;
+        default:
+            handled = 0u;
+            break;
+        }
+        if (handled) {
+            ui.force = 1u;
+            return 1;
+        }
+        return 0;
+    }
+#endif
     if (b == B_EDIT && detail_on()) {                    /* DETAIL (1.5.1): the step's CHANCE RATCH NUDGE VEL back */
         if (chain_busy())
             ui_message("STOP TO EDIT");
@@ -1755,8 +1801,16 @@ static void ui_input(void)
     }
     if (lytap)                                          /* a layer's button acts on release (held: the layer; SEQ's */
         layer_tap(lytap);                               /* on every page since 1.2, its tap the SEQ pages) */
-    if (home == BT_TAP)                                 /* HOME acts on release: a hold opens the menu */
-        home_tap();
+    if (home == BT_TAP) {                              /* HOME acts on release: a hold opens the menu */
+#if FELUCCA_LXR
+        if (lxr_fm1_ui_enabled()) {
+            (void)lxr_fm1_ui_state_set_mode(lxr_fm1_ui_get_state(), LXR_FM1_UI_MODE_LIVE);
+            ui.home = 1u;
+            ui.force = 1u;
+        } else
+#endif
+            home_tap();
+    }
     cursor_fix();                                       /* LEN may have changed (knob, editor, load) */
     for (id = 0; id < 14u; id++) {
         if (!((pressed >> id) & 1u))
@@ -1838,12 +1892,29 @@ static void ui_input(void)
      * pass runs, so one landing after the layer's read went to the page as well: KNOB 1..4 edited the layer's control
      * and the page under it (HOME's sound, motion recorded), PRESETS could load a sound. They stay for the next pass */
     kq |= lay;
-    if (!lay && (s = panel_enc(EN_PRESET)) != 0)
-        presets_turn(s);
-    if (!lay && (s = panel_enc(EN_ALGO)) != 0)     /* ALGORITHM: the selected track, on every page */
-        track_select((uint32_t)clamp((int32_t)song.sel + (s > 0 ? 1 : -1), 0, NTRK - 1));
-    if ((s = glo ? sel : panel_enc(EN_SELECT)) != 0) {   /* SELECT knob = global tempo; */
-        if (!glo && sel_mode() >= SEL_MODW) {         /* MENU > SELECT MODW / VEL (1.5.6, #84): it plays */
+#if FELUCCA_LXR
+    if (lxr_fm1_ui_enabled()) {
+        lxr_fm1_ui_state_t *state = lxr_fm1_ui_get_state();
+        if (!lay)
+            (void)panel_enc(EN_PRESET);                 /* LXR preset-browser routing is kept separate from Felucca presets. */
+        if (!lay && (s = panel_enc(EN_ALGO)) != 0) {
+            (void)lxr_fm1_ui_state_turn_algorithm(state, s);
+            ui.force = 1u;
+        }
+        if ((s = glo ? sel : panel_enc(EN_SELECT)) != 0 &&
+            state->mode == LXR_FM1_UI_MODE_EDIT) {
+            (void)lxr_fm1_ui_state_turn_select(state, s);
+            ui.force = 1u;
+        }
+    } else
+#endif
+    {
+        if (!lay && (s = panel_enc(EN_PRESET)) != 0)
+            presets_turn(s);
+        if (!lay && (s = panel_enc(EN_ALGO)) != 0)     /* ALGORITHM: the selected track, on every page */
+            track_select((uint32_t)clamp((int32_t)song.sel + (s > 0 ? 1 : -1), 0, NTRK - 1));
+        if ((s = glo ? sel : panel_enc(EN_SELECT)) != 0) {   /* SELECT knob = global tempo; */
+            if (!glo && sel_mode() >= SEL_MODW) {         /* MENU > SELECT MODW / VEL (1.5.6, #84): it plays */
             sel_play(sel_mode(), s);
         } else if (!glo && sel_mode() == SEL_PAGE) {   /* MENU > SELECT PAGE (1.5.5, #188): the pages, a detent
                                                          * each (ui.c page_turn); the tempo is GLO + SELECT, CLOCK's
@@ -1860,6 +1931,7 @@ static void ui_input(void)
                 ui_message("BPM LOCKED");
             lock_ms = fm1_ms | 1u;
         }
+        }
     }
     for (k = 0; k < 4u && !kq; k++) {
         const page_t *pg = cur_page();
@@ -1867,6 +1939,18 @@ static void ui_input(void)
         uint64_t held;
         if ((s = panel_enc(EN_K1 + k)) == 0)
             continue;
+#if FELUCCA_LXR
+        if (lxr_fm1_ui_enabled()) {
+            int32_t delta = clamp(s, -127, 127);
+            if (delta != 0 && lxr_fm1_ui_state_turn_knob(
+                    lxr_fm1_ui_get_state(), (uint8_t)k, (int8_t)delta)) {
+                ui.hot_col = (uint8_t)k;
+                ui.hot_t = 40u;
+                ui.force = 1u;
+            }
+            continue;
+        }
+#endif
         if (mom_down())                                 /* (LFO + a knob, MOMENTARY or not: LFO's release opens no page) */
             ui.pg_down &= (uint16_t)~(1u << panel.btn[B_LFO]);
         if ((held = lock_held()) != 0u) {               /* a step held on STEP: KNOB k locks (parameter locks) */
