@@ -676,3 +676,27 @@ Validation boundary:
 - No full target firmware build or physical FM-1 test is claimed.
 
 Next exact task: obtain and inspect the fresh GCC/Clang CI result, fix any test/compiler failures, then build the LXR page descriptor/cache adapter for the existing Felucca renderer and route the existing normalized input events through the existing UI loop. No parallel renderer/scanner.
+
+
+## 2026-12-11 — LIVE/EDIT four-card presentation adapter added
+
+Extended the existing LXR UI state module with a renderer-facing card contract, without adding any Felucca UI loop or second renderer:
+
+- `lxr_fm1_ui_state_page_name()` resolves LIVE or the selected original voice-page title.
+- `lxr_fm1_ui_state_card()` resolves one of the four FM-1 knob cards to its original LXR parameter ID, source-derived label, raw current value and compact original three-character formatted value.
+- The adapter respects LIVE vs EDIT, selected track, the two 4-slot banks, per-voice page layouts and empty slots. Special modulation target values are read from the UI parameter context rather than incorrectly treated as DSP sound bytes.
+- Added tests for LIVE card values, Open HH's separate decay parameter, EDIT page titles, original OSC labels, empty slots and a modulation-target value rendered from the original target index.
+- Updated `test_ui_state.sh` to compile the value formatter into the same host test, so the existing GCC/Clang workflow covers this adapter through its existing UI-state step.
+
+Changed:
+- `firmware/lxr_fm1/include/lxr_fm1_ui_state.h`
+- `firmware/lxr_fm1/src/lxr_fm1_ui_state.c`
+- `firmware/lxr_fm1/tests/test_ui_state.c`
+- `firmware/lxr_fm1/test_ui_state.sh`
+
+Validation boundary:
+- The adapter and assertions are committed; no fresh Actions run is available for the latest commits yet, so no test pass is claimed.
+- This is a data/presentation adapter only. It is not yet wired into `ui_draw.c`, `ui_input.c`, `felucca.c` or the target build's UI source list.
+- No visible FM-1 screen, full target firmware build, or physical-device test is claimed.
+
+Next exact task: integrate this card adapter into the existing four-card draw path under `FELUCCA_LXR`, with an LXR-specific header/page title while preserving the standard Felucca UI when the option is off. Then intercept normalized ALGORITHM/SELECT/KNOB/OCT± events once in the existing input loop, and only after that add contextual button mappings.
