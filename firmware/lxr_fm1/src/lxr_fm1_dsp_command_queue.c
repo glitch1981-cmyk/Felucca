@@ -13,6 +13,19 @@ static uint8_t command_type_valid(uint8_t type)
                      type <= LXR_FM1_DSP_COMMAND_UI_MOD_DESTINATION);
 }
 
+static void command_copy(lxr_fm1_dsp_command_t *destination,
+                          const lxr_fm1_dsp_command_t *source)
+{
+    destination->type = source->type;
+    destination->track = source->track;
+    destination->lane = source->lane;
+    destination->destination = source->destination;
+    destination->value = source->value;
+    destination->note = source->note;
+    destination->volume = source->volume;
+    destination->parameter = source->parameter;
+}
+
 void lxr_fm1_dsp_command_queue_init(lxr_fm1_dsp_command_queue_t *queue)
 {
     if (queue == 0)
@@ -37,7 +50,7 @@ lxr_fm1_dsp_queue_result_t lxr_fm1_dsp_command_queue_push(
         LXR_FM1_DSP_COMMAND_QUEUE_CAPACITY)
         return LXR_FM1_DSP_QUEUE_FULL;
 
-    queue->slots[write_index & QUEUE_MASK] = *command;
+    command_copy(&queue->slots[write_index & QUEUE_MASK], command);
     QUEUE_COMPILER_BARRIER();
     queue->write_index = write_index + 1u;
     return LXR_FM1_DSP_QUEUE_OK;
@@ -59,7 +72,7 @@ lxr_fm1_dsp_queue_result_t lxr_fm1_dsp_command_queue_pop(
         return LXR_FM1_DSP_QUEUE_EMPTY;
 
     QUEUE_COMPILER_BARRIER();
-    *command = queue->slots[read_index & QUEUE_MASK];
+    command_copy(command, &queue->slots[read_index & QUEUE_MASK]);
     QUEUE_COMPILER_BARRIER();
     queue->read_index = read_index + 1u;
     return LXR_FM1_DSP_QUEUE_OK;
