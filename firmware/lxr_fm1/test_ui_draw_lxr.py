@@ -19,6 +19,8 @@ required = [
     "lxr_fm1_seq_app_step_read",
     "lxr_fm1_step_is_active",
     "lxr_fm1_step_volume",
+    "lxr_fm1_seq_app_main_step_active",
+    "!main_enabled ? T_RAISE",
     "state->seq_step / LXR_SEQ_SUBSTEPS",
     "cv_blit(0, graph_y())",
 ]
