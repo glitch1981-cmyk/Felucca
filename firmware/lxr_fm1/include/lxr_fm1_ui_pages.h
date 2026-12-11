@@ -57,5 +57,11 @@ uint16_t lxr_fm1_ui_page_knob_parameter(const lxr_fm1_ui_page_desc_t *page,
                                         uint8_t bank,
                                         uint8_t knob);
 
+/* Original LXR front-panel names, resolved per voice/page/slot. Empty source
+ * slots return an empty label; track names distinguish the two hi-hat parts. */
+const char *lxr_fm1_ui_track_name(uint8_t track);
+const char *lxr_fm1_ui_page_parameter_label(uint8_t track, uint8_t page,
+                                            uint8_t slot);
+const char *lxr_fm1_ui_live_parameter_label(uint8_t knob);
 
 #endif
