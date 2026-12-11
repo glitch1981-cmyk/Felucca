@@ -19,7 +19,9 @@ checks = {
         "LXR_SEQ_DEFAULT_NOTE", "LXR_SEQ_NO_AUTOMATION")),
     "application exposes init/start/stop/tick": all(x in HEADER for x in (
         "lxr_fm1_seq_app_init", "lxr_fm1_seq_app_start",
-        "lxr_fm1_seq_app_stop", "lxr_fm1_seq_app_tick")),
+        "lxr_fm1_seq_app_stop", "lxr_fm1_seq_app_tick",
+        "lxr_fm1_seq_app_step_read", "lxr_fm1_seq_app_step_write",
+        "lxr_fm1_seq_app_step_toggle", "lxr_fm1_seq_app_select_pattern")),
     "main initializes sequencer immediately after normal-path DSP/audio init": "audio_init();\n#if FELUCCA_LXR\n    (void)lxr_fm1_seq_app_init();" in MAIN,
     "main services sequencer directly after UI input in the normal task": "        ui_input();\n        lxr_fm1_seq_app_tick(fm1_ms);" in MAIN,
     "audio ISR does not call sequencer runtime": "lxr_fm1_seq_app_tick" not in AUDIO and "lxr_fm1_seq_runtime_tick" not in AUDIO,
