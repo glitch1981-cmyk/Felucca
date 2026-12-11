@@ -221,10 +221,14 @@ int main(void)
     assert(lxr_fm1_ui_state_enter_seq(&state));
     assert(state.seq_workspace == 1u);
     assert(strcmp(lxr_fm1_ui_state_page_name(&state), "SEQ") == 0);
+    assert(state.seq_bank == 0u);
     ui_test_step.volume = 0u;
     ui_test_step.note = 63u;
     ui_test_step.probability = 127u;
     ui_test_step.param1_value = 12u;
+    ui_test_step.param1_number = LXR_SEQ_NO_AUTOMATION;
+    ui_test_step.param2_value = 34u;
+    ui_test_step.param2_number = LXR_SEQ_NO_AUTOMATION;
     {
         lxr_fm1_ui_card_t seq_card;
         assert(lxr_fm1_ui_state_card(&state, 0u, &seq_card));
@@ -236,6 +240,20 @@ int main(void)
         assert(state.seq_step == 3u);
         assert(lxr_fm1_ui_state_toggle_seq_step(&state));
         assert(lxr_fm1_step_is_active(&ui_test_step));
+        assert(lxr_fm1_ui_state_turn_knob(&state, 3u, 1));
+        assert(ui_test_step.param1_number == 1u);
+        assert(lxr_fm1_ui_state_toggle_seq_bank(&state));
+        assert(state.seq_bank == 1u);
+        assert(lxr_fm1_ui_state_card(&state, 0u, &seq_card));
+        assert(strcmp(seq_card.label, "P1 VALUE") == 0);
+        assert(lxr_fm1_ui_state_turn_knob(&state, 0u, 5));
+        assert(ui_test_step.param1_value == 17u);
+        assert(lxr_fm1_ui_state_card(&state, 1u, &seq_card));
+        assert(strcmp(seq_card.label, "P2 DEST") == 0);
+        assert(lxr_fm1_ui_state_turn_knob(&state, 1u, 1));
+        assert(ui_test_step.param2_number == 1u);
+        assert(lxr_fm1_ui_state_turn_knob(&state, 2u, 5));
+        assert(ui_test_step.param2_value == 39u);
         assert(lxr_fm1_ui_state_turn_seq_pattern(&state, 1));
         assert(state.seq_pattern == 1u);
         assert(lxr_fm1_ui_state_leave_seq(&state));
