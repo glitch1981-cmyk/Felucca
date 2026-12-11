@@ -72,14 +72,14 @@ for required in lxr_fm1_rng_init lxr_fm1_rng32; do
         exit 1
     fi
 done
-for forbidden in isr_alnk0 GPIO trigger_isGateModeOn trigger_triggerVoice trigger_tickPhaseCounter voiceControl_noteOff seq_tick seq_getBpm sampleMemory_ calcUserSampleOsc __get_APSR; do
+for forbidden in isr_alnk0 GPIO trigger_isGateModeOn trigger_triggerVoice trigger_tickPhaseCounter voiceControl_noteOff seq_tick seq_getBpm sampleMemory_ calcUserSampleOsc __get_APSR Drum_trigger Snare_trigger Cymbal_trigger HiHat_trigger; do
     if grep -q "$forbidden" "$OUT/undefined-symbols.txt"; then
         echo "error: excluded platform/sample dependency remains unresolved: $forbidden" >&2
         exit 1
     fi
 done
 
-echo "PASS: complete six-voice LXR DSP and CPU0 ALNK0 host compiled and relocatably linked for pi32v2."
+echo "PASS: six-voice LXR DSP, CPU0 ALNK0 host, sequencer runtime and seven-track DSP trigger adapter compiled and relocatably linked for pi32v2."
 echo "Remaining external symbols (app fault/vector hooks, C runtime and production RNG):"
 cat "$OUT/undefined-symbols.txt"
 echo "NOTE: this is not a final application link, flashable image, timing proof or physical-device test."
