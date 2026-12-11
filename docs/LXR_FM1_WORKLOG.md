@@ -16,7 +16,7 @@ This file is the durable handoff point for continuing work without relying on ch
 ## Current project snapshot — 2026-12-11
 
 - Active repository/branch: `glitch1981-cmyk/Felucca` / `lxr-v1-fm1` only.
-- Latest recorded implementation milestone: `f982594afb132acda5e50b9e6f9a7f16a62d89b7` — added CI coverage for the original LXR modulation target table; run not yet observed.
+- Latest recorded implementation milestone: `063f7a5d03d75fde8d8c2c00d6d54369ab4b31a8` — ported original LXR parameter datatype/range handling and fixed menu selector bounds.
 - Journal synchronization commit after that milestone: `6abd194024073a16b50f3d12526df532de30a373`. The live branch head is checked when resuming; this snapshot tracks the last substantive milestone rather than trying to record its own future commit.
 - Pinned original LXR source: `SonicPotions/LXR@dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`.
 - Latest completed milestone: FM-1 panel/UI foundation source audit and architecture documentation. No LXR UI pages or event adapter have been implemented yet.
@@ -407,3 +407,47 @@ Validation boundary:
 - No new target firmware build or physical FM-1 test is claimed.
 
 Next: bind the four FM-1 main knobs to the active page's four descriptor slots (bank 0/1 for all eight original slots), route encoder deltas through this parameter-dispatch adapter, and add host tests for knob-to-parameter selection and 0–127 value bounds. Then integrate the normalized panel/key events into the existing `ui_input()` path. Keep the original DSP build and physical audio validation gates separate.
+
+
+## 2026-12-11 — original LXR parameter datatypes, ranges and knob adjustment
+
+Added the source-derived parameter type table and exact encoder adjustment logic:
+
+- firmware/lxr_fm1/include/lxr_fm1_ui_parameter_types.h
+- firmware/lxr_fm1/src/lxr_fm1_ui_parameter_types.c
+- firmware/lxr_fm1/tests/test_ui_parameter_types.c
+- firmware/lxr_fm1/test_ui_parameter_types.sh
+- firmware/lxr_fm1/test_parameter_types_source.py
+- Added the corresponding GCC/Clang host test and upstream source-audit workflow steps.
+
+Ported all 273 entries from original parameter_dtypes[NUM_PARAMS], preserving the encoded datatype and menu ID for each parameter. The source table was compared entry-by-entry with the pinned menu.c: all 273 type/menu codes match. All 14 menu option counts also match MenuText.h. WAV/sample menu extensions are intentionally excluded; the FM-1 LXR port has no sample playback.
+
+The adjustment routine follows the original menu's raw uint8 increment and per-type behavior:
+- 0–127, 0–255, 1–16, 0–15 and binary values;
+- menu selections with their original menu-specific option counts;
+- voice-specific LFO/velocity target ranges;
+- 1–6 LFO voice selection;
+- 0–204 automation target selection;
+- original PM63/PM100/note-name raw-value behavior.
+
+One safety correction is deliberate: MenuText stores a count, but the AVR menu parser can allow the count itself as a selection index, while the renderer reads array[index + 1]. FM-1 clamps to count - 1 to avoid reading one item beyond the final menu label. This is documented in the source and covered by tests.
+
+Added lxr_fm1_ui_adjust_and_apply_parameter(): it derives the correct voice range for target selectors, applies the original datatype adjustment, then routes the resulting value through the direct DSP parameter setter. This is the intended four-knob edit path; the lower-level apply function remains available when a caller already has an adjusted value.
+
+### Original-value table boundary fix
+
+A source enum comparison found that PAR_MIDI_NOTE7 is parameter ID 227 and END_OF_SOUND_PARAMETERS is 228. The previous FM-1 original-CC value table had only 227 slots (0–226), which would omit the open-hat note override baseline. Fixed:
+- LXR_FM1_AUTOMATION_VALUE_COUNT is now 228;
+- midiParser_originalCcValues uses that shared count;
+- dsp_init.c has a compile-time assertion that the value table matches END_OF_SOUND_PARAMETERS;
+- direct UI sound edits update the original raw CC value and then call modNode_originalValueChanged().
+
+The automation step-target whitelist still intentionally excludes parameter 227 if it is not in the original modTargets[] list; expanding storage does not make a previously unsupported automation destination valid.
+
+Validation boundary:
+- Static source comparison confirms all 273 parameter type codes and all menu counts.
+- Host tests cover representative value types, wrap/clamp behavior, special selector ranges, LFO gap switching, and direct DSP routing.
+- New tests are wired into CI, but the GitHub connection has not produced check runs for these API-created commits. No new test pass is claimed.
+- The direct parameter path is not yet wired to the physical FM-1 encoders; no target build or hardware test is claimed.
+
+Next: bind the four main encoder roles to page slots 0–3 or 4–7, using the page's active bank (contextual OCT−/OCT+), and route encoder deltas through lxr_fm1_ui_adjust_and_apply_parameter(). Add tests for all four knob slots, both banks and empty slots. Then connect normalized FM-1 panel events to this tested adapter.
