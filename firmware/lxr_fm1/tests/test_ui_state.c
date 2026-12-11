@@ -233,7 +233,7 @@ int main(void)
         lxr_fm1_ui_card_t seq_card;
         assert(lxr_fm1_ui_state_card(&state, 0u, &seq_card));
         assert(strcmp(seq_card.label, "VOLUME") == 0);
-        assert(strcmp(seq_card.value, "000") == 0);
+        assert(strcmp(seq_card.value, "  0") == 0);
         assert(lxr_fm1_ui_state_turn_knob(&state, 0u, 5));
         assert(lxr_fm1_step_volume(&ui_test_step) == 5u);
         assert(lxr_fm1_ui_state_card(&state, 3u, &seq_card));
