@@ -1,12 +1,7 @@
 #!/usr/bin/env python3
-"""Check that every active original LXR modulation target has an FM-1 DSP path,
-except the six velocity-destination selectors which require the dedicated
-front-panel/modNode_setDestination protocol and are intentionally rejected by
-the CC/CC2 automation bridge.
-"""
+"""Audit the original LXR modulation target list against the FM-1 DSP bridge."""
 from pathlib import Path
 import re
-import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 UPSTREAM = ROOT / "firmware" / "lxr"
@@ -16,14 +11,16 @@ DSP = ROOT / "firmware" / "lxr_fm1" / "src" / "lxr_fm1_dsp_automation.c"
 
 
 def uncomment(text: str) -> str:
-    text = re.sub(r"/\*[\s\S]*?\*/", "", text)
-    return re.sub(r"//.*?$", "", text, flags=re.MULTILINE)
+    # Strip // first: the original source has comment lines beginning with //**,
+    # which otherwise look like the start of a /* ... */ block to a naive regex.
+    text = re.sub(r"//.*?$", "", text, flags=re.MULTILINE)
+    return re.sub(r"/\\*[\\s\\S]*?\\*/", "", text)
 
 
 target_source = uncomment(TARGETS.read_text(encoding="utf-8"))
 array_start = target_source.index("modTargets[]")
 array_end = target_source.index("};", array_start)
-target_names = set(re.findall(r"\bPAR_[A-Z0-9_]+\b", target_source[array_start:array_end]))
+target_names = set(re.findall(r"\\bPAR_[A-Z0-9_]+\\b", target_source[array_start:array_end]))
 target_names.discard("PAR_NONE")
 if len(target_names) != 204:
     raise SystemExit(f"expected 204 unique active UI targets, found {len(target_names)}")
@@ -32,13 +29,13 @@ dsp_source = DSP.read_text(encoding="utf-8")
 dispatch_start = dsp_source.index("static uint8_t apply_lxr_parameter")
 dispatch_end = dsp_source.index("static uint8_t automation_dispatch", dispatch_start)
 dispatch = dsp_source[dispatch_start:dispatch_end]
-supported = set(re.findall(r"\bcase\s+(PAR_[A-Z0-9_]+)", dispatch))
+supported = set(re.findall(r"\\bcase\\s+(PAR_[A-Z0-9_]+)", dispatch))
 
 # These original parameter families are dispatched by bounded contiguous ranges.
 for family in ("WAVE_LFO", "RETRIGGER_LFO", "SYNC_LFO", "OFFSET_LFO"):
     first = f"PAR_{family}1"
     last = f"PAR_{family}6"
-    if re.search(rf"parameter\s*>=\s*{first}\s*&&\s*parameter\s*<=\s*{last}", dispatch):
+    if re.search(rf"parameter\\s*>=\\s*{first}\\s*&&\\s*parameter\\s*<=\\s*{last}", dispatch):
         supported.update(f"PAR_{family}{voice}" for voice in range(1, 7))
 
 unsupported = target_names - supported
