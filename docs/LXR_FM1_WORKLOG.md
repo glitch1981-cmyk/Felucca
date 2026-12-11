@@ -16,7 +16,7 @@ This file is the durable handoff point for continuing work without relying on ch
 ## Current project snapshot — 2026-12-11
 
 - Active repository/branch: `glitch1981-cmyk/Felucca` / `lxr-v1-fm1` only.
-- Latest recorded source/audit milestone: `73c63c28c94683526d93f44cdf5bb3d29b470e13` — `docs: record original LXR and FM-1 control audit`.
+- Latest recorded implementation milestone: `d5ec9d75edd84ccf72e1ad14638161d524376db7` — `ci: test LXR FM-1 UI page descriptors` (adds the descriptor test to CI; run not yet observed).
 - Journal synchronization commit after that milestone: `6abd194024073a16b50f3d12526df532de30a373`. The live branch head is checked when resuming; this snapshot tracks the last substantive milestone rather than trying to record its own future commit.
 - Pinned original LXR source: `SonicPotions/LXR@dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`.
 - Latest completed milestone: FM-1 panel/UI foundation source audit and architecture documentation. No LXR UI pages or event adapter have been implemented yet.
@@ -276,3 +276,31 @@ Verified physical/input facts:
 ### Next exact implementation gate
 
 Build the LXR UI adapter/state model around normalized panel/key events. Before writing event code, finish a source-grounded descriptor for all seven LXR track views and page groups, including Voice 7's open-hat-specific decay/channel/note behavior. Then add host tests for track/page selection, main-step/substep/pattern context, key-edge routing, parameter bounds and preservation of normal non-LXR key input. Only after those pass should the adapter be hooked into the existing `ui_input()` path and renderer. This remains an implementation plan, not completed UI code; no physical FM-1 control test is claimed.
+
+
+## 2026-12-11 — source-derived LXR voice/page descriptor table added
+
+Added the first LXR UI data layer, without changing the audio/DSP path or the Felucca base UI:
+- `firmware/lxr_fm1/include/lxr_fm1_ui_pages.h`
+- `firmware/lxr_fm1/src/lxr_fm1_ui_pages.c`
+- `firmware/lxr_fm1/tests/test_ui_pages.c`
+- `firmware/lxr_fm1/test_ui_pages.sh`
+- Updated `.github/workflows/lxr-fm1-host-checks.yml` to run the descriptor test under GCC and Clang.
+
+The descriptor table is derived from the pinned original `front/LxrAvr/Menu/menuPages.h` and uses the original parameter enum from `front/LxrAvr/Parameters.h`. It preserves all eight parameter slots per voice page so the FM-1 can expose the original first and second four-control banks without dropping fields.
+
+Covered profiles:
+- Drum voices 1–3: oscillator, amp EG, modulation/velocity, FM, transient, filter, LFO and mix.
+- Snare/clap: its unique noise/mix/wave oscillator page, repeat envelope, intentionally empty FM page, transient, filter, LFO and mix.
+- Cymbal: cymbal oscillator/envelope, velocity page, two-oscillator FM page, transient, filter, LFO and mix.
+- Closed and open hi-hat: shared engine parameters but distinct closed/open decay; the open-hat view uses MIDI channel/note slot 7 as in the original page table.
+- Global's two populated pages, performance, step, Euclid, pattern settings, recording and SOM pages.
+
+Validation performed during authoring:
+- Verified every literal parameter enum symbol and each generated Drum 1–3 parameter symbol against the pinned original `Parameters.h`; no missing enum names.
+- An isolated host compiler smoke test passed for the token-pasting macros used to generate the repeated voice-specific parameter IDs.
+- Added a full C host test for page availability, invalid indices, intentional blank slots, the separate closed/open hat fields, and representative global/sequencer page fields.
+- The new CI step is present, but the GitHub API currently shows no check run/status for the new workflow commit. Therefore the full descriptor C test is **not yet reported as passing**. Do not infer success from the workflow edit.
+- This descriptor module is not yet wired into the live `ui_input()` / `ui_draw()` path and is not part of the diagnostic target firmware build. No hardware UI test is claimed.
+
+Next: implement and host-test the LXR UI state/event adapter using these descriptors: seven-track selection, voice page and four-parameter bank navigation, global/step/performance contexts, 16 main-step and eight-substep key contexts, eight patterns, and passthrough of normal keyboard notes outside LXR sequencer context. Then connect it through the existing FM-1 normalized input and render path without a second scanner or duplicate encoder consumption.
