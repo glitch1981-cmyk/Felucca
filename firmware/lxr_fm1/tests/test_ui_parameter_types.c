@@ -1,3 +1,5 @@
+/* Copyright 2013 Julian Schmidt. Assertions cover LXR parameter type/range semantics.
+ * See LICENSES/LXR.txt for the applicable upstream terms. */
 #include <assert.h>
 #include <stdint.h>
 #include "lxr_fm1_ui_parameter_types.h"
