@@ -19,8 +19,8 @@ checks = {
     "application exposes init/start/stop/tick": all(x in HEADER for x in (
         "lxr_fm1_seq_app_init", "lxr_fm1_seq_app_start",
         "lxr_fm1_seq_app_stop", "lxr_fm1_seq_app_tick")),
-    "main initializes sequencer after DSP/audio init": MAIN.index("audio_init();") < MAIN.index("lxr_fm1_seq_app_init();"),
-    "main services sequencer from the UI task": "lxr_fm1_seq_app_tick(fm1_ms);" in MAIN and MAIN.index("ui_input();", MAIN.index("for (;;)")) < MAIN.index("lxr_fm1_seq_app_tick(fm1_ms);"),
+    "main initializes sequencer immediately after normal-path DSP/audio init": "audio_init();\\n#if FELUCCA_LXR\\n    (void)lxr_fm1_seq_app_init();" in MAIN,
+    "main services sequencer directly after UI input in the normal task": "        ui_input();\\n        lxr_fm1_seq_app_tick(fm1_ms);" in MAIN,
     "audio ISR does not call sequencer runtime": "lxr_fm1_seq_app_tick" not in AUDIO and "lxr_fm1_seq_runtime_tick" not in AUDIO,
     "final app build compiles all sequencer/runtime adapters": all(x in BUILD for x in (
         "lxr_fm1_sequencer_edit", "lxr_fm1_sequencer_playback",
