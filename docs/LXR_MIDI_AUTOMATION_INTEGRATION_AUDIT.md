@@ -225,3 +225,10 @@ The implemented source-derived subset currently covers:
 The adapter calls original LXR setters where the source does (filter, envelope, distortion, transient, and LFO paths), preserves normalized 0..127 conversions and the original decimation/pitch mappings, and calls `modNode_originalValueChanged()` after a successful dispatch. Velocity target selectors 149–154 remain rejected. The monolithic MIDI parser remains excluded.
 
 **Important limits:** this is a supported-target subset, not full coverage of the 198 UI automation targets. The sixth coarse oscillator-frequency selector is not handled because the pinned original CC handler has no matching case; audio-routing and other still-unimplemented targets remain rejected even if the generic destination encoder recognizes them. The sequencer runtime exposes callback injection; an application still needs to assign `lxr_fm1_dsp_automation_apply_callback` and `lxr_fm1_dsp_automation_restore_callback` in its dispatch ops. The current diagnostic app does not yet instantiate the sequencer runtime. CI has not yet run against this newest commit, and no physical FM-1 test is claimed.
+
+
+## Sequencer runtime callback binding — 2026-12-11
+
+The sequencer runtime now installs the DSP automation apply/restore callbacks automatically when the application does not supply overrides. This closes the previous gap where the DSP adapter existed but the runtime could silently receive null automation callbacks. Explicit callbacks remain injectable for host tests and alternate application integrations.
+
+The runtime host test now verifies that default binding occurs, a triggered step invokes the apply callback, and resetting the track invokes the restore callback. This test uses test doubles for the DSP callbacks; it verifies runtime wiring, not actual DSP parameter mutation. The target DSP object is part of the pi32v2 relocatable link closure. This latest change has not yet been observed in a fresh CI run.
