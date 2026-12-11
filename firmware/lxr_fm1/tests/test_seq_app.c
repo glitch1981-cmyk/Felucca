@@ -43,6 +43,7 @@ int main(void)
     assert(lxr_fm1_seq_app_start(1000u) == 0u);
     assert(lxr_fm1_seq_app_init() == 1u);
     assert(lxr_fm1_seq_app_ready() == 1u);
+    assert(lxr_fm1_seq_app_running() == 0u);
 
     /* The UI adapter exposes real LXR step data without leaking storage pointers. */
     assert(lxr_fm1_seq_app_active_pattern() == 0u);
@@ -65,6 +66,12 @@ int main(void)
     assert(lxr_fm1_seq_app_step_write(0u, 0u, 0u,
            LXR_FM1_SEQ_FIELD_P1_VALUE, 127u) == 1u);
     assert(lxr_fm1_seq_app_step_write(0u, 0u, 0u,
+           LXR_FM1_SEQ_FIELD_NOTE, 128u) == 0u);
+    assert(lxr_fm1_seq_app_step_write(0u, 0u, 0u,
+           LXR_FM1_SEQ_FIELD_PROBABILITY, 255u) == 0u);
+    assert(lxr_fm1_seq_app_step_write(0u, 0u, 0u,
+           LXR_FM1_SEQ_FIELD_P2_DEST, 254u) == 0u);
+    assert(lxr_fm1_seq_app_step_write(0u, 0u, 0u,
            (lxr_fm1_seq_field_t)99, 1u) == 0u);
     assert(lxr_fm1_seq_app_step_read(LXR_SEQ_NUM_PATTERNS, 0u, 0u, &step) == 0u);
     assert(lxr_fm1_seq_app_select_pattern(1u) == 1u);
@@ -72,6 +79,7 @@ int main(void)
 
     /* An empty power-on pattern must never fire any of the seven DSP voices. */
     assert(lxr_fm1_seq_app_start(1000u) == 1u);
+    assert(lxr_fm1_seq_app_running() == 1u);
     assert(lxr_fm1_seq_app_select_pattern(2u) == 0u); /* no live pattern switch mid-run */
     lxr_fm1_seq_app_tick(1000u);
     lxr_fm1_seq_app_tick(1025u);
@@ -80,6 +88,7 @@ int main(void)
     assert(voice_triggers == 0u);
 
     assert(lxr_fm1_seq_app_stop() == 1u);
+    assert(lxr_fm1_seq_app_running() == 0u);
     assert(lxr_fm1_seq_app_stop() == 1u);
     return 0;
 }
