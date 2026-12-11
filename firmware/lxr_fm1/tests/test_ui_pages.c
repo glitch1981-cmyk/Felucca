@@ -1,4 +1,5 @@
-#include <assert.h>
+/* Copyright 2013 Julian Schmidt. These assertions cover source-derived LXR
+ * page mappings; see LICENSES/LXR.txt for the applicable upstream terms. */
 #include <stddef.h>
 #include "lxr_fm1_ui_pages.h"
 
