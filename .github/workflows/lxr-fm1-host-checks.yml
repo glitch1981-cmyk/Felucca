@@ -141,6 +141,11 @@ jobs:
           CC: ${{ matrix.compiler == 'clang' && 'clang' || 'gcc' }}
         run: sh firmware/lxr_fm1/test_sequencer_runtime.sh
 
+      - name: Verify LXR sequencer tracks trigger the correct original DSP voices
+        env:
+          CC: ${{ matrix.compiler == 'clang' && 'clang' || 'gcc' }}
+        run: sh firmware/lxr_fm1/test_seq_dsp_adapter.sh
+
       - name: Render all six original LXR voices through the mixer
         if: matrix.compiler == 'clang'
         env:
