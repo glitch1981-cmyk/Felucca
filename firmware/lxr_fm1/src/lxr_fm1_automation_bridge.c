@@ -51,7 +51,8 @@ void lxr_fm1_automation_bridge_restore(void *bridge_context,
         (lxr_fm1_automation_bridge_t *)bridge_context;
     (void)track;
     (void)lane;
-    if (bridge == 0 || bridge->original_cc_values == 0)
+    if (bridge == 0 || bridge->original_cc_values == 0 ||
+        !lxr_fm1_seq_automation_destination_supported(destination))
         return;
     (void)dispatch_value(bridge, destination,
                          bridge->original_cc_values[destination], 0u);
