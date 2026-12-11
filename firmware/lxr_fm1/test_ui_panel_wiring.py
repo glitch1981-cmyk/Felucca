@@ -4,6 +4,8 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[2]
 ui = (root / "firmware/src/ui_input.c").read_text()
+ui_core = (root / "firmware/src/ui.c").read_text()
+draw = (root / "firmware/src/ui_draw.c").read_text()
 build = (root / "tools/build.py").read_text()
 
 required_ui = (
@@ -28,6 +30,20 @@ required_ui = (
 missing = [token for token in required_ui if token not in ui]
 if missing:
     raise SystemExit("missing LXR panel/UI routing: " + ", ".join(missing))
+
+required_drawing = (
+    '#include "../lxr_fm1/include/lxr_fm1_seq_app.h"',
+    "static void draw_lxr_seq_graph(",
+    "static void draw_lxr_seq_footer(",
+    "LXR_SEQ_SUBSTEPS",
+    "lxr_fm1_seq_app_step_read(",
+    "draw_lxr_seq_graph(state)",
+)
+missing_drawing = [token for token in required_drawing
+                   if token not in (ui_core if token.startswith("#include") else draw)]
+if missing_drawing:
+    raise SystemExit("missing LXR sequencer drawing integration: " +
+                     ", ".join(missing_drawing))
 
 if '"-Ifirmware/lxr/front/LxrAvr"' not in build:
     raise SystemExit("LXR app compile is missing the upstream Parameters.h include path")
