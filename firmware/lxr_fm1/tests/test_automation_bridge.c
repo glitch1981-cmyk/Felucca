@@ -1,6 +1,7 @@
 #include <assert.h>
 #include <string.h>
 #include "../include/lxr_fm1_automation_bridge.h"
+#include "../include/MidiParser.h"
 
 typedef struct {
     uint8_t calls;
@@ -32,7 +33,7 @@ static void notify(void *context, uint16_t parameter_number)
 
 int main(void)
 {
-    uint8_t originals[LXR_FM1_AUTOMATION_VALUE_COUNT] = {0};
+    uint8_t originals[LXR_FM1_MIDI_CC_VALUE_COUNT] = {0};
     lxr_fm1_automation_bridge_t bridge;
     mock_t mock;
     memset(&mock, 0, sizeof(mock));
