@@ -246,7 +246,7 @@ uint8_t lxr_fm1_ui_state_card(const lxr_fm1_ui_state_t *state,
         card->value[0] = (char)('0' + value / 100u);
         card->value[1] = (char)('0' + (value / 10u) % 10u);
         card->value[2] = (char)('0' + value % 10u);
-        card->value[3] = '\\0';
+        card->value[3] = '\0';
         return 1u;
     }
 
