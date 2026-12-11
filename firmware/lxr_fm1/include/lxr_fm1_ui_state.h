@@ -7,6 +7,15 @@
 #include <stdint.h>
 #include "lxr_fm1_ui_parameter_dispatch.h"
 
+#define LXR_FM1_UI_CARD_TEXT_LENGTH 4u
+
+typedef struct {
+    uint16_t parameter;
+    uint8_t raw_value;
+    const char *label;
+    char value[LXR_FM1_UI_CARD_TEXT_LENGTH];
+} lxr_fm1_ui_card_t;
+
 typedef enum {
     LXR_FM1_UI_MODE_LIVE = 0,
     LXR_FM1_UI_MODE_EDIT = 1
@@ -28,6 +37,10 @@ uint8_t lxr_fm1_ui_state_turn_select(lxr_fm1_ui_state_t *state, int32_t delta);
 uint8_t lxr_fm1_ui_state_set_bank(lxr_fm1_ui_state_t *state, uint8_t bank);
 uint16_t lxr_fm1_ui_state_knob_parameter(const lxr_fm1_ui_state_t *state,
                                          uint8_t knob);
+const char *lxr_fm1_ui_state_page_name(const lxr_fm1_ui_state_t *state);
+uint8_t lxr_fm1_ui_state_card(const lxr_fm1_ui_state_t *state,
+                              uint8_t knob,
+                              lxr_fm1_ui_card_t *card);
 uint8_t lxr_fm1_ui_state_turn_knob(lxr_fm1_ui_state_t *state,
                                    uint8_t knob,
                                    int8_t delta);
