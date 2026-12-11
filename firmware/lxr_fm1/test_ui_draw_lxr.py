@@ -30,7 +30,8 @@ for token in required:
 assert "seq_steps(" not in helper, "LXR renderer must not read Felucca native sequence storage"
 assert "song.seq_mode" not in helper, "LXR renderer must not use Felucca native sequencer state"
 assert '"16 MAIN STEPS"' in footer
-assert '"SEL: TRIGGER"' in footer
+assert '"EDIT: AUTO"' in footer
+assert '"EDIT: STEP"' in footer
 assert "if (state && state->seq_workspace)" in page
 assert "draw_lxr_seq_graph(state);" in page
 assert "draw_lxr_seq_footer();" in page
