@@ -127,3 +127,14 @@ uint8_t lxr_fm1_ui_page_parameter_count(const lxr_fm1_ui_page_desc_t *page)
             count++;
     return count;
 }
+
+
+uint16_t lxr_fm1_ui_page_knob_parameter(const lxr_fm1_ui_page_desc_t *page,
+                                        uint8_t bank,
+                                        uint8_t knob)
+{
+    if (page == 0 || bank > 1u || knob >= 4u)
+        return PAR_NONE;
+    return page->param[(uint8_t)(bank * 4u + knob)];
+}
+
