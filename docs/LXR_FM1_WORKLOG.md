@@ -988,3 +988,11 @@ Validation boundary:
 - The application-owned pattern store, runtime initialization/tick, MIDI transport callbacks, live panel routing and SEQ renderer remain pending. No physical FM-1 test is claimed.
 
 Next exact task: add a host test for all seven track-to-voice mappings using stubbed upstream trigger symbols, then complete the application context and explicit POOL storage placement before connecting transport and UI.
+
+
+### Follow-up — seven-track DSP adapter regression coverage
+
+- Added a host test with stubbed original voice entry points. It exercises every sequencer track 0–6 and verifies engine selection, voice index, note and velocity forwarding; track 7 is verified to produce no trigger.
+- Added the test to both GCC and Clang host-check jobs.
+- Rechecked the pinned upstream declarations directly: `Drum_trigger`, `Snare_trigger`, `Cymbal_trigger`, and `HiHat_trigger` signatures match the adapter calls. Upstream `MidiVoiceControl.c` confirms the exact 0–2 / 3 / 4 / 5–6 mapping.
+- The test is committed but has not yet been executed by a confirmed GitHub Actions run in this session. Do not report it as passed until CI reports the result.
