@@ -1199,3 +1199,66 @@ This is not yet evidence of a target build: no workflow run has surfaced for
 the new branch head, and the pi32v2 object/disassembly has not yet been
 reviewed. The queue remains disconnected from the audio ISR and the original
 LXR DSP setters. No audio algorithm or sequencer behavior was changed.
+
+## 2026-12-11 — source-to-source DSP and audio-path audit
+
+Audited branch head after the DSP queue layout commit against the exact
+upstream submodule gitlink:
+`SonicPotions/LXR@dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`.
+The Felucca tree records that exact SHA for `firmware/lxr`; the pinned
+upstream revision contains the original `mainboard/LxrStm32/src/DSPAudio`
+sources, including the six voice engines, mixer, modulation nodes and LFO.
+
+Confirmed from upstream `mixer_calcNextSampleBlock()` and the FM-1 render
+adapter:
+- The render adapter calls the original `mixer_calcNextSampleBlock()` once
+  for each 16-frame LXR block, then converts the two original mixer buses to
+  the FM-1 signed 24-bit left-justified stereo output.
+- The original pre-render order is preserved in the upstream mixer:
+  reset modulation targets; reassign velocity modulation; dispatch the six
+  LFOs in voice order; recalculate all six filters; calculate asynchronous
+  Drum 1/2/3, Snare, Cymbal and HiHat voice state; then render and route the
+  voice blocks. Only physical trigger-phase I/O is removed at the adapter
+  boundary.
+- The FM-1 DSP initialization follows the original mixer/parameter binding,
+  velocity-modulator initialization and six-voice initialization sequence.
+- The automation bridge performs the original DSP setter first, updates the
+  saved baseline only for accepted apply commands, and then calls
+  `modNode_originalValueChanged()`. Restore uses the saved baseline without
+  replacing it.
+
+Confirmed current runtime limitation:
+- The typed SPSC queue has 128 slots (10-byte command payload; 1,288-byte
+  queue object including two 32-bit counters). The earlier eight-slot
+  worklog entry is historical and superseded by the later queue-capacity
+  commit.
+- The queue is compiled and tested in isolation, but the producer and consumer
+  are deliberately not connected. Main-task sequencer callbacks, UI sound
+  setters and modulation-target setters can still mutate DSP state outside
+  the audio owner while ALNK0 renders it. This is the next correctness blocker;
+  do not describe the live DSP path as concurrency-safe until all such writes
+  are serialized and the consumer drains bounded work before each CTL render
+  block.
+- Automation callbacks currently have void signatures. Queue integration must
+  preserve apply/restore order and must not silently drop an automation event
+  on queue-full. The producer/runtime contract needs an explicit back-pressure
+  or fault policy before the queue is wired.
+
+Verification evidence at the audited branch head before this documentation
+commit:
+- GitHub Actions run for commit `893ede40892c246df1728cd8242d22e4e7611d4c`
+  completed successfully.
+- Both GCC and Clang host-check jobs passed. The Clang job rendered all six
+  original voices through the original mixer and passed the 32-frame Q15
+  application bridge check.
+- The pi32v2 target job passed the relocatable DSP/ALNK0 build and the complete
+  production and diagnostic firmware packaging steps; the workflow uploaded
+  the corresponding firmware artifacts.
+- These CI results prove reproducible host checks and target package creation,
+  not real-time deadline margin, physical FM-1 playback, or sound equivalence
+  against a hardware LXR unit.
+
+A stale comment in `audio_host.c` claiming the render callback was still
+external after DSP graph linkage was corrected. No DSP algorithm, voice
+parameter, mixer operation or runtime queue behavior was changed by this
+audit.
