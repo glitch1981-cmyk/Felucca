@@ -1449,16 +1449,19 @@ static int page_tap(uint32_t b)
             ui.home = 0u;
             break;
         case B_ENV:
+            (void)lxr_fm1_ui_state_leave_seq(state);
             (void)lxr_fm1_ui_state_set_mode(state, LXR_FM1_UI_MODE_EDIT);
             (void)lxr_fm1_ui_state_set_page(state, LXR_FM1_UI_AMP_ENV);
             ui.home = 0u;
             break;
         case B_LFO:
+            (void)lxr_fm1_ui_state_leave_seq(state);
             (void)lxr_fm1_ui_state_set_mode(state, LXR_FM1_UI_MODE_EDIT);
             (void)lxr_fm1_ui_state_set_page(state, LXR_FM1_UI_LFO);
             ui.home = 0u;
             break;
         case B_FX:
+            (void)lxr_fm1_ui_state_leave_seq(state);
             (void)lxr_fm1_ui_state_set_mode(state, LXR_FM1_UI_MODE_EDIT);
             (void)lxr_fm1_ui_state_set_page(state, LXR_FM1_UI_FILTER);
             ui.home = 0u;
