@@ -47,6 +47,10 @@ typedef void (*lxr_fm1_seq_automation_apply_fn)(void *context,
  * 0 is Off/invalid; 0xff means no automation. Values outside the whitelist
  * are rejected even when they fit the generic CC/CC2 wire ranges.
  */
+uint8_t lxr_fm1_seq_automation_destination_supported(uint8_t destination);
+uint8_t lxr_fm1_seq_automation_next_destination(uint8_t current,
+                                                 int8_t delta,
+                                                 uint8_t *next);
 uint8_t lxr_fm1_seq_automation_encode(uint8_t destination,
                                       lxr_fm1_seq_automation_message_t *message);
 
