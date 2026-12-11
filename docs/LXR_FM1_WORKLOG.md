@@ -602,3 +602,43 @@ Important boundary:
 - No host test pass is claimed until the current workflow run is observed. No full target image or physical FM-1 test is claimed.
 
 Next exact task: add the LXR display-value adapter (raw DSP values plus special selector values, original enum/menu names and parameter ranges) and a small host test for card formatting. Then integrate the adapter into the existing `ui_draw.c` card path and normalized `ui_input.c` event loop behind `FELUCCA_LXR`, without altering non-LXR behavior.
+
+
+## 2026-12-11 — original LXR value-display semantics audited
+
+Re-read the pinned upstream implementation at `SonicPotions/LXR@dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`, specifically `front/LxrAvr/Menu/menu.c`, `MenuText.h`, `menu.h`, and `Parameters.h`.
+
+Confirmed the original generic edit-screen value rules:
+- `DTYPE_MENU`: menu ID is the upper nibble of the datatype byte; the low nibble selects the datatype. The menu item is rendered as a three-character label.
+- `DTYPE_MIX_FM`: value 1 displays `mix`; all other values display `fm`.
+- `DTYPE_ON_OFF`: value 1 displays `on`; all other values display `off`.
+- `DTYPE_PM63`: display the signed value `value - 63`, in the original three-character signed format.
+- `DTYPE_NOTE_NAME`: MIDI note values use the original chromatic spelling and octave calculation; values 0 on the seven track MIDI-note parameters display `any`. Step-note value 0 is not the same special case.
+- `DTYPE_0b1`: the automation-track selector is displayed one-based (`value + 1`).
+- `DTYPE_0B127`, `DTYPE_0B255`, `DTYPE_1B16`, `DTYPE_0B15`, and `DTYPE_VOICE_LFO` display the raw stored value in the original menu's unsigned three-character format.
+- LFO/velocity destination selectors are indices into `modTargets[]`, not parameter IDs. The original short display uses the selected voice number plus the two-character parameter short-name suffix; edit mode instead resolves the target's full category/name. Automation destination selectors also use `modTargets[]` and display Off for the Off entry.
+
+Verified original menu option arrays and zero-based stored-value indexing:
+- Filter: `LP HP BP UBP Nch Pek LP2 off` (menu ID 1).
+- Oscillator waveform: `Sin Tri Saw Rec Noi Cym` (ID 2); values above the six built-in waveforms are rendered dynamically as `sN` for sample slots, so the adapter must preserve that fallback rather than indexing past the table.
+- Audio output: `St1 St2 L1 R1 L2 R2` (ID 3).
+- Roll rates: `One 1/1 1/2 1/3 1/4 1/6 1/8 12 16 24 32 48 64 128` (ID 4).
+- Sync rates: `off 4/1 2/1 1/1 1/2 1/3 1/4 1/6 1/8 12 16 32` (ID 5).
+- LFO waveforms: `sin tri sup sdn sqr rnd xup xdn` (ID 6).
+- Retrigger: `off v1 v2 v3 v4 v5 v6` (ID 7).
+- Next pattern: `p1 p2 p3 p4 p5 p6 p7 p8 r2 r3 r4 r5 r6 r7 r8` (ID 8).
+- Sequencer quantisation: `off 8 16 32 64` (ID 9).
+- Transient type: `Snp Ofs Clk Ck2 Tik Kik Rim Drp Hat Clp Kk2 Snr Tom Sp2` (ID 10).
+- MIDI mode: `trg nte` (ID 11).
+- MIDI routing: `off U2M M2M A2M M2U M2A` (ID 12).
+- MIDI filter: `off N R RN C CN CR CRN P PN PR PRN PC PCN PCR all` (ID 13).
+- PPQ: `1 4 8 16 32` (ID 14).
+
+The original AVR renderer reads these arrays from PROGMEM and does not consistently bounds-check corrupt/out-of-range stored values. The FM-1 adapter should retain the valid source mapping but fail safely with a neutral placeholder for invalid menu indices; it must not reproduce AVR out-of-bounds reads. Dynamic waveform sample labels depend on the original sample count and must be treated as a separate runtime input, not guessed from a fixed table.
+
+Validation boundary:
+- This is a source audit only. No formatter source or test was added in this checkpoint.
+- Branch HEAD checked: `1442cb027c5cb578bf68401fb165b6007fe5a2c8`.
+- GitHub Actions returned no workflow run for that exact HEAD (`event=push`); no fresh host-test, target-build, or hardware-test pass is claimed.
+
+Next exact task: implement the pure three-character value formatter from these verified rules, with an explicit dynamic sample-count input and source-derived compact target-name handling; add host tests for every datatype/menu family and invalid values. Then connect the adapter to the existing renderer.
