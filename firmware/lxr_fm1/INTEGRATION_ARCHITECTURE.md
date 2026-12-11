@@ -107,8 +107,14 @@ workspace slice is now connected:
 - App-level host tests cover pattern selection, step read/write/toggle,
   parameter bounds, volume/active-bit preservation and transport state.
 
-Still incomplete: a full 16-step/key-grid visual editor with playback cursor
-feedback, second automation lane editing, record/overdub workflow, Euclidean
-and pattern-chain controls, preset browser, and persistent pattern storage.
+The SEQ workspace now also draws a native FM-1 16-column overview. Each
+column represents one LXR main step and aggregates its eight substeps; active
+columns show the highest active substep volume, and the selected main step is
+accented. The renderer reads only the LXR app-owned pattern API and does not
+use Felucca's native sequencer storage.
+
+Still incomplete: per-key/per-substep grid editing, playback cursor feedback,
+second automation lane editing, record/overdub workflow, Euclidean and
+pattern-chain controls, preset browser, and persistent pattern storage.
 The current SEQ slice is not yet device-verified, and no claim is made that
 target compilation or physical FM-1 operation has passed for this revision.
