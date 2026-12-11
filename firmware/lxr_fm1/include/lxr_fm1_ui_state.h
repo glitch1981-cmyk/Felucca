@@ -26,6 +26,9 @@ typedef struct {
     uint8_t track;       /* original LXR track/voice 0..6 */
     uint8_t page;        /* original voice subpage 0..7 */
     uint8_t bank;        /* four main knobs: slots 0..3 or 4..7 */
+    uint8_t seq_workspace;
+    uint8_t seq_pattern;
+    uint8_t seq_step;
     lxr_fm1_ui_parameter_context_t parameters;
 } lxr_fm1_ui_state_t;
 
@@ -36,6 +39,10 @@ uint8_t lxr_fm1_ui_state_turn_algorithm(lxr_fm1_ui_state_t *state, int32_t delta
 uint8_t lxr_fm1_ui_state_turn_select(lxr_fm1_ui_state_t *state, int32_t delta);
 uint8_t lxr_fm1_ui_state_set_page(lxr_fm1_ui_state_t *state, uint8_t page);
 uint8_t lxr_fm1_ui_state_set_bank(lxr_fm1_ui_state_t *state, uint8_t bank);
+uint8_t lxr_fm1_ui_state_enter_seq(lxr_fm1_ui_state_t *state);
+uint8_t lxr_fm1_ui_state_leave_seq(lxr_fm1_ui_state_t *state);
+uint8_t lxr_fm1_ui_state_turn_seq_pattern(lxr_fm1_ui_state_t *state, int32_t delta);
+uint8_t lxr_fm1_ui_state_toggle_seq_step(lxr_fm1_ui_state_t *state);
 uint16_t lxr_fm1_ui_state_knob_parameter(const lxr_fm1_ui_state_t *state,
                                          uint8_t knob);
 const char *lxr_fm1_ui_state_page_name(const lxr_fm1_ui_state_t *state);
