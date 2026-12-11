@@ -15,7 +15,6 @@ uint8_t lxr_fm1_seq_app_start(uint32_t now_ms);
 uint8_t lxr_fm1_seq_app_stop(void);
 uint8_t lxr_fm1_seq_app_ready(void);
 
-#endif
 
 /* UI-safe pattern editing API. Fields retain the original LXR 0..127 ranges. */
 typedef enum {
@@ -38,3 +37,8 @@ uint8_t lxr_fm1_seq_app_step_write(uint8_t pattern, uint8_t track,
                                    uint8_t value);
 uint8_t lxr_fm1_seq_app_step_toggle(uint8_t pattern, uint8_t track,
                                     uint8_t substep);
+
+uint8_t lxr_fm1_seq_app_main_step_active(uint8_t pattern, uint8_t track,
+                                         uint8_t main_step);
+
+#endif
