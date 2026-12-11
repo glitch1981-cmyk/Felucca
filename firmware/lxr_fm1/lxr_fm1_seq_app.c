@@ -166,12 +166,30 @@ uint8_t lxr_fm1_seq_app_step_write(uint8_t pattern, uint8_t track,
         if (value > 127u) return 0u;
         step->volume = (uint8_t)((step->volume & LXR_SEQ_STEP_ACTIVE_MASK) | value);
         break;
-    case LXR_FM1_SEQ_FIELD_NOTE: step->note = value; break;
-    case LXR_FM1_SEQ_FIELD_PROBABILITY: step->probability = value; break;
-    case LXR_FM1_SEQ_FIELD_P1_DEST: step->param1_number = value; break;
-    case LXR_FM1_SEQ_FIELD_P1_VALUE: step->param1_value = value; break;
-    case LXR_FM1_SEQ_FIELD_P2_DEST: step->param2_number = value; break;
-    case LXR_FM1_SEQ_FIELD_P2_VALUE: step->param2_value = value; break;
+    case LXR_FM1_SEQ_FIELD_NOTE:
+        if (value > 127u) return 0u;
+        step->note = value;
+        break;
+    case LXR_FM1_SEQ_FIELD_PROBABILITY:
+        if (value > 127u) return 0u;
+        step->probability = value;
+        break;
+    case LXR_FM1_SEQ_FIELD_P1_DEST:
+        if (value > 127u && value != LXR_SEQ_NO_AUTOMATION) return 0u;
+        step->param1_number = value;
+        break;
+    case LXR_FM1_SEQ_FIELD_P1_VALUE:
+        if (value > 127u) return 0u;
+        step->param1_value = value;
+        break;
+    case LXR_FM1_SEQ_FIELD_P2_DEST:
+        if (value > 127u && value != LXR_SEQ_NO_AUTOMATION) return 0u;
+        step->param2_number = value;
+        break;
+    case LXR_FM1_SEQ_FIELD_P2_VALUE:
+        if (value > 127u) return 0u;
+        step->param2_value = value;
+        break;
     default: return 0u;
     }
     return 1u;
