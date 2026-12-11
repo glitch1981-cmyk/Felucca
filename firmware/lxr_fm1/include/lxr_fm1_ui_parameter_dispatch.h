@@ -24,4 +24,15 @@ uint8_t lxr_fm1_ui_apply_parameter(lxr_fm1_ui_parameter_context_t *context,
                                    uint8_t value,
                                    int8_t direction);
 
+/* Convenience path for a physical encoder: apply the exact original LXR
+ * datatype/range adjustment, then route the resulting value to the DSP.
+ */
+uint8_t lxr_fm1_ui_adjust_and_apply_parameter(
+    lxr_fm1_ui_parameter_context_t *context,
+    uint16_t parameter,
+    uint8_t current_value,
+    int8_t delta,
+    uint8_t *next_value);
+
+
 #endif
