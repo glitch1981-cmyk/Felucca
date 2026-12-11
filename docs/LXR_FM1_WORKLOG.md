@@ -13,12 +13,22 @@ This file is the durable handoff point for continuing work without relying on ch
 - FM-1-specific code belongs in adapters/bridges around the original implementation. Any deviation from upstream behavior must be documented and justified.
 - Record meaningful implementation decisions, source references, tests, CI runs, memory results, and known limitations here and in the relevant technical documents.
 
-## Current repository checkpoint
+## Current project snapshot — 2026-12-11
 
-- Last verified branch head before this worklog: `d9a725df45fcb6a709e613b7f5e4de9d8f66c48d`.
-- Commit: `feat: add timer-seeded LXR audio RNG provider`.
-- The branch head was checked on 2026-12-10 before this worklog commit.
-- Timer-seeded xorshift32 RNG is a deterministic-seed pseudo-random provider, not cryptographic entropy and not a claim of true hardware entropy.
+- Active repository/branch: `glitch1981-cmyk/Felucca` / `lxr-v1-fm1` only.
+- Verified branch HEAD: `36c0eb955e6995a588479f5326a49ab6d97d75bf` — `docs: record FM-1 UI foundation audit`.
+- Previous commit: `ebea8eb2d2b1a51f4fc34f43cebf0434db60035d` — added the FM-1 UI integration architecture document.
+- Pinned original LXR source: `SonicPotions/LXR@dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`.
+- Latest completed milestone: FM-1 panel/UI foundation source audit and architecture documentation. No LXR UI pages or event adapter have been implemented yet.
+- DSP automation: source-derived dispatcher and sequencer-runtime callback binding are present in the branch; fresh CI for the latest code has not been confirmed.
+- Hardware: no physical FM-1 flash/playback/control test has been performed. Do not describe the port as hardware-verified or production-ready.
+- Next active task: audit original LXR front-panel page/action flow and FM-1 input/key matrix, then implement the LXR page/control adapter with host tests. Keep DSP target build/CI validation as a gate.
+
+### Single-journal rule and “гит” shortcut
+
+This worklog is the single current-status and handoff journal for the project. Every meaningful milestone must update this file with what changed, what is verified, tests/CI, known limitations, and the next exact task. Do not create parallel status logs or repeat completed work because of missing chat context. Existing technical documents remain detailed references; this journal records their relevance and links them.
+
+When the user writes **“гит”**, interpret it as a request to open this journal, check the active branch head against it, and continue from the first incomplete task. Do not restart the project or ask the user to repeat already recorded decisions.
 
 ## Existing technical records
 
