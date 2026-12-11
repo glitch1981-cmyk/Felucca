@@ -91,30 +91,44 @@ A feature is complete only when all relevant layers are connected and tested:
 ## Current integration status
 
 The sequencer runtime and original voice-trigger adapter are present, and
-sequencer storage is allocated in the linker-managed POOL. The first SEQ
-workspace slice is now connected:
+sequencer storage is allocated in the linker-managed POOL. The current SEQ
+workspace control map is:
 
-- SEQ enters a dedicated workspace state; HOME, EDIT, ENV, LFO and FX leave it.
-- SELECT moves through the 128 LXR substeps; ALGORITHM selects one of the
-  seven original LXR tracks; PRESETS selects one of eight patterns while stopped.
-- The four right encoders edit the selected step's volume, note, probability
-  and first automation value, each in the original 0..127 range.
-- SEL toggles the selected trigger while preserving the step's volume value.
+- SEQ enters the dedicated workspace; HOME exits to LIVE. ENV, LFO and FX
+  navigate to their corresponding edit pages.
+- ALGORITHM selects one of the seven original LXR tracks.
+- SELECT moves through all 128 LXR substeps (16 main steps × 8 substeps).
+- PRESETS selects one of eight patterns while the runtime is stopped.
 - PLAY starts/stops the LXR runtime only; it never starts Felucca's native
   sequencer. PLAY start is accepted only from the SEQ workspace.
-- The header identifies track, pattern and selected step; the SEQ key LED
-  follows workspace state and PLAY indication follows LXR runtime state.
-- App-level host tests cover pattern selection, step read/write/toggle,
-  parameter bounds, volume/active-bit preservation and transport state.
+- SCL toggles the selected substep. Its LED reflects whether that exact step
+  is active.
+- EDIT switches the four right encoders between two contextual banks:
+  - STEP: volume, note, probability and automation lane 1 destination.
+  - AUTO: automation lane 1 value, lane 2 destination and lane 2 value.
+    The fourth card is intentionally inactive.
+- Automation destination selection preserves the original no-automation
+  sentinel and skips destination IDs that the pinned LXR MIDI dispatch layer
+  does not support. The FM-1 UI does not expose unsupported targets as if they
+  were playable.
+- The four card values use the original LXR value formatters. The EDIT LED
+  indicates the selected bank; SCL indicates the selected step's active state.
 
-The SEQ workspace now also draws a native FM-1 16-column overview. Each
-column represents one LXR main step and aggregates its eight substeps; active
-columns show the highest active substep volume, and the selected main step is
-accented. The renderer reads only the LXR app-owned pattern API and does not
-use Felucca's native sequencer storage.
+The native FM-1 sequencer overview now renders 16 main-step columns with eight
+individual substep bars per column. Each active substep has its own volume
+height; the exact selected substep is accented even when inactive, and the
+parent main-step gate is visibly dimmed when disabled. This is a 16 × 8
+substep overview, not a replacement for the original pattern data model.
 
-Still incomplete: per-key/per-substep grid editing, playback cursor feedback,
-second automation lane editing, record/overdub workflow, Euclidean and
-pattern-chain controls, preset browser, and persistent pattern storage.
-The current SEQ slice is not yet device-verified, and no claim is made that
-target compilation or physical FM-1 operation has passed for this revision.
+Host tests have been extended for main-step gate synchronization, direct
+step-to-DSP triggering, both automation lanes, the original automation
+destination whitelist, Off handling, and the full UI destination range. Static
+source guards cover the 16 × 8 renderer and panel/LED routing.
+
+Still incomplete: playback cursor animation beyond selected-step feedback,
+record/overdub workflow, Euclidean and pattern-chain controls, preset browser,
+and persistent pattern storage. MIDI clock/transport input is not claimed as
+connected. The current SEQ slice is not yet device-verified. The latest branch
+head has no surfaced GitHub Actions run or commit status, so host tests and
+target compilation must still be confirmed by CI; no successful build or
+physical FM-1 operation is claimed.
