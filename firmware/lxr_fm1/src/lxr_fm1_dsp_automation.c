@@ -352,6 +352,19 @@ static uint8_t automation_dispatch(void *context,
     return apply_lxr_parameter(parameter, value);
 }
 
+/* Direct UI modulation-target selection uses the original LXR node routine.
+ * This is deliberately separate from apply_lxr_parameter(): PAR_VEL_DEST_1..6
+ * and LFO target selectors are not ordinary CC/CC2 sound-parameter setters.
+ */
+uint8_t lxr_fm1_dsp_set_modulation_destination(struct ModulatorStruct *node,
+                                               uint16_t destination)
+{
+    if (node == 0 || destination >= END_OF_SOUND_PARAMETERS)
+        return 0u;
+    modNode_setDestination((ModulationNode *)node, destination);
+    return 1u;
+}
+
 static void automation_notify(void *context, uint16_t parameter_number)
 {
     (void)context;
