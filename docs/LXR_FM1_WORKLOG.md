@@ -857,3 +857,35 @@ Design acceptance criteria:
 This is a design constraint for the pending panel controller, section routing, sequencer workspace and LED adapter. It does not claim these features are implemented or tested.
 
 Next: continue source-grounded normalized panel-controller design, keeping the default view compact and exposing detail only in the relevant section.
+
+## 2026-12-11 — user-confirmed FM-1 control and clear-operation requirements
+
+The user added the following requirements to the LXR FM-1 interaction model. Treat these as design requirements for the LXR-specific controller; do not silently change the stock Felucca behavior when `FELUCCA_LXR=0`.
+
+### Encoder roles
+
+- MASTER is a dedicated hardware master-volume control. It must remain untouched and must never be repurposed by LXR.
+- SELECT rotation is for menu/list navigation.
+- SEL is a separate physical button in the 12-button group and confirms/enters the highlighted item (ENTER/OK). Do not interpret this as pressing the SELECT encoder.
+- PRESETS and ALGORITHM are context-sensitive navigation/edit controls. Their exact per-section behavior must be made explicit on screen and source-audited before wiring.
+- The four right-side KNOB 1–4 controls edit only the four parameters visibly assigned to them on the current screen.
+- The active section determines what the navigation controls do; keep section access function-first (e.g. LFO opens LFO controls, SEQ opens the sequencer workspace).
+
+### Non-destructive clear gestures
+
+- Long-hold SAVE clears sequencer content only:
+  - when a track is selected, clear that track's sequence data;
+  - when a whole Pattern is the active selection, clear the pattern's sequence data.
+- Clearing a track or pattern must not reset or alter instrument sound parameters, voice/engine selection, or the user's configured timbre. The user must not need to rebuild the sound after clearing a rhythm.
+- SAVE + REC is intended to clear recorded parameter automation/movement only, leaving notes/triggers and sound settings intact. Its scope follows the current track/pattern context.
+- The screen/LED feedback must make destructive actions and their scope clear before execution; prevent accidental activation.
+- The short-tap SAVE behavior has not been confirmed in this conversation; do not assume it is a save action until the original LXR action and the intended FM-1 gesture are checked.
+
+### Source reconciliation and implementation constraints
+
+- The current Felucca panel source defines 12 function buttons as FX, SCL, ENV, LFO, EDIT, GLO, HOME, SAVE, ARP, SEQ, PLAY and REC, plus OCT−/OCT+. It does not currently expose a button named SEL. This conflicts with the user's identification of a separate SEL button among the 12-button group. Resolve this against the actual FM-1 panel labeling / hardware calibration before assigning a button ID; do not alias SEL to SELECT or steal another labeled action by assumption.
+- The current stock Felucca SAVE hold is documented in `ui_input.c` as UNDO. The LXR-specific long-hold clear gesture therefore needs an explicit feature-gated route and must not alter stock mode behavior.
+- `ui_input()` reads button edges and note edges once at entry. The LXR controller must consume already-decoded edges and encoder deltas; it must not rescan hardware or swallow direct key/note events.
+- The LXR UI controller is not yet implemented. Existing UI state currently supports LIVE/EDIT, track, voice page and four-knob bank only. Section routing, SEL confirmation, PRESETS behavior, automation clear and track/pattern clear are not claimed implemented.
+
+Next exact task: reconcile the SEL physical control against the actual FM-1 button map, then implement a host-tested LXR panel-event controller for SELECT/PRESETS/ALGORITHM and the confirmed button gestures. Add tests proving that track/pattern clear and automation clear are independent and never mutate sound parameters. Only then connect it to the single existing `ui_input()` event stream and the shared screen/LED state.
