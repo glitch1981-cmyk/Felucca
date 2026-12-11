@@ -360,6 +360,8 @@ uint8_t lxr_fm1_dsp_apply_sound_parameter(uint16_t parameter, uint8_t value)
 {
     if (!apply_lxr_parameter(parameter, value))
         return 0u;
+    if (parameter < LXR_FM1_AUTOMATION_VALUE_COUNT)
+        midiParser_originalCcValues[parameter] = value;
     modNode_originalValueChanged(parameter);
     return 1u;
 }
