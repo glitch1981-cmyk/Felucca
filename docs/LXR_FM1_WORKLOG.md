@@ -1172,3 +1172,30 @@ Concurrency conclusion:
 - No queue source or runtime wiring was added in this audit. No tests, target build, linker map or physical-device test were run.
 
 Next exact task: implement the typed queue as an isolated host-tested module with explicit target publication barriers and a deliberately chosen index representation; inspect its pi32v2 disassembly in target CI; then route every main-task DSP mutation through it and drain a bounded number of commands at each CTL boundary before rendering.
+
+## 2026-12-11 — isolated typed DSP command queue
+
+Added `lxr_fm1_dsp_command_queue` as a standalone SPSC module. The main task
+is the only producer and ALNK0 is the only consumer; TIMER5 and other ISRs are
+not queue producers. The fixed capacity is eight commands. The typed command
+set covers voice trigger, automation apply/restore, UI sound parameter and UI
+modulation destination changes. A full queue reports an explicit failure.
+
+The queue uses aligned 32-bit monotonic counters and compiler barriers around
+slot publication/consumption. Unsigned counter subtraction is tested across
+32-bit wraparound. The module is intentionally not wired into live DSP or UI
+dispatch yet: target-generated pi32v2 assembly must be inspected before runtime
+integration, and the producer return paths must be adapted so UI state is not
+committed after a failed enqueue.
+
+Host test coverage added for FIFO ordering across all five command types,
+empty/full behavior, wraparound and invalid arguments. The test was compiled
+with `-Wall -Wextra -Werror` and passed locally with both GCC and Clang.
+The host-check workflow now includes this test. The pi32v2 target-object build
+script compiles and relocatably links the isolated queue object and emits its
+disassembly for review.
+
+This is not yet evidence of a target build: no workflow run has surfaced for
+the new branch head, and the pi32v2 object/disassembly has not yet been
+reviewed. The queue remains disconnected from the audio ISR and the original
+LXR DSP setters. No audio algorithm or sequencer behavior was changed.
