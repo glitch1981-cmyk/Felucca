@@ -91,6 +91,44 @@ int main(void)
     assert(step->param2_number == LXR_SEQ_NO_AUTOMATION && step->param2_value == 0u);
     assert(!lxr_fm1_seq_clear_automation(&patterns, 1u, 4u, 2u));
 
+    /* SAVE+REC scope helper clears both automation lanes, not note/trigger data. */
+    patterns.settings[4].change_bar = 3u;
+    patterns.settings[4].next_pattern = 6u;
+    patterns.main_steps[4][2] = 0x55aau;
+    patterns.length_rotate[4][2].value = 0x37u;
+    step = &patterns.steps[4][2][91];
+    step->param1_number = 21u; step->param1_value = 71u;
+    step->param2_number = 22u; step->param2_value = 72u;
+    step->note = 49u; step->probability = 88u; step->volume = 0xd1u;
+    assert(lxr_fm1_seq_clear_track_automation(&patterns, 4u, 2u));
+    assert(step->param1_number == LXR_SEQ_NO_AUTOMATION && step->param1_value == 0u);
+    assert(step->param2_number == LXR_SEQ_NO_AUTOMATION && step->param2_value == 0u);
+    assert(step->note == 49u && step->probability == 88u && step->volume == 0xd1u);
+    assert(patterns.main_steps[4][2] == 0x55aau);
+    assert(patterns.length_rotate[4][2].value == 0x37u);
+    assert(!lxr_fm1_seq_clear_track_automation(&patterns, 8u, 2u));
+
+    for (unsigned track = 0u; track < LXR_SEQ_NUM_TRACKS; ++track) {
+        patterns.steps[5][track][127].param1_number = 31u;
+        patterns.steps[5][track][127].param1_value = 101u;
+        patterns.steps[5][track][127].param2_number = 32u;
+        patterns.steps[5][track][127].param2_value = 102u;
+        patterns.steps[5][track][127].note = (uint8_t)(40u + track);
+        patterns.steps[5][track][127].volume = 0xcdu;
+    }
+    patterns.settings[5].change_bar = 7u;
+    patterns.settings[5].next_pattern = 1u;
+    assert(lxr_fm1_seq_clear_pattern_automation(&patterns, 5u));
+    for (unsigned track = 0u; track < LXR_SEQ_NUM_TRACKS; ++track) {
+        step = &patterns.steps[5][track][127];
+        assert(step->param1_number == LXR_SEQ_NO_AUTOMATION && step->param1_value == 0u);
+        assert(step->param2_number == LXR_SEQ_NO_AUTOMATION && step->param2_value == 0u);
+        assert(step->note == (uint8_t)(40u + track) && step->volume == 0xcdu);
+    }
+    assert(patterns.settings[5].change_bar == 7u);
+    assert(patterns.settings[5].next_pattern == 1u);
+    assert(!lxr_fm1_seq_clear_pattern_automation(&patterns, 8u));
+
     /* Track copy includes all 128 substeps, main mask and length/rotation byte. */
     step = &patterns.steps[3][1][111];
     step->volume = 0xd2u; step->probability = 17u; step->note = 88u;
