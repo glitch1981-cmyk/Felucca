@@ -6,6 +6,7 @@
  * never from the audio ISR.
  */
 #include "lxr_fm1_sequencer_runtime.h"
+#include "lxr_fm1_dsp_automation.h"
 
 static void runtime_advance_step(void *context)
 {
@@ -62,6 +63,18 @@ uint8_t lxr_fm1_seq_runtime_init(lxr_fm1_seq_runtime_t *runtime,
     runtime->next_random = next_random;
     runtime->random_context = random_context;
     runtime->ops = *ops;
+
+    /* Use the real original-LXR DSP automation bridge by default. An
+       application may still inject explicit callbacks for isolated tests
+       or an alternate host, but production runtime must not silently leave
+       automation lanes disconnected. */
+    if (runtime->ops.dispatch.automation_apply == 0)
+        runtime->ops.dispatch.automation_apply =
+            lxr_fm1_dsp_automation_apply_callback;
+    if (runtime->ops.dispatch.automation_restore == 0)
+        runtime->ops.dispatch.automation_restore =
+            lxr_fm1_dsp_automation_restore_callback;
+
     runtime->event_count = 0u;
     runtime->master_bar_boundary = 0u;
     runtime->pattern_changed = 0u;
