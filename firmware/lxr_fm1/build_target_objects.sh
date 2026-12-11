@@ -7,10 +7,11 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 : "${AC79_SDK:?set AC79_SDK to the pinned AC79 SDK checkout}"
 export C_INCLUDE_PATH="$AC79_SDK/include_lib/newlib/include:$JIELI_TOOLCHAIN/pi32v2/include${C_INCLUDE_PATH:+:$C_INCLUDE_PATH}"
 export LXR_NM="${LXR_NM:-$JIELI_TOOLCHAIN/pi32v2/bin/nm}"
+OBJDUMP="$LXR_OBJDUMP"
 export LXR_OBJDUMP="${LXR_OBJDUMP:-$JIELI_TOOLCHAIN/pi32v2/bin/objdump}"
 LD="${LXR_LD:-$JIELI_TOOLCHAIN/pi32v2/bin/ld}"
 NM="${LXR_NM:-$JIELI_TOOLCHAIN/pi32v2/bin/nm}"
-for tool in "$LD" "$NM"; do
+for tool in "$LD" "$NM" "$OBJDUMP"; do
     if [ ! -x "$tool" ] && ! command -v "$tool" >/dev/null 2>&1; then
         echo "error: tool not found: $tool" >&2
         exit 1
