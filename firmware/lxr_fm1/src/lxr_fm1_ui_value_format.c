@@ -58,23 +58,6 @@ static void number_signed(char out[4], int8_t value)
     out[3] = '\0';
 }
 
-static void number_compact(char out[4], uint8_t value)
-{
-    uint8_t n = 0u;
-    if (value > 99u) {
-        out[n++] = (char)('0' + value / 100u);
-        value = (uint8_t)(value % 100u);
-        if (value < 10u)
-            out[n++] = '0';
-    }
-    if (value > 9u) {
-        out[n++] = (char)('0' + value / 10u);
-        value = (uint8_t)(value % 10u);
-    }
-    out[n++] = (char)('0' + value);
-    out[n] = '\0';
-}
-
 static const char *menu_value(uint8_t menu_id, uint8_t value)
 {
     static const char *const filter[] = {
