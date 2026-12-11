@@ -43,6 +43,9 @@ TARGET="${LXR_TARGET:-pi32v2}"
     -I"$HERE/include" -c "$HERE/src/lxr_fm1_sequencer_record.c" \
     -o "$OUT/lxr_fm1_sequencer_record.o"
 "$CC" -target "$TARGET" -std=c11 -Os -ffunction-sections -fdata-sections -Wall -Wextra \
+    -I"$HERE/include" -c "$HERE/src/lxr_fm1_automation_bridge.c" \
+    -o "$OUT/lxr_fm1_automation_bridge.o"
+"$CC" -target "$TARGET" -std=c11 -Os -ffunction-sections -fdata-sections -Wall -Wextra \
     -I"$HERE/include" -c "$HERE/src/lxr_fm1_sequencer_automation.c" \
     -o "$OUT/lxr_fm1_sequencer_automation.o"
 "$CC" -target "$TARGET" -std=c11 -Os -ffunction-sections -fdata-sections -Wall -Wextra \
@@ -66,6 +69,7 @@ LXR_SRC="$(cd "$HERE/../lxr/mainboard/LxrStm32/src" && pwd)"
     "$OUT/lxr_fm1_sequencer_playback.o" \
     "$OUT/lxr_fm1_sequencer_clock.o" \
     "$OUT/lxr_fm1_sequencer_record.o" \
+    "$OUT/lxr_fm1_automation_bridge.o" \
     "$OUT/lxr_fm1_sequencer_automation.o" \
     "$OUT/lxr_fm1_sequencer_dispatch.o" \
     "$OUT/lxr_fm1_sequencer_runtime.o" \
