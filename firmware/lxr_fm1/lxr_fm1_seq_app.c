@@ -175,7 +175,7 @@ uint8_t lxr_fm1_seq_app_step_write(uint8_t pattern, uint8_t track,
         step->probability = value;
         break;
     case LXR_FM1_SEQ_FIELD_P1_DEST:
-        if (value > 127u && value != LXR_SEQ_NO_AUTOMATION) return 0u;
+        if (value > 204u && value != LXR_SEQ_NO_AUTOMATION) return 0u;
         step->param1_number = value;
         break;
     case LXR_FM1_SEQ_FIELD_P1_VALUE:
@@ -183,7 +183,7 @@ uint8_t lxr_fm1_seq_app_step_write(uint8_t pattern, uint8_t track,
         step->param1_value = value;
         break;
     case LXR_FM1_SEQ_FIELD_P2_DEST:
-        if (value > 127u && value != LXR_SEQ_NO_AUTOMATION) return 0u;
+        if (value > 204u && value != LXR_SEQ_NO_AUTOMATION) return 0u;
         step->param2_number = value;
         break;
     case LXR_FM1_SEQ_FIELD_P2_VALUE:
