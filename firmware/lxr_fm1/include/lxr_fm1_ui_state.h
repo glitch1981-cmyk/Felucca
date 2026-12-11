@@ -7,7 +7,13 @@
 #include <stdint.h>
 #include "lxr_fm1_ui_parameter_dispatch.h"
 
+typedef enum {
+    LXR_FM1_UI_MODE_LIVE = 0,
+    LXR_FM1_UI_MODE_EDIT = 1
+} lxr_fm1_ui_mode_t;
+
 typedef struct {
+    uint8_t mode;        /* LIVE performance controls or full EDIT pages */
     uint8_t track;       /* original LXR track/voice 0..6 */
     uint8_t page;        /* original voice subpage 0..7 */
     uint8_t bank;        /* four main knobs: slots 0..3 or 4..7 */
@@ -15,6 +21,8 @@ typedef struct {
 } lxr_fm1_ui_state_t;
 
 void lxr_fm1_ui_state_init(lxr_fm1_ui_state_t *state);
+uint8_t lxr_fm1_ui_state_set_mode(lxr_fm1_ui_state_t *state,
+                                  lxr_fm1_ui_mode_t mode);
 uint8_t lxr_fm1_ui_state_turn_algorithm(lxr_fm1_ui_state_t *state, int32_t delta);
 uint8_t lxr_fm1_ui_state_turn_select(lxr_fm1_ui_state_t *state, int32_t delta);
 uint8_t lxr_fm1_ui_state_set_bank(lxr_fm1_ui_state_t *state, uint8_t bank);
