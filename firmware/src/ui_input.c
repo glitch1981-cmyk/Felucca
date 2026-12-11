@@ -456,7 +456,8 @@ static void ui_leds(void)
         led_clear(nl, panel.btn[FAM_BTN[fam]]);
         led_put(nl, panel.btn[B_HOME], state->mode == LXR_FM1_UI_MODE_LIVE && !state->seq_workspace);
         led_put(nl, panel.btn[B_SEQ], state->seq_workspace);
-        led_put(nl, panel.btn[B_EDIT], state->mode == LXR_FM1_UI_MODE_EDIT);
+        led_put(nl, panel.btn[B_EDIT], state->seq_workspace ? state->seq_bank :
+                (state->mode == LXR_FM1_UI_MODE_EDIT));
         led_put(nl, panel.btn[B_ENV], state->mode == LXR_FM1_UI_MODE_EDIT &&
                 state->page == LXR_FM1_UI_AMP_ENV);
         led_put(nl, panel.btn[B_LFO], state->mode == LXR_FM1_UI_MODE_EDIT &&
@@ -1444,9 +1445,12 @@ static int page_tap(uint32_t b)
             ui.home = 1u;
             break;
         case B_EDIT:
-            (void)lxr_fm1_ui_state_leave_seq(state);
-            (void)lxr_fm1_ui_state_set_mode(state, LXR_FM1_UI_MODE_EDIT);
-            ui.home = 0u;
+            if (state->seq_workspace) {
+                (void)lxr_fm1_ui_state_toggle_seq_bank(state);
+            } else {
+                (void)lxr_fm1_ui_state_set_mode(state, LXR_FM1_UI_MODE_EDIT);
+                ui.home = 0u;
+            }
             break;
         case B_ENV:
             (void)lxr_fm1_ui_state_leave_seq(state);
