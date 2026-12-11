@@ -364,13 +364,13 @@ static lxr_fm1_automation_bridge_t *get_bridge(void)
     return &dsp_automation_bridge;
 }
 
-uint8_t lxr_fm1_dsp_automation_apply_callback(void *context,
+void lxr_fm1_dsp_automation_apply_callback(void *context,
                                               uint8_t track, uint8_t lane,
                                               uint8_t destination, uint8_t value)
 {
     (void)context;
-    return lxr_fm1_automation_bridge_apply(get_bridge(), track, lane,
-                                            destination, value);
+    (void)lxr_fm1_automation_bridge_apply(get_bridge(), track, lane,
+                                           destination, value);
 }
 
 void lxr_fm1_dsp_automation_restore_callback(void *context,
