@@ -1,6 +1,6 @@
-/* SPDX-License-Identifier: GPL-3.0-only
- * Source-derived page layout: Sonic Potions LXR front/LxrAvr/Menu/menuPages.h
- * at dee49689f3f0cdf8f9b7b5e79628cfdca1b79394. */
+/* Copyright 2013 Julian Schmidt. Derived from Sonic Potions LXR menuPages.h.
+ * This source-derived page table is under the upstream LXR licence; see LICENSES/LXR.txt.
+ * Upstream revision: dee49689f3f0cdf8f9b7b5e79628cfdca1b79394. */
 #include "lxr_fm1_ui_pages.h"
 
 #define PAGE(n, a, b, c, d, e, f, g, h) { (n), { (a), (b), (c), (d), (e), (f), (g), (h) } }
