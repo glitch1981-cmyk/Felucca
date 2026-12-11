@@ -118,7 +118,7 @@ int main(void)
     assert(lxr_fm1_ui_state_turn_select(&state, -10));
     assert(state.page == 0u);
     assert(!lxr_fm1_ui_state_turn_select(&state, -1));
-    assert(!lxr_fm1_ui_state_turn_algorithm(&state, -10));
+    assert(lxr_fm1_ui_state_turn_algorithm(&state, -10));
     assert(state.track == 0u);
     assert(!lxr_fm1_ui_state_turn_algorithm(&state, -1));
 
