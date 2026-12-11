@@ -1653,6 +1653,7 @@ static void ui_input(void)
     if (lxr_fm1_ui_enabled()) {
         kb_layer = 0u;
         lay = glo = combo = lytap = lkeys = kq = 0u;
+        oct = 0u;
     } else
 #endif
     {
