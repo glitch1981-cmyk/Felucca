@@ -220,11 +220,11 @@ The implemented source-derived subset currently covers:
 - all six voice-decimation values and the all-voices decimation slot;
 - all six transient waveform, volume, and pitch parameters, including the original pitch formula;
 - all six LFO frequency, amount, waveform, retrigger, sync, and phase-offset parameters;
-- six MIDI note-override slots.
+- all seven MIDI note-override slots, and all six mixer audio-routing selectors.
 
 The adapter calls original LXR setters where the source does (filter, envelope, distortion, transient, and LFO paths), preserves normalized 0..127 conversions and the original decimation/pitch mappings, and calls `modNode_originalValueChanged()` after a successful dispatch. Velocity target selectors 149–154 remain rejected. The monolithic MIDI parser remains excluded.
 
-**Important limits:** this is a supported-target subset, not full coverage of the 198 UI automation targets. The sixth coarse oscillator-frequency selector is not handled because the pinned original CC handler has no matching case; audio-routing and other still-unimplemented targets remain rejected even if the generic destination encoder recognizes them. The sequencer runtime exposes callback injection; an application still needs to assign `lxr_fm1_dsp_automation_apply_callback` and `lxr_fm1_dsp_automation_restore_callback` in its dispatch ops. The current diagnostic app does not yet instantiate the sequencer runtime. CI has not yet run against this newest commit, and no physical FM-1 test is claimed.
+**Important limits:** this is a supported-target subset, not full coverage of the 198 UI automation targets. The original CC handler intentionally leaves the six voice-LFO enable/target selector CC2 cases as no-ops; sequencer mute selectors remain outside the DSP automation adapter. Other unsupported targets are rejected even if the generic destination encoder recognizes them. The sequencer runtime exposes callback injection; an application still needs to assign `lxr_fm1_dsp_automation_apply_callback` and `lxr_fm1_dsp_automation_restore_callback` in its dispatch ops. The current diagnostic app does not yet instantiate the sequencer runtime. CI has not yet run against this newest commit, and no physical FM-1 test is claimed.
 
 
 ## Sequencer runtime callback binding — 2026-12-11
