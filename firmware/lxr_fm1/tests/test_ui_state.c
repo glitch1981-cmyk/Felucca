@@ -98,6 +98,8 @@ int main(void)
     assert(state.track == 0u);
     assert(lxr_fm1_ui_state_turn_knob(&state, 0u, 5));
     assert(last_standard_parameter == PAR_VELOA1 && last_standard_value == 5u);
+    assert(lxr_fm1_ui_state_turn_select(&state, -1));
+    assert(state.page == LXR_FM1_UI_OSC);
 
     assert(lxr_fm1_ui_state_turn_algorithm(&state, 1));
     assert(state.track == 1u);
