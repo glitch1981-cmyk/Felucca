@@ -15,13 +15,15 @@ required_ui = (
     "case B_FX:",
     "case B_SCL:",
     "led_put(nl, panel.btn[B_HOME]",
+    "led_put(nl, panel.btn[B_SEQ]",
     "led_put(nl, panel.btn[B_EDIT]",
     "led_put(nl, panel.btn[B_LFO]",
     "led_put(nl, panel.btn[B_SCL]",
-    'case B_SEQ:\n            ui_message("LXR SEQ NOT READY");',
-    "Never start Felucca's native sequencer in an LXR build.",
-    "if (song.playing || chain_busy() || seq_counting())\n                    transport_req = 2;",
-    'else\n                    ui_message("LXR SEQ NOT READY");',
+    "lxr_fm1_ui_state_enter_seq(state)",
+    "lxr_fm1_ui_state_toggle_seq_step(state)",
+    "lxr_fm1_seq_app_start(fm1_ms)",
+    "lxr_fm1_seq_app_stop()",
+    "lxr_fm1_seq_app_running()",
 )
 missing = [token for token in required_ui if token not in ui]
 if missing:
