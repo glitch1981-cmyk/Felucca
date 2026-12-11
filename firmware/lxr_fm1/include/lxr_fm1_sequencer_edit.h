@@ -48,6 +48,10 @@ uint8_t lxr_fm1_seq_clear_track(lxr_fm1_pattern_set_t *set,
 uint8_t lxr_fm1_seq_clear_pattern(lxr_fm1_pattern_set_t *set, uint8_t pattern);
 uint8_t lxr_fm1_seq_clear_automation(lxr_fm1_pattern_set_t *set,
                                      uint8_t pattern, uint8_t track, uint8_t lane);
+uint8_t lxr_fm1_seq_clear_track_automation(lxr_fm1_pattern_set_t *set,
+                                           uint8_t pattern, uint8_t track);
+uint8_t lxr_fm1_seq_clear_pattern_automation(lxr_fm1_pattern_set_t *set,
+                                             uint8_t pattern);
 uint8_t lxr_fm1_seq_copy_track(lxr_fm1_pattern_set_t *set,
                                uint8_t pattern, uint8_t source_track, uint8_t destination_track);
 uint8_t lxr_fm1_seq_copy_pattern(lxr_fm1_pattern_set_t *set,
