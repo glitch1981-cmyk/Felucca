@@ -18,6 +18,8 @@ void lxr_fm1_dsp_automation_init(lxr_fm1_automation_bridge_t *bridge);
 struct ModulatorStruct;
 uint8_t lxr_fm1_dsp_set_modulation_destination(struct ModulatorStruct *node,
                                                 uint16_t destination);
+uint8_t lxr_fm1_dsp_set_velocity_target(uint8_t modulator, uint16_t destination);
+uint8_t lxr_fm1_dsp_set_lfo_target(uint8_t voice, uint16_t destination);
 
 
 /* Drop-in callbacks for lxr_fm1_seq_dispatch_ops_t. The shared dispatch
