@@ -901,3 +901,16 @@ The preceding source-reconciliation note is resolved by comparing the FM-1 panel
 - Implementation must use the already-read normalized edge bit and keep note-edge handling intact.
 
 This corrects the earlier statement that SEL was absent from the physical button group. The remaining next task is the host-tested controller and non-destructive clear-operation tests.
+
+## 2026-12-11 — first host-tested FM-1 panel event controller
+
+Added an LXR-only panel event adapter:
+
+- Consumes normalized logical button edges, held-state bits, and encoder deltas already read by the single panel scan. It does not scan hardware, touch the master-volume control, or alter stock Felucca behavior.
+- Routes SELECT movement contextually to menu items, voice pages, sequencer cursor, or section items. PRESETS movement is passed through as its own independent event. ALGORITHM movement produces a clamped LXR track change (0..6).
+- The physical SEL key is represented by the existing second top-row logical button slot (`B_SCL` / normalized button index 1) and emits a dedicated confirm event.
+- SAVE held for 700 ms emits one clear request for the active track or whole pattern. SAVE+REC emits one automation-clear request for the active scope. Releasing the gesture rearms it.
+- This is an event adapter only. It does not yet invoke the sequencer clear functions, and it does not modify sound parameters. The UI must show the pending clear scope and the integration layer must call the existing sequencer data-edit APIs.
+- Added a strict C11 host test for context routing, SEL, one-shot gestures, track bounds and clear scope. The test is added to both GCC and Clang CI jobs.
+
+Next: connect this adapter inside the LXR-gated panel input path, after the existing one-time button/note scan and encoder reads. Then wire clear requests to the original LXR pattern storage edit APIs and the shared screen/LED state. Do not merge this into the stock Felucca input path.
