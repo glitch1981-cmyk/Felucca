@@ -290,7 +290,7 @@ uint8_t lxr_fm1_ui_state_turn_knob(lxr_fm1_ui_state_t *state,
             LXR_FM1_SEQ_FIELD_PROBABILITY, LXR_FM1_SEQ_FIELD_P1_VALUE
         };
         lxr_fm1_step_t step;
-        uint8_t value, next;
+        uint8_t value;
         if (!lxr_fm1_seq_app_step_read(state->seq_pattern, state->track,
                                        state->seq_step, &step))
             return 0u;
