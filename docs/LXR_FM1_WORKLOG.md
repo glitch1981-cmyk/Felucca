@@ -1030,3 +1030,13 @@ Next exact task: add an isolated host test for app-context initialization/defaul
 - The guard checks explicit POOL placement, safe inactive pattern defaults, initialization after DSP startup, main-task millisecond servicing, absence of sequencer calls in the audio ISR, and inclusion of all runtime objects in the final app build.
 - CI has not yet produced a run for the sequencer-app integration commits. This is a source-wiring guard, not a substitute for target compilation, final link/memory checks, or physical testing.
 - Commits: `669b4c1` (wiring audit), `7de0850` (CI step).
+
+
+### Follow-up — host lifecycle test for the app-owned runtime
+
+- Added `tests/test_seq_app.c` plus `test_seq_app.sh`.
+- The test links the real application context and sequencer runtime against narrow host stubs for the FM-1 RNG, DSP voice adapter, and DSP automation callbacks.
+- It verifies: app is not ready before init; start is rejected before init; init succeeds; the default pattern can be started and ticked; no DSP voice is triggered by the empty power-on pattern; stop succeeds.
+- Tightened the source wiring guard so it checks the exact normal-path placement after `audio_init()` and immediately after `ui_input()`, rather than relying on broad string ordering.
+- Added the lifecycle test to the GCC/Clang host workflow.
+- This is a host test definition committed to Git; no CI result has yet been returned for these new commits, so it is not yet reported as passed.
