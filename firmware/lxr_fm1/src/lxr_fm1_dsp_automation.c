@@ -356,6 +356,27 @@ static uint8_t automation_dispatch(void *context,
  * This is deliberately separate from apply_lxr_parameter(): PAR_VEL_DEST_1..6
  * and LFO target selectors are not ordinary CC/CC2 sound-parameter setters.
  */
+uint8_t lxr_fm1_dsp_apply_sound_parameter(uint16_t parameter, uint8_t value)
+{
+    if (!apply_lxr_parameter(parameter, value))
+        return 0u;
+    modNode_originalValueChanged(parameter);
+    return 1u;
+}
+
+uint16_t lxr_fm1_dsp_get_velocity_target(uint8_t modulator)
+{
+    if (modulator >= 6u)
+        return PAR_NONE;
+    return velocityModulators[modulator].destination;
+}
+
+uint16_t lxr_fm1_dsp_get_lfo_target(uint8_t voice)
+{
+    Lfo *lfo = lfo_for_voice(voice);
+    return lfo ? lfo->modTarget.destination : PAR_NONE;
+}
+
 uint8_t lxr_fm1_dsp_set_modulation_destination(struct ModulatorStruct *node,
                                                uint16_t destination)
 {
