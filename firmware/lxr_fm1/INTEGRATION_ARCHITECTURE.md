@@ -88,11 +88,27 @@ A feature is complete only when all relevant layers are connected and tested:
   Firmware is called device-verified only after flashing and exercising audio,
   controls, display, LEDs, transport, pattern editing and persistence on device.
 
-## Current integration caveat
+## Current integration status
 
 The sequencer runtime and original voice-trigger adapter are present, and
-sequencer storage is allocated in the linker-managed POOL. The complete SEQ
-workspace, dedicated UI-to-pattern editing adapter, LXR PLAY/STOP routing,
-automation recording, and persistence integration are not yet complete.
-Until those paths are connected and tested, the sequencer is not a finished
-user-facing feature.
+sequencer storage is allocated in the linker-managed POOL. The first SEQ
+workspace slice is now connected:
+
+- SEQ enters a dedicated workspace state; HOME, EDIT, ENV, LFO and FX leave it.
+- SELECT moves through the 128 LXR substeps; ALGORITHM selects one of the
+  seven original LXR tracks; PRESETS selects one of eight patterns while stopped.
+- The four right encoders edit the selected step's volume, note, probability
+  and first automation value, each in the original 0..127 range.
+- SEL toggles the selected trigger while preserving the step's volume value.
+- PLAY starts/stops the LXR runtime only; it never starts Felucca's native
+  sequencer. PLAY start is accepted only from the SEQ workspace.
+- The header identifies track, pattern and selected step; the SEQ key LED
+  follows workspace state and PLAY indication follows LXR runtime state.
+- App-level host tests cover pattern selection, step read/write/toggle,
+  parameter bounds, volume/active-bit preservation and transport state.
+
+Still incomplete: a full 16-step/key-grid visual editor with playback cursor
+feedback, second automation lane editing, record/overdub workflow, Euclidean
+and pattern-chain controls, preset browser, and persistent pattern storage.
+The current SEQ slice is not yet device-verified, and no claim is made that
+target compilation or physical FM-1 operation has passed for this revision.
