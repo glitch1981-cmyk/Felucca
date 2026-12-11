@@ -373,6 +373,28 @@ static void scr_shown(void)                            /* after the frame: the r
 static const page_t *page_over;   /* a quick layer's own four knobs (ui_layer.c), while it edits or draws them */
 static const page_t *cur_page(void) { return page_over ? page_over : &PAGES[ui.page]; }
 
+#if FELUCCA_LXR
+#include "../lxr_fm1/include/lxr_fm1_ui_state.h"
+static lxr_fm1_ui_state_t lxr_ui_state;
+static uint8_t lxr_ui_state_ready;
+
+static lxr_fm1_ui_state_t *lxr_fm1_ui_get_state(void)
+{
+    if (!lxr_ui_state_ready) {
+        /* The first UI frame follows audio_init(), which initializes the LXR DSP. */
+        lxr_fm1_ui_state_init(&lxr_ui_state);
+        lxr_ui_state_ready = 1u;
+    }
+    return &lxr_ui_state;
+}
+
+static uint8_t lxr_fm1_ui_enabled(void)
+{
+    (void)lxr_fm1_ui_get_state();
+    return 1u;
+}
+#endif
+
 /* MENU > LARGE (#15, Discussion #80: what KNOB 1..4 do, in bigger type). Per page type:
  *   LK_TALL  HOME and the value pages (EDIT ENV LFO MOD FX SLICER SCL CHORD ARP VOICE, MIXER, CLOCK,
  *            TOOLS): tall cards (a K1..K4 keycap, the icon, the label in M, the value in L,
