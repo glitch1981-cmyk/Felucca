@@ -1114,3 +1114,39 @@ Implementation consequence:
 - The pattern store remains main-task-owned; audio command consumption must not read or write POOL-backed patterns.
 
 This expands the next gate: audit every DSP mutation entrypoint, select one safe serialization mechanism, define queue capacity/overflow policy and command ordering, then add host tests for all command types before connecting live keyboard recording.
+
+
+### Follow-up — DSP command transaction contract — 2026-12-11
+
+The complete setter/automation path was traced one layer deeper through `lxr_fm1_automation_bridge.c`.
+
+A DSP automation apply is a transaction, not a single setter:
+1. Decode the stored LXR destination into the original CC/CC2 parameter.
+2. Apply the original DSP parameter setter; reject unsupported destinations without side effects.
+3. For apply only, update `midiParser_originalCcValues[destination]`.
+4. Call `modNode_originalValueChanged(parameter_number)` after the setter and baseline update.
+5. Restore performs the setter and modulation notification using the saved baseline, but does not overwrite that baseline.
+
+The command boundary must preserve this transaction. Splitting the parameter write, baseline update and modulation notification into separately enqueued commands would permit intervening trigger/automation commands to observe inconsistent state.
+
+Required command classes for the first implementation:
+- `VOICE_TRIGGER(track,note,volume)`: original six-track trigger mapping.
+- `AUTOMATION_APPLY(track,lane,destination,value)`: execute the complete apply transaction above in the audio owner.
+- `AUTOMATION_RESTORE(track,lane,destination)`: resolve the baseline and execute setter + notify without changing the baseline.
+- `UI_SOUND_PARAMETER(parameter,value)`: original setter, original-CC baseline update when in range, and modulation notification, matching the current `lxr_fm1_dsp_apply_sound_parameter()` contract.
+- `UI_MOD_DESTINATION(kind,index,destination)`: original `modNode_setDestination()` for one velocity or LFO node.
+
+Ownership and acknowledgement rules:
+- Main/UI is the sole producer for sequencer and panel commands; ALNK0 is the sole consumer. Keyboard events already originate in ALNK0 and must not be routed through a reverse queue to trigger their own audio.
+- Each command is a complete, ordered operation. The consumer drains only at a documented CTL-block boundary, before rendering that block.
+- Producer publishes payload before publishing the write index; consumer publishes the read index only after applying the command. Use target-appropriate compiler/memory barriers and verify the MCU's atomic-width assumptions before relying on 8/16/32-bit index operations.
+- Queue-full returns failure synchronously. UI parameter value/context must not be committed as accepted until enqueue succeeds. Automation callbacks currently have void signatures, so their caller contract must be examined before changing them; do not silently drop automation or report it applied.
+- The consumer must not access POOL pattern storage. Restore commands resolve the baseline in the audio-owned DSP bridge at consume time, preserving the ordering of earlier automation writes.
+- Do not coalesce commands initially: parameter changes, automation restores and triggers can be order-sensitive. Add coalescing only after tests prove which adjacent UI updates are safely replaceable.
+
+Validation required before integration:
+- Host tests for FIFO ordering across all command classes, wraparound, empty/full, rejection without UI-state commit, automation apply/restore baseline behavior, and notification order.
+- Target review of interrupt nesting, atomic publication and worst-case number/cost of commands drained per CTL block. Bound the drain work so a command burst cannot overrun the audio deadline.
+- Then run host CI, target build/link and memory-map checks. Physical FM-1 timing/audio tests remain a separate gate.
+
+No source code or runtime behavior changed in this follow-up. No tests, target build, linker map or device verification were run.
