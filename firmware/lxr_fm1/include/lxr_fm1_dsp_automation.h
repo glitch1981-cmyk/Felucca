@@ -11,6 +11,15 @@
  */
 void lxr_fm1_dsp_automation_init(lxr_fm1_automation_bridge_t *bridge);
 
+/* Direct UI selector path for LFO and velocity-modulation targets. This calls
+ * the original modNode_setDestination() routine; it is not an automation CC/CC2
+ * setter. destination is an original LXR parameter ID (0 = Off).
+ */
+struct ModulatorStruct;
+uint8_t lxr_fm1_dsp_set_modulation_destination(struct ModulatorStruct *node,
+                                                uint16_t destination);
+
+
 /* Drop-in callbacks for lxr_fm1_seq_dispatch_ops_t. The shared dispatch
  * context is intentionally ignored; the DSP bridge owns its own state.
  */
