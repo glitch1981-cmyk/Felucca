@@ -38,6 +38,7 @@ sh "$HERE/build_render_adapter.sh"
 sh "$HERE/build_parameter_array.sh"
 sh "$HERE/build_voice_dsp.sh"
 sh "$HERE/build_dsp_init.sh"
+sh "$HERE/build_automation_dsp.sh"
 # Audit the exact upstream CC/CC2 handler after the DSP dependency set exists.
 # Its isolated relocatable slice is inspected but not yet linked into firmware.
 sh "$HERE/build_midi_parser.sh"
@@ -88,7 +89,8 @@ mkdir -p "$OUT"
     "$HERE/build/voice_dsp/Snare.o" \
     "$HERE/build/voice_dsp/CymbalVoice.o" \
     "$HERE/build/voice_dsp/HiHat.o" \
-    "$HERE/build/dsp_init/dsp_init.o"
+    "$HERE/build/dsp_init/dsp_init.o" \\
+    "$HERE/build/automation_dsp/lxr_fm1_dsp_automation.o"
 "$NM" -u "$OUT/lxr_dsp_host.reloc.o" > "$OUT/undefined-symbols.txt"
 
 for required in lxr_fm1_rng_init lxr_fm1_rng32; do
