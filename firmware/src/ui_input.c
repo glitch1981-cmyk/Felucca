@@ -4,6 +4,7 @@
 #include "ui_name.c"                                    /* NAME: naming user presets and projects */
 #if FELUCCA_LXR
 #include "../lxr_fm1/include/lxr_fm1_ui_pages.h"
+#include "../lxr_fm1/include/lxr_fm1_seq_app.h"
 #endif
 /* ----------------------------------------------------------- LEDs --- */
 /* The LED picture is built off-line and copied one byte per column: clearing
@@ -453,7 +454,8 @@ static void ui_leds(void)
     if (lxr_fm1_ui_enabled()) {
         const lxr_fm1_ui_state_t *state = lxr_fm1_ui_get_state();
         led_clear(nl, panel.btn[FAM_BTN[fam]]);
-        led_put(nl, panel.btn[B_HOME], state->mode == LXR_FM1_UI_MODE_LIVE);
+        led_put(nl, panel.btn[B_HOME], state->mode == LXR_FM1_UI_MODE_LIVE && !state->seq_workspace);
+        led_put(nl, panel.btn[B_SEQ], state->seq_workspace);
         led_put(nl, panel.btn[B_EDIT], state->mode == LXR_FM1_UI_MODE_EDIT);
         led_put(nl, panel.btn[B_ENV], state->mode == LXR_FM1_UI_MODE_EDIT &&
                 state->page == LXR_FM1_UI_AMP_ENV);
@@ -465,7 +467,12 @@ static void ui_leds(void)
                 state->bank != 0u);
     }
 #endif
-    if (song.playing || seq_counting())                 /* playing: PLAY's green, its own LED dark in every mode */
+#if FELUCCA_LXR
+    if (song.playing || seq_counting() || lxr_fm1_seq_app_running())
+#else
+    if (song.playing || seq_counting())
+#endif
+                                                        /* playing: PLAY's green, its own LED dark in every mode */
         led_clear(nd, panel.btn[B_PLAY]);
     for (c = 0; c < FM1_NCOL; c++) {
         if (mode == LEDS_INV) {                         /* INV: the active ones dark, the rest lit (1.5.6, #212: */
@@ -1432,10 +1439,12 @@ static int page_tap(uint32_t b)
         uint8_t handled = 1u;
         switch (b) {
         case B_HOME:
+            (void)lxr_fm1_ui_state_leave_seq(state);
             (void)lxr_fm1_ui_state_set_mode(state, LXR_FM1_UI_MODE_LIVE);
             ui.home = 1u;
             break;
         case B_EDIT:
+            (void)lxr_fm1_ui_state_leave_seq(state);
             (void)lxr_fm1_ui_state_set_mode(state, LXR_FM1_UI_MODE_EDIT);
             ui.home = 0u;
             break;
@@ -1455,11 +1464,20 @@ static int page_tap(uint32_t b)
             ui.home = 0u;
             break;
         case B_SCL:
-            if (state->mode == LXR_FM1_UI_MODE_EDIT)
+            if (state->seq_workspace) {
+                if (!lxr_fm1_ui_state_toggle_seq_step(state))
+                    ui_message("SEQ STEP ERROR");
+            } else if (state->mode == LXR_FM1_UI_MODE_EDIT) {
                 (void)lxr_fm1_ui_state_set_bank(state, (uint8_t)(state->bank ^ 1u));
+            }
             break;
         case B_SEQ:
-            ui_message("LXR SEQ NOT READY");
+            if (!lxr_fm1_ui_state_enter_seq(state))
+                ui_message("LXR SEQ UNAVAILABLE");
+            else {
+                (void)lxr_fm1_ui_state_set_mode(state, LXR_FM1_UI_MODE_EDIT);
+                ui.home = 0u;
+            }
             break;
         default:
             handled = 0u;
@@ -1858,12 +1876,14 @@ static void ui_input(void)
         case B_PLAY:
 #if FELUCCA_LXR
             if (lxr_fm1_ui_enabled()) {
-                /* Never start Felucca's native sequencer in an LXR build.
-                   PLAY is routed to the LXR runtime when the SEQ workspace is ready. */
-                if (song.playing || chain_busy() || seq_counting())
-                    transport_req = 2;
+                /* LXR PLAY belongs exclusively to the LXR runtime. */
+                if (lxr_fm1_seq_app_running())
+                    (void)lxr_fm1_seq_app_stop();
+                else if (lxr_fm1_seq_app_ready())
+                    (void)lxr_fm1_seq_app_start(fm1_ms);
                 else
-                    ui_message("LXR SEQ NOT READY");
+                    ui_message("LXR SEQ UNAVAILABLE");
+                ui.force = 1u;
                 break;
             }
 #endif
@@ -1949,14 +1969,18 @@ static void ui_input(void)
 #if FELUCCA_LXR
     if (lxr_fm1_ui_enabled()) {
         lxr_fm1_ui_state_t *state = lxr_fm1_ui_get_state();
-        if (!lay)
-            (void)panel_enc(EN_PRESET);                 /* LXR preset-browser routing is kept separate from Felucca presets. */
+        if (!lay) {
+            int32_t preset_delta = panel_enc(EN_PRESET);
+            if (state->seq_workspace && preset_delta != 0)
+                (void)lxr_fm1_ui_state_turn_seq_pattern(state, preset_delta);
+            /* LXR preset-browser routing remains separate from Felucca presets. */
+        }
         if (!lay && (s = panel_enc(EN_ALGO)) != 0) {
             (void)lxr_fm1_ui_state_turn_algorithm(state, s);
             ui.force = 1u;
         }
         if ((s = glo ? sel : panel_enc(EN_SELECT)) != 0 &&
-            state->mode == LXR_FM1_UI_MODE_EDIT) {
+            (state->mode == LXR_FM1_UI_MODE_EDIT || state->seq_workspace)) {
             (void)lxr_fm1_ui_state_turn_select(state, s);
             ui.force = 1u;
         }
