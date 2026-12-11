@@ -98,8 +98,10 @@ uint8_t lxr_fm1_ui_apply_parameter(lxr_fm1_ui_parameter_context_t *context,
             return 0u;
         context->lfo_voice[lfo] = voice;
         context->lfo_target_index[lfo] = target_index;
-        context->lfo_target_gap[lfo] =
-            lxr_fm1_ui_mod_target_gap_index(target_index);
+        /* Keep the previous logical gap even if this voice has no matching
+         * target. The original AVR menu preserves it so switching back can
+         * restore the same modulation category.
+         */
         return 1u;
     }
 
