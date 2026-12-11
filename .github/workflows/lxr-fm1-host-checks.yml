@@ -81,6 +81,11 @@ jobs:
       - name: Audit all original LXR automation targets against FM-1 DSP setters
         run: python3 firmware/lxr_fm1/test_automation_target_coverage.py
 
+      - name: Verify original LXR modulation target setter for UI controls
+        env:
+          CC: ${{ matrix.compiler == 'clang' && 'clang' || 'gcc' }}
+        run: sh firmware/lxr_fm1/test_dsp_target_select.sh
+
       - name: Verify LXR automation CC/CC2 bridge contract
         env:
           CC: ${{ matrix.compiler == 'clang' && 'clang' || 'gcc' }}
