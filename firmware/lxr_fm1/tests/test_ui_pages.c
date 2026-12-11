@@ -1,5 +1,6 @@
 /* Copyright 2013 Julian Schmidt. These assertions cover source-derived LXR
  * page mappings; see LICENSES/LXR.txt for the applicable upstream terms. */
+#include <assert.h>
 #include <stddef.h>
 #include "lxr_fm1_ui_pages.h"
 
@@ -38,6 +39,25 @@ int main(void)
     assert(p->param[4] == PAR_VEL_DEST_1);
     assert(p->param[5] == PAR_VELO_MOD_AMT_1);
     assert(p->param[6] == PAR_VOLUME_MOD_ON_OFF1);
+
+    /* Four main knobs address one four-slot bank at a time. */
+    assert(lxr_fm1_ui_page_knob_parameter(p, 0u, 0u) == PAR_MOD_EG1);
+    assert(lxr_fm1_ui_page_knob_parameter(p, 0u, 3u) == PAR_NONE);
+    assert(lxr_fm1_ui_page_knob_parameter(p, 1u, 0u) == PAR_VEL_DEST_1);
+    assert(lxr_fm1_ui_page_knob_parameter(p, 1u, 1u) == PAR_VELO_MOD_AMT_1);
+    assert(lxr_fm1_ui_page_knob_parameter(p, 1u, 2u) == PAR_VOLUME_MOD_ON_OFF1);
+    assert(lxr_fm1_ui_page_knob_parameter(p, 1u, 3u) == PAR_NONE);
+    assert(lxr_fm1_ui_page_knob_parameter(p, 2u, 0u) == PAR_NONE);
+    assert(lxr_fm1_ui_page_knob_parameter(p, 0u, 4u) == PAR_NONE);
+    assert(lxr_fm1_ui_page_knob_parameter(NULL, 0u, 0u) == PAR_NONE);
+
+    p = lxr_fm1_ui_voice_page(0, LXR_FM1_UI_OSC);
+    assert(lxr_fm1_ui_page_knob_parameter(p, 0u, 0u) == PAR_COARSE1);
+    assert(lxr_fm1_ui_page_knob_parameter(p, 0u, 1u) == PAR_FINE1);
+    assert(lxr_fm1_ui_page_knob_parameter(p, 0u, 2u) == PAR_OSC_WAVE_DRUM1);
+
+    assert(lxr_fm1_ui_page_knob_parameter(&lxr_fm1_ui_step_page, 1u, 0u) == PAR_P1_DEST);
+    assert(lxr_fm1_ui_page_knob_parameter(&lxr_fm1_ui_step_page, 1u, 2u) == PAR_P2_DEST);
 
     assert(lxr_fm1_ui_global_pages[0].param[0] == PAR_BPM);
     assert(lxr_fm1_ui_global_pages[1].param[5] == PAR_TRIG_GATE_MODE);
