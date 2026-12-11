@@ -232,3 +232,13 @@ The adapter calls original LXR setters where the source does (filter, envelope, 
 The sequencer runtime now installs the DSP automation apply/restore callbacks automatically when the application does not supply overrides. This closes the previous gap where the DSP adapter existed but the runtime could silently receive null automation callbacks. Explicit callbacks remain injectable for host tests and alternate application integrations.
 
 The runtime host test now verifies that default binding occurs, a triggered step invokes the apply callback, and resetting the track invokes the restore callback. This test uses test doubles for the DSP callbacks; it verifies runtime wiring, not actual DSP parameter mutation. The target DSP object is part of the pi32v2 relocatable link closure. This latest change has not yet been observed in a fresh CI run.
+
+
+### Parameter-enum coverage cross-check
+
+A source-level comparison against the pinned `ParameterArray.h` enum and `midiParser_ccHandler()` was repeated after adding `PAR_COARSE6`, `PAR_AUDIO_OUT1..6`, and `PAR_MIDI_NOTE7`. All sound/DSP-mutating parameter IDs in the original CC/CC2 handler now have an adapter path, including the indexed LFO ranges. The remaining enum entries are intentionally not treated as DSP setters:
+- `PAR_VOICE_LFO1..6` and `PAR_TARGET_LFO1..6`: explicit no-op cases in the original CC2 parser.
+- `PAR_VEL_DEST_1..6`: no CC2 parser cases; original front-panel target-selection protocol is separate and remains rejected.
+- NRPN metadata, reserved entries, mod-wheel, and sequencer mute actions: not ordinary DSP sound setters; mute belongs to the sequencer control path.
+
+This is source-enum coverage, not a successful compile or audio equivalence claim. The latest source changes still require a fresh pi32v2 build and device verification.
