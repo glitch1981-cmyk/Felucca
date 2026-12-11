@@ -11,6 +11,8 @@
 #include "transientGenerator.h"
 #include "modulationNode.h"
 #include "lfo.h"
+#include "mixer.h"
+#include "valueShaper.h"
 #include "MidiParser.h"
 #include "lxr_fm1_dsp_automation.h"
 
@@ -78,6 +80,53 @@ static uint8_t apply_lxr_parameter(uint16_t parameter, uint8_t value)
     case PAR_MOD_OSC_GAIN2: hatVoice.fmModAmount2 = value / 127.0f; return 1u;
     case PAR_MIX1: snareVoice.mix = value / 127.0f; return 1u;
 
+    /* Original filter type, cutoff, resonance and drive handling. */
+    case PAR_FILTER_TYPE_1: voiceArray[0].filterType = (uint8_t)(value + 1u); return 1u;
+    case PAR_FILTER_TYPE_2: voiceArray[1].filterType = (uint8_t)(value + 1u); return 1u;
+    case PAR_FILTER_TYPE_3: voiceArray[2].filterType = (uint8_t)(value + 1u); return 1u;
+    case PAR_FILTER_TYPE_4: snareVoice.filterType = (uint8_t)(value + 1u); return 1u;
+    case PAR_FILTER_TYPE_5: cymbalVoice.filterType = (uint8_t)(value + 1u); return 1u;
+    case PAR_FILTER_TYPE_6: hatVoice.filterType = (uint8_t)(value + 1u); return 1u;
+
+    case PAR_FILTER_FREQ_1:
+    case PAR_FILTER_FREQ_2:
+    case PAR_FILTER_FREQ_3: {
+        const uint8_t voice = (uint8_t)(parameter - PAR_FILTER_FREQ_1);
+        SVF_directSetFilterValue(&voiceArray[voice].filter,
+            valueShaperF2F(value / 127.0f, FILTER_SHAPER));
+        return 1u;
+    }
+    case PAR_FILTER_FREQ_4:
+        SVF_directSetFilterValue(&snareVoice.filter,
+            valueShaperF2F(value / 127.0f, FILTER_SHAPER)); return 1u;
+    case PAR_FILTER_FREQ_5:
+        SVF_directSetFilterValue(&cymbalVoice.filter,
+            valueShaperF2F(value / 127.0f, FILTER_SHAPER)); return 1u;
+    case PAR_FILTER_FREQ_6:
+        SVF_directSetFilterValue(&hatVoice.filter,
+            valueShaperF2F(value / 127.0f, FILTER_SHAPER)); return 1u;
+
+    case PAR_RESO_1: SVF_setReso(&voiceArray[0].filter, value / 127.0f); return 1u;
+    case PAR_RESO_2: SVF_setReso(&voiceArray[1].filter, value / 127.0f); return 1u;
+    case PAR_RESO_3: SVF_setReso(&voiceArray[2].filter, value / 127.0f); return 1u;
+    case PAR_RESO_4: SVF_setReso(&snareVoice.filter, value / 127.0f); return 1u;
+    case PAR_RESO_5: SVF_setReso(&cymbalVoice.filter, value / 127.0f); return 1u;
+    case PAR_RESO_6: SVF_setReso(&hatVoice.filter, value / 127.0f); return 1u;
+
+    case PAR_FILTER_DRIVE_1: SVF_setDrive(&voiceArray[0].filter, value); return 1u;
+    case PAR_FILTER_DRIVE_2: SVF_setDrive(&voiceArray[1].filter, value); return 1u;
+    case PAR_FILTER_DRIVE_3: SVF_setDrive(&voiceArray[2].filter, value); return 1u;
+    case PAR_FILTER_DRIVE_4: SVF_setDrive(&snareVoice.filter, value); return 1u;
+    case PAR_FILTER_DRIVE_5: SVF_setDrive(&cymbalVoice.filter, value); return 1u;
+    case PAR_FILTER_DRIVE_6: SVF_setDrive(&hatVoice.filter, value); return 1u;
+
+    case PAR_DRIVE1: setDistortionShape(&voiceArray[0].distortion, value); return 1u;
+    case PAR_DRIVE2: setDistortionShape(&voiceArray[1].distortion, value); return 1u;
+    case PAR_DRIVE3: setDistortionShape(&voiceArray[2].distortion, value); return 1u;
+    case PAR_SNARE_DISTORTION: setDistortionShape(&snareVoice.distortion, value); return 1u;
+    case PAR_CYMBAL_DISTORTION: setDistortionShape(&cymbalVoice.distortion, value); return 1u;
+    case PAR_HAT_DISTORTION: setDistortionShape(&hatVoice.distortion, value); return 1u;
+
     /* Original CC2 voice-mix and velocity-modulation assignments. */
     case PAR_MIX_MOD_1: voiceArray[0].mixOscs = value; return 1u;
     case PAR_MIX_MOD_2: voiceArray[1].mixOscs = value; return 1u;
@@ -94,6 +143,63 @@ static uint8_t apply_lxr_parameter(uint16_t parameter, uint8_t value)
     case PAR_VELO_MOD_AMT_4: velocityModulators[3].amount = value / 127.0f; return 1u;
     case PAR_VELO_MOD_AMT_5: velocityModulators[4].amount = value / 127.0f; return 1u;
     case PAR_VELO_MOD_AMT_6: velocityModulators[5].amount = value / 127.0f; return 1u;
+
+    /* Original envelope and pitch-modulation setters. */
+    case PAR_VELOA1: slopeEg2_setAttack(&voiceArray[0].oscVolEg, value, AMP_EG_SYNC); return 1u;
+    case PAR_VELOD1: slopeEg2_setDecay(&voiceArray[0].oscVolEg, value, AMP_EG_SYNC); return 1u;
+    case PAR_VELOA2: slopeEg2_setAttack(&voiceArray[1].oscVolEg, value, AMP_EG_SYNC); return 1u;
+    case PAR_VELOD2: slopeEg2_setDecay(&voiceArray[1].oscVolEg, value, AMP_EG_SYNC); return 1u;
+    case PAR_VELOA3: slopeEg2_setAttack(&voiceArray[2].oscVolEg, value, AMP_EG_SYNC); return 1u;
+    case PAR_VELOD3: slopeEg2_setDecay(&voiceArray[2].oscVolEg, value, AMP_EG_SYNC); return 1u;
+    case PAR_VELOA4: slopeEg2_setAttack(&snareVoice.oscVolEg, value, 0u); return 1u;
+    case PAR_VELOD4: slopeEg2_setDecay(&snareVoice.oscVolEg, value, 0u); return 1u;
+    case PAR_VELOA5: slopeEg2_setAttack(&cymbalVoice.oscVolEg, value, 0u); return 1u;
+    case PAR_VELOD5: slopeEg2_setDecay(&cymbalVoice.oscVolEg, value, 0u); return 1u;
+    case PAR_VELOA6: slopeEg2_setAttack(&hatVoice.oscVolEg, value, 0u); return 1u;
+    case PAR_VELOD6_CLOSED: hatVoice.decayClosed = slopeEg2_calcDecay(value); return 1u;
+    case PAR_VELOD6_OPEN: hatVoice.decayOpen = slopeEg2_calcDecay(value); return 1u;
+
+    case PAR_VOL_SLOPE1: slopeEg2_setSlope(&voiceArray[0].oscVolEg, value); return 1u;
+    case PAR_VOL_SLOPE2: slopeEg2_setSlope(&voiceArray[1].oscVolEg, value); return 1u;
+    case PAR_VOL_SLOPE3: slopeEg2_setSlope(&voiceArray[2].oscVolEg, value); return 1u;
+    case PAR_VOL_SLOPE4: slopeEg2_setSlope(&snareVoice.oscVolEg, value); return 1u;
+    case PAR_VOL_SLOPE5: slopeEg2_setSlope(&cymbalVoice.oscVolEg, value); return 1u;
+    case PAR_VOL_SLOPE6: slopeEg2_setSlope(&hatVoice.oscVolEg, value); return 1u;
+    case PAR_REPEAT4: snareVoice.oscVolEg.repeat = value; return 1u;
+    case PAR_REPEAT5: cymbalVoice.oscVolEg.repeat = value; return 1u;
+
+    case PAR_MOD_EG1: DecayEg_setDecay(&voiceArray[0].oscPitchEg, value); return 1u;
+    case PAR_MOD_EG2: DecayEg_setDecay(&voiceArray[1].oscPitchEg, value); return 1u;
+    case PAR_MOD_EG3: DecayEg_setDecay(&voiceArray[2].oscPitchEg, value); return 1u;
+    case PAR_MOD_EG4: DecayEg_setDecay(&snareVoice.oscPitchEg, value); return 1u;
+    case PAR_PITCH_SLOPE1: DecayEg_setSlope(&voiceArray[0].oscPitchEg, value); return 1u;
+    case PAR_PITCH_SLOPE2: DecayEg_setSlope(&voiceArray[1].oscPitchEg, value); return 1u;
+    case PAR_PITCH_SLOPE3: DecayEg_setSlope(&voiceArray[2].oscPitchEg, value); return 1u;
+    case PAR_PITCH_SLOPE4: DecayEg_setSlope(&snareVoice.oscPitchEg, value); return 1u;
+    case PAR_MODAMNT1:
+        voiceArray[0].egPitchModAmount = ((float)value / 127.0f) * ((float)value / 127.0f) * PITCH_AMOUNT_FACTOR;
+        return 1u;
+    case PAR_MODAMNT2:
+        voiceArray[1].egPitchModAmount = ((float)value / 127.0f) * ((float)value / 127.0f) * PITCH_AMOUNT_FACTOR;
+        return 1u;
+    case PAR_MODAMNT3:
+        voiceArray[2].egPitchModAmount = ((float)value / 127.0f) * ((float)value / 127.0f) * PITCH_AMOUNT_FACTOR;
+        return 1u;
+    case PAR_MODAMNT4:
+        snareVoice.egPitchModAmount = ((float)value / 127.0f) * ((float)value / 127.0f) * PITCH_AMOUNT_FACTOR;
+        return 1u;
+
+    /* Original mixer decimation mapping, including the all-voices slot. */
+    case PAR_VOICE_DECIMATION1:
+    case PAR_VOICE_DECIMATION2:
+    case PAR_VOICE_DECIMATION3:
+    case PAR_VOICE_DECIMATION4:
+    case PAR_VOICE_DECIMATION5:
+    case PAR_VOICE_DECIMATION6:
+    case PAR_VOICE_DECIMATION_ALL:
+        mixer_decimation_rate[parameter - PAR_VOICE_DECIMATION1] =
+            valueShaperI2F(value, -0.7f);
+        return 1u;
 
     /* Original transient CC2 conversions and waveform setter. */
     case PAR_TRANS1_VOL: voiceArray[0].transGen.volume = value / 127.0f; return 1u;
