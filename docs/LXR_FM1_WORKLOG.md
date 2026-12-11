@@ -700,3 +700,26 @@ Validation boundary:
 - No visible FM-1 screen, full target firmware build, or physical-device test is claimed.
 
 Next exact task: integrate this card adapter into the existing four-card draw path under `FELUCCA_LXR`, with an LXR-specific header/page title while preserving the standard Felucca UI when the option is off. Then intercept normalized ALGORITHM/SELECT/KNOB/OCT± events once in the existing input loop, and only after that add contextual button mappings.
+
+
+## 2026-12-11 — base renderer/input integration seam audited
+
+Inspected the current Felucca amalgamated application and the LXR audio/UI initialization order before touching the live screen or panel loop:
+
+- `firmware/src/felucca.c` includes `panel.c`, `ui.c`, `ui_draw.c` and `ui_input.c` into one application translation unit. The LXR UI adapters can be included conditionally under `FELUCCA_LXR`; no second application loop or scanner is needed.
+- `panel.c` is the only normalized physical input layer. `panel_enc(EN_ALGO)`, `panel_enc(EN_SELECT)` and `panel_enc(EN_K1..EN_K4)` consume the calibrated logical roles and apply the stored direction correction. Do not read raw matrix IDs or consume a role twice.
+- `ui_draw.c` already draws the four cards through `draw_column()`. The LXR presentation adapter can feed that existing card primitive; an LXR-specific `draw_head()` branch can show the selected LXR track, page and LIVE/EDIT mode. The normal Felucca renderer remains behind the non-LXR compile path.
+- `audio_init()` in `firmware/src/audio.c` calls `lxr_fm1_dsp_init()`. The UI parameter context must be initialized only after this DSP initialization, not during static startup.
+- In the main loop, `ui_input()` is called before `ui_draw()`, so a lazy LXR UI-state initialization in the existing input path can safely precede the first LXR draw.
+
+Input safety finding:
+- `ui_input()` takes normalized button edges and note edges once at its entry. An early LXR-only return would swallow key/note events unless the LXR note-input path handles them first.
+- The current `lxr_fm1_seq_runtime` dispatches sequencer step events through injected `voice_note_on/off` callbacks, but no production front-panel held-note adapter is yet connected to those callbacks. Therefore the input loop must not be short-circuited or key edges discarded until the direct note path is source-audited and implemented.
+- The next safe sequence is: add the LXR draw branch and page context behind `FELUCCA_LXR`; add a tested normalized panel-event seam that consumes ALGORITHM/SELECT/KNOB/OCT± once; then implement the direct key/note route and contextual buttons before enabling an early-return LXR input path.
+
+Validation boundary:
+- This is a source/initialization-order audit, not a renderer or input code change.
+- The latest branch HEAD checked before this journal update was `d4b6170df0d8169ce2e0cd6b896127eec1a248cc`. No GitHub Actions run or combined status was returned for that commit; the new formatter/card tests remain unverified by CI.
+- No target build or physical FM-1 display/control/audio test is claimed.
+
+Next exact task: implement the LXR-specific header and four-card drawing branch using the existing renderer primitives, keeping the standard path unchanged when `FELUCCA_LXR=0`. Then build the normalized panel-event seam and direct note-input callback route as separately testable adapters before enabling it in the live input loop.
