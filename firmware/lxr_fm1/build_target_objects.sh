@@ -28,6 +28,10 @@ TARGET="${LXR_TARGET:-pi32v2}"
     -I"$HERE/include" -c "$HERE/src/lxr_fm1_sequencer_edit.c" \
     -o "$OUT/lxr_fm1_sequencer_edit.o"
 "$CC" -target "$TARGET" -std=c11 -Os -ffunction-sections -fdata-sections -Wall -Wextra \
+    -I"$HERE/include" -c "$HERE/src/lxr_fm1_dsp_command_queue.c" \
+    -o "$OUT/lxr_fm1_dsp_command_queue.o"
+"$OBJDUMP" -d "$OUT/lxr_fm1_dsp_command_queue.o" > "$OUT/lxr_fm1_dsp_command_queue.dis"
+"$CC" -target "$TARGET" -std=c11 -Os -ffunction-sections -fdata-sections -Wall -Wextra \
     -I"$HERE/include" -c "$HERE/src/lxr_fm1_sequencer_playback.c" \
     -o "$OUT/lxr_fm1_sequencer_playback.o"
 "$CC" -target "$TARGET" -mcpu=r3 -mfprev1 -ffp-contract=off -std=c11 -Os \
@@ -57,6 +61,7 @@ LXR_SRC="$(cd "$HERE/../lxr/mainboard/LxrStm32/src" && pwd)"
     "$HERE/build/audio_host/audio_host.o" \
     "$HERE/build/audio_host/fm1_isr.o" \
     "$OUT/lxr_fm1_sequencer_edit.o" \
+    "$OUT/lxr_fm1_dsp_command_queue.o" \
     "$OUT/lxr_fm1_sequencer_playback.o" \
     "$OUT/lxr_fm1_sequencer_clock.o" \
     "$OUT/lxr_fm1_sequencer_record.o" \
