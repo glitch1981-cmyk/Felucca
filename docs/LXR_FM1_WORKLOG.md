@@ -16,7 +16,7 @@ This file is the durable handoff point for continuing work without relying on ch
 ## Current project snapshot — 2026-12-11
 
 - Active repository/branch: `glitch1981-cmyk/Felucca` / `lxr-v1-fm1` only.
-- Latest recorded implementation milestone: `063f7a5d03d75fde8d8c2c00d6d54369ab4b31a8` — ported original LXR parameter datatype/range handling and fixed menu selector bounds.
+- Latest recorded implementation milestone: `f9fcc488e7b768006c0bd2e26eee680eb7b4ef77` — added and tested the four-knob page-slot mapping.
 - Journal synchronization commit after that milestone: `6abd194024073a16b50f3d12526df532de30a373`. The live branch head is checked when resuming; this snapshot tracks the last substantive milestone rather than trying to record its own future commit.
 - Pinned original LXR source: `SonicPotions/LXR@dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`.
 - Latest completed milestone: FM-1 panel/UI foundation source audit and architecture documentation. No LXR UI pages or event adapter have been implemented yet.
@@ -451,3 +451,18 @@ Validation boundary:
 - The direct parameter path is not yet wired to the physical FM-1 encoders; no target build or hardware test is claimed.
 
 Next: bind the four main encoder roles to page slots 0–3 or 4–7, using the page's active bank (contextual OCT−/OCT+), and route encoder deltas through lxr_fm1_ui_adjust_and_apply_parameter(). Add tests for all four knob slots, both banks and empty slots. Then connect normalized FM-1 panel events to this tested adapter.
+
+
+## 2026-12-11 — four FM-1 knob roles mapped to LXR page banks
+
+Added `lxr_fm1_ui_page_knob_parameter(page, bank, knob)` to the source-derived page descriptor module.
+
+- Four main knob roles map to slots 0–3 in bank 0 or slots 4–7 in bank 1.
+- Invalid page/bank/knob combinations and intentionally empty slots return PAR_NONE.
+- The mapping does not assume physical matrix IDs or encoder positions; it consumes the existing FM-1 normalized KNOB_1..KNOB_4 roles.
+- Extended `test_ui_pages.c` to cover both banks, empty slots, invalid indexes, a voice parameter page and the sequencer automation page.
+- Fixed a missing `assert.h` include in that host test, which otherwise would fail a strict C build.
+
+This is the tested page-slot mapping only. The active bank state, OCT−/OCT+ event handling and connection to the existing FM-1 input event loop are not implemented yet.
+
+Next: inspect the current normalized panel event interface and add an LXR UI state/event adapter that selects the active page, track and bank, routes KNOB_1..KNOB_4 deltas through `lxr_fm1_ui_adjust_and_apply_parameter()`, and maps OCT−/OCT+ contextually without creating a second panel scanner or input loop. Add host tests for event-to-bank/page selection before touching the main app loop.
