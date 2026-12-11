@@ -29,6 +29,7 @@ typedef enum {
 } lxr_fm1_seq_field_t;
 
 uint8_t lxr_fm1_seq_app_active_pattern(void);
+uint8_t lxr_fm1_seq_app_running(void);
 uint8_t lxr_fm1_seq_app_select_pattern(uint8_t pattern);
 uint8_t lxr_fm1_seq_app_step_read(uint8_t pattern, uint8_t track,
                                   uint8_t substep, lxr_fm1_step_t *step);
