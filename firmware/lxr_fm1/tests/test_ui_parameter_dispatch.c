@@ -51,6 +51,7 @@ uint8_t lxr_fm1_dsp_apply_sound_parameter(uint16_t parameter, uint8_t value)
 int main(void)
 {
     lxr_fm1_ui_parameter_context_t context;
+    uint8_t next;
 
     velocity_destination[0] = PAR_COARSE1;
     velocity_destination[1] = PAR_COARSE2;
@@ -118,6 +119,26 @@ int main(void)
     assert(last_standard_value == 64u);
     assert(standard_calls == 1u);
 
+    /* The combined encoder path applies the exact original dtype clamp first. */
+    assert(lxr_fm1_ui_adjust_and_apply_parameter(
+        &context, PAR_COARSE1, 126u, 5, &next));
+    assert(next == 127u);
+    assert(last_standard_parameter == PAR_COARSE1);
+    assert(last_standard_value == 127u);
+
+    assert(lxr_fm1_ui_adjust_and_apply_parameter(
+        &context, PAR_VEL_DEST_1, 2u, -1, &next));
+    assert(next == 0u && velocity_destination[0] == PAR_NONE);
+
+    context.lfo_voice[0] = 2u;
+    assert(lxr_fm1_ui_adjust_and_apply_parameter(
+        &context, PAR_TARGET_LFO1, 37u, 1, &next));
+    assert(next == 37u);
+    assert(context.lfo_target_index[0] == 37u);
+    assert(lfo_destination[0] == lxr_fm1_ui_mod_target_parameter(37u));
+
     assert(!lxr_fm1_ui_apply_parameter(0, PAR_COARSE1, 64u, 1));
+    assert(!lxr_fm1_ui_adjust_and_apply_parameter(
+        &context, PAR_COARSE1, 64u, 1, 0));
     return 0;
 }
