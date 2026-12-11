@@ -14,7 +14,7 @@ void lxr_fm1_dsp_automation_init(lxr_fm1_automation_bridge_t *bridge);
 /* Drop-in callbacks for lxr_fm1_seq_dispatch_ops_t. The shared dispatch
  * context is intentionally ignored; the DSP bridge owns its own state.
  */
-uint8_t lxr_fm1_dsp_automation_apply_callback(void *context,
+void lxr_fm1_dsp_automation_apply_callback(void *context,
                                               uint8_t track, uint8_t lane,
                                               uint8_t destination, uint8_t value);
 void lxr_fm1_dsp_automation_restore_callback(void *context,
