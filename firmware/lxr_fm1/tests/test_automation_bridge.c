@@ -72,6 +72,14 @@ int main(void)
         assert(mock.notifications == notifications);
     }
 
+    /* Invalid restore sentinels must be rejected before reading the baseline table. */
+    {
+        const uint8_t calls = mock.calls;
+        const uint8_t notifications = mock.notifications;
+        lxr_fm1_automation_bridge_restore(&bridge, 0, 0, LXR_SEQ_NO_AUTOMATION);
+        assert(mock.calls == calls && mock.notifications == notifications);
+    }
+
     /* Special velocity target selectors are rejected before dispatch. */
     {
         const uint8_t calls = mock.calls;
