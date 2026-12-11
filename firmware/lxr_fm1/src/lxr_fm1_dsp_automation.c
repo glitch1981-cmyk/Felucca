@@ -16,8 +16,6 @@
 #include "MidiParser.h"
 #include "lxr_fm1_dsp_automation.h"
 
-extern uint8_t midiParser_originalCcValues[LXR_FM1_AUTOMATION_VALUE_COUNT];
-
 static Lfo *lfo_for_voice(uint8_t voice)
 {
     switch (voice) {
