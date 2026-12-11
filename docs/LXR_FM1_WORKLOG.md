@@ -16,7 +16,7 @@ This file is the durable handoff point for continuing work without relying on ch
 ## Current project snapshot — 2026-12-11
 
 - Active repository/branch: `glitch1981-cmyk/Felucca` / `lxr-v1-fm1` only.
-- Latest recorded implementation milestone: `ac670b7896dff4d8381769c24872c9620a79bbd1` — corrected the LXR automation coverage audit script; its CI run is still pending.
+- Latest recorded implementation milestone: `f982594afb132acda5e50b9e6f9a7f16a62d89b7` — added CI coverage for the original LXR modulation target table; run not yet observed.
 - Journal synchronization commit after that milestone: `6abd194024073a16b50f3d12526df532de30a373`. The live branch head is checked when resuming; this snapshot tracks the last substantive milestone rather than trying to record its own future commit.
 - Pinned original LXR source: `SonicPotions/LXR@dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`.
 - Latest completed milestone: FM-1 panel/UI foundation source audit and architecture documentation. No LXR UI pages or event adapter have been implemented yet.
@@ -341,3 +341,37 @@ The new UI page descriptor table is derived from the upstream LXR page map. Corr
 ### Next sound-first task
 
 Keep the sound/control backend ahead of full UI rendering. Implement and test the dedicated original velocity-modulation target setter path for the six `PAR_VEL_DEST` UI controls, preserving `modNode_setDestination()` reset/restore/original-value behavior. Also keep LFO target selection on its original dedicated `FRONT_CC_LFO_TARGET`/modNode path rather than treating `PAR_VOICE_LFO` or `PAR_TARGET_LFO` as ordinary CC2 setters. After those special paths are source-verified and host-tested, return to the full UI event adapter. Latest DSP target build and physical audio validation are still required before declaring sound complete.
+
+
+## 2026-12-11 — original LXR modulation-target mapping and direct DSP target setters
+
+Added the source-derived original target map and direct target-setting API needed by the LXR voice modulation pages:
+
+- `firmware/lxr_fm1/include/lxr_fm1_ui_mod_targets.h`
+- `firmware/lxr_fm1/src/lxr_fm1_ui_mod_targets.c`
+- `firmware/lxr_fm1/tests/test_ui_mod_targets.c`
+- `firmware/lxr_fm1/test_ui_mod_targets.sh`
+- Added the GCC/Clang host-workflow step for the target-map test.
+- Extended `lxr_fm1_dsp_automation.c/.h` with:
+  - `lxr_fm1_dsp_set_modulation_destination(node, parameter_id)`;
+  - `lxr_fm1_dsp_set_velocity_target(modulator_0_to_5, parameter_id)`;
+  - `lxr_fm1_dsp_set_lfo_target(lfo_voice_0_to_5, parameter_id)`.
+- Added `test_dsp_target_select.c` and `test_dsp_target_select.sh`, plus a GCC/Clang host-workflow step.
+
+The target table and gap mapping are ported from the pinned `front/LxrAvr/Menu/Cc2Text.c`:
+- 205 entries, including Off at index 0 and the global sample-rate target at index 1;
+- 204 unique non-Off parameter identifiers;
+- six voice ranges: 2–35, 36–69, 70–103, 104–136, 137–170 and 171–204;
+- exact 43-byte `modTargetGapMap` and the original six voice offsets.
+
+Direct source comparison confirmed all 205 `(parameter ID, TEXT label key)` pairs and all 43 gap-map bytes match the pinned upstream table exactly. The voice/gap conversion algorithm was checked against every target in all six voice ranges; all round trips returned the original target index.
+
+The new direct DSP setter is intentionally separate from `apply_lxr_parameter()`: it bounds-checks the node and original parameter-array range, accepts parameter 0 as Off, then calls the original `modNode_setDestination()` so its reset/restore/original-value capture behavior is retained. The velocity and LFO wrappers resolve the correct original modulation node. The six `PAR_VEL_DEST` automation destinations remain rejected by the CC/CC2 automation dispatcher; this new path is for direct UI selection only.
+
+Validation boundary:
+- Added host tests for target-list contents, voice ranges, all gap-map round trips, node routing, Off, invalid indices and destination bounds.
+- Static source comparison confirms the ported arrays are exact. The new C host tests are in the workflow but have not yet been observed running; current GitHub check-runs are still absent for the API-created commits.
+- The direct setter is not yet called by a live FM-1 UI; it is an implemented/testable backend seam.
+- No new target firmware build or physical FM-1 test is claimed.
+
+Next: add a small UI parameter-dispatch adapter that resolves the original target-list index to its real parameter ID and routes `PAR_VEL_DEST_1..6`, `PAR_VOICE_LFO_1..6`, and `PAR_TARGET_LFO_1..6` through these dedicated helpers. Preserve the original LFO voice/gap selection behavior; standard sound parameters continue through the source-derived DSP setter. Then host-test the complete direct-parameter route before integrating screen/input events.
