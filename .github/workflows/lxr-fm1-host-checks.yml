@@ -226,6 +226,16 @@ jobs:
       - name: Compile and relocatably link DSP plus ALNK0 host for pi32v2
         run: sh firmware/lxr_fm1/build_target_objects.sh
 
+      - name: Upload pi32v2 DSP queue disassembly and link audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: lxr-fm1-pi32v2-dsp-queue-audit
+          path: |
+            firmware/lxr_fm1/build/target_link/lxr_fm1_dsp_command_queue.dis
+            firmware/lxr_fm1/build/target_link/lxr_fm1_dsp_command_queue.o
+            firmware/lxr_fm1/build/target_link/undefined-symbols.txt
+          if-no-files-found: error
+
       - name: Install build-time Python dependencies
         run: |
           sudo apt-get update
