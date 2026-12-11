@@ -642,3 +642,37 @@ Validation boundary:
 - GitHub Actions returned no workflow run for that exact HEAD (`event=push`); no fresh host-test, target-build, or hardware-test pass is claimed.
 
 Next exact task: implement the pure three-character value formatter from these verified rules, with an explicit dynamic sample-count input and source-derived compact target-name handling; add host tests for every datatype/menu family and invalid values. Then connect the adapter to the existing renderer.
+
+
+## 2026-12-11 — original compact value formatter added
+
+Added a pure FM-1 adapter for the original LXR three-character value field:
+
+- `firmware/lxr_fm1/include/lxr_fm1_ui_value_format.h`
+- `firmware/lxr_fm1/src/lxr_fm1_ui_value_format.c`
+- `firmware/lxr_fm1/tests/test_ui_value_format.c`
+- `firmware/lxr_fm1/test_ui_value_format.sh`
+
+The formatter uses the existing 273-entry source-derived datatype table and original 205-entry modulation-target table. It handles:
+- all 14 original menu groups and their exact short labels;
+- waveform sample-slot labels (`sN`) beyond the six built-in waveform names;
+- MIX/FM and ON/OFF values;
+- signed PM63 values using the original AVR `int8_t(value - 63)` behavior;
+- MIDI note spelling/octave and the special `any` value for voice MIDI-note parameters only;
+- one-based automation-track display;
+- LFO/velocity modulation target short names, plus the original voice digit prefix for automation destinations;
+- safe `---` output for invalid menu/target indices rather than out-of-range AVR PROGMEM reads.
+
+The menu labels and conversion rules were checked against the pinned upstream `front/LxrAvr/Menu/menu.c`, `front/LxrAvr/Menu/MenuText.h`, `front/LxrAvr/Menu/menu.h`, and `front/LxrAvr/Menu/Cc2Text.c`. The test covers all menu groups, note and signed-value edge cases, Off/global/voice target labels, dynamic sample labels, and invalid IDs/indices.
+
+CI update:
+- Added `test_ui_value_format.sh` to the existing GCC/Clang host-check workflow.
+- The workflow file now includes a dedicated “Verify original LXR compact value formatting” step.
+- The latest code/workflow commits have been pushed to the existing `lxr-v1-fm1` branch; no additional branch was created.
+
+Validation boundary:
+- The new host test is wired into CI but has not yet been observed passing for this commit. Do not claim it passed until a fresh Actions run completes.
+- This formatter supplies the original compact value text only. It is not yet connected to the visible Felucca renderer or panel input path; edit-mode full category/long-name presentation is also not yet implemented.
+- No full target firmware build or physical FM-1 test is claimed.
+
+Next exact task: obtain and inspect the fresh GCC/Clang CI result, fix any test/compiler failures, then build the LXR page descriptor/cache adapter for the existing Felucca renderer and route the existing normalized input events through the existing UI loop. No parallel renderer/scanner.
