@@ -43,6 +43,11 @@ jobs:
           CC: ${{ matrix.compiler == 'clang' && 'clang' || 'gcc' }}
         run: sh firmware/lxr_fm1/test_host.sh
 
+      - name: Verify original LXR modulation target table and voice-gap mapping
+        env:
+          CC: ${{ matrix.compiler == 'clang' && 'clang' || 'gcc' }}
+        run: sh firmware/lxr_fm1/test_ui_mod_targets.sh
+
       - name: Verify source-derived LXR FM-1 UI page descriptors
         env:
           CC: ${{ matrix.compiler == 'clang' && 'clang' || 'gcc' }}
