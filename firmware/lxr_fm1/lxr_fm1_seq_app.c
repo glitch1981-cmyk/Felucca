@@ -12,6 +12,7 @@
 #include "lxr_fm1_rng.h"
 #include "lxr_fm1_sequencer_runtime.h"
 #include "lxr_fm1_seq_dsp_adapter.h"
+#include "lxr_fm1_sequencer_edit.h"
 
 static lxr_fm1_pattern_set_t lxr_patterns
     __attribute__((section(".pool"), aligned(4)));
@@ -119,4 +120,67 @@ uint8_t lxr_fm1_seq_app_stop(void)
 uint8_t lxr_fm1_seq_app_ready(void)
 {
     return lxr_ready;
+}
+
+uint8_t lxr_fm1_seq_app_active_pattern(void)
+{
+    return lxr_ready ? lxr_runtime.playback.active_pattern : 0u;
+}
+
+uint8_t lxr_fm1_seq_app_select_pattern(uint8_t pattern)
+{
+    uint8_t track;
+    if (!lxr_ready || pattern >= LXR_SEQ_NUM_PATTERNS ||
+        lxr_runtime.playback.running)
+        return 0u;
+    lxr_runtime.playback.active_pattern = pattern;
+    lxr_runtime.playback.pending_pattern = pattern;
+    lxr_runtime.playback.load_pending_flag = 0u;
+    lxr_runtime.playback.new_pattern_available = 0u;
+    for (track = 0u; track < LXR_SEQ_NUM_TRACKS; ++track)
+        lxr_runtime.playback.step_index[track] = 0xffu;
+    return 1u;
+}
+
+uint8_t lxr_fm1_seq_app_step_read(uint8_t pattern, uint8_t track,
+                                  uint8_t substep, lxr_fm1_step_t *step)
+{
+    if (!lxr_ready || step == 0 || pattern >= LXR_SEQ_NUM_PATTERNS ||
+        track >= LXR_SEQ_NUM_TRACKS || substep >= LXR_SEQ_NUM_STEPS)
+        return 0u;
+    *step = lxr_patterns.steps[pattern][track][substep];
+    return 1u;
+}
+
+uint8_t lxr_fm1_seq_app_step_write(uint8_t pattern, uint8_t track,
+                                   uint8_t substep, lxr_fm1_seq_field_t field,
+                                   uint8_t value)
+{
+    lxr_fm1_step_t *step;
+    if (!lxr_ready || pattern >= LXR_SEQ_NUM_PATTERNS ||
+        track >= LXR_SEQ_NUM_TRACKS || substep >= LXR_SEQ_NUM_STEPS)
+        return 0u;
+    step = &lxr_patterns.steps[pattern][track][substep];
+    switch (field) {
+    case LXR_FM1_SEQ_FIELD_VOLUME:
+        if (value > 127u) return 0u;
+        step->volume = (uint8_t)((step->volume & LXR_SEQ_STEP_ACTIVE_MASK) | value);
+        break;
+    case LXR_FM1_SEQ_FIELD_NOTE: step->note = value; break;
+    case LXR_FM1_SEQ_FIELD_PROBABILITY: step->probability = value; break;
+    case LXR_FM1_SEQ_FIELD_P1_DEST: step->param1_number = value; break;
+    case LXR_FM1_SEQ_FIELD_P1_VALUE: step->param1_value = value; break;
+    case LXR_FM1_SEQ_FIELD_P2_DEST: step->param2_number = value; break;
+    case LXR_FM1_SEQ_FIELD_P2_VALUE: step->param2_value = value; break;
+    default: return 0u;
+    }
+    return 1u;
+}
+
+uint8_t lxr_fm1_seq_app_step_toggle(uint8_t pattern, uint8_t track,
+                                    uint8_t substep)
+{
+    if (!lxr_ready)
+        return 0u;
+    return lxr_fm1_seq_toggle_step(&lxr_patterns, pattern, track, substep);
 }
