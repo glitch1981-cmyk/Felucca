@@ -254,6 +254,7 @@ int main(void)
         assert(ui_test_step.param2_number == 1u);
         assert(lxr_fm1_ui_state_turn_knob(&state, 2u, 5));
         assert(ui_test_step.param2_value == 39u);
+        assert(!lxr_fm1_ui_state_turn_knob(&state, 3u, 5));
         assert(lxr_fm1_ui_state_turn_seq_pattern(&state, 1));
         assert(state.seq_pattern == 1u);
         assert(lxr_fm1_ui_state_leave_seq(&state));
