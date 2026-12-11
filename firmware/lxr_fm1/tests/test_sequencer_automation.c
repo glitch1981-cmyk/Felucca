@@ -94,6 +94,23 @@ static void test_original_destination_encoding(void)
     assert(!lxr_fm1_seq_automation_encode(254u, &message));
     assert(!lxr_fm1_seq_automation_encode(LXR_SEQ_NO_AUTOMATION, &message));
     assert(!lxr_fm1_seq_automation_encode(2u, 0));
+    assert(lxr_fm1_seq_automation_destination_supported(2u));
+    assert(!lxr_fm1_seq_automation_destination_supported(0u));
+    assert(!lxr_fm1_seq_automation_destination_supported(149u));
+    {
+        uint8_t next = 0u;
+        assert(lxr_fm1_seq_automation_next_destination(
+            LXR_SEQ_NO_AUTOMATION, 1, &next) && next == 2u);
+        assert(lxr_fm1_seq_automation_next_destination(2u, -1, &next) &&
+               next == LXR_SEQ_NO_AUTOMATION);
+        assert(lxr_fm1_seq_automation_next_destination(148u, 1, &next) &&
+               next == 155u);
+        assert(lxr_fm1_seq_automation_next_destination(155u, -1, &next) &&
+               next == 148u);
+        assert(!lxr_fm1_seq_automation_next_destination(204u, 1, &next));
+        assert(!lxr_fm1_seq_automation_next_destination(
+            LXR_SEQ_NO_AUTOMATION, -1, &next));
+    }
 }
 
 int main(void)
