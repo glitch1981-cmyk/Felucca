@@ -89,6 +89,16 @@ uint8_t lxr_fm1_ui_state_turn_select(lxr_fm1_ui_state_t *state, int32_t delta)
     return 1u;
 }
 
+uint8_t lxr_fm1_ui_state_set_page(lxr_fm1_ui_state_t *state, uint8_t page)
+{
+    if (state == 0 || state->mode != LXR_FM1_UI_MODE_EDIT ||
+        page >= LXR_FM1_UI_VOICE_PAGE_COUNT || state->page == page)
+        return 0u;
+    state->page = page;
+    state->bank = 0u;
+    return 1u;
+}
+
 uint8_t lxr_fm1_ui_state_set_bank(lxr_fm1_ui_state_t *state, uint8_t bank)
 {
     if (state == 0 || state->mode != LXR_FM1_UI_MODE_EDIT ||
