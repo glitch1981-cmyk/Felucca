@@ -1,0 +1,27 @@
+/* Copyright 2013 Julian Schmidt. FM-1 navigation adapts the original LXR
+ * voice/page model to Felucca's normalized panel roles. See LICENSES/LXR.txt.
+ */
+#ifndef LXR_FM1_UI_STATE_H
+#define LXR_FM1_UI_STATE_H
+
+#include <stdint.h>
+#include "lxr_fm1_ui_parameter_dispatch.h"
+
+typedef struct {
+    uint8_t track;       /* original LXR track/voice 0..6 */
+    uint8_t page;        /* original voice subpage 0..7 */
+    uint8_t bank;        /* four main knobs: slots 0..3 or 4..7 */
+    lxr_fm1_ui_parameter_context_t parameters;
+} lxr_fm1_ui_state_t;
+
+void lxr_fm1_ui_state_init(lxr_fm1_ui_state_t *state);
+uint8_t lxr_fm1_ui_state_turn_algorithm(lxr_fm1_ui_state_t *state, int32_t delta);
+uint8_t lxr_fm1_ui_state_turn_select(lxr_fm1_ui_state_t *state, int32_t delta);
+uint8_t lxr_fm1_ui_state_set_bank(lxr_fm1_ui_state_t *state, uint8_t bank);
+uint16_t lxr_fm1_ui_state_knob_parameter(const lxr_fm1_ui_state_t *state,
+                                         uint8_t knob);
+uint8_t lxr_fm1_ui_state_turn_knob(lxr_fm1_ui_state_t *state,
+                                   uint8_t knob,
+                                   int8_t delta);
+
+#endif
