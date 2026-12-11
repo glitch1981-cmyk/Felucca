@@ -1150,3 +1150,25 @@ Validation required before integration:
 - Then run host CI, target build/link and memory-map checks. Physical FM-1 timing/audio tests remain a separate gate.
 
 No source code or runtime behavior changed in this follow-up. No tests, target build, linker map or device verification were run.
+
+
+### 2026-12-11 — target interrupt/queue ownership audit
+
+Inspected the active FM-1 application sources and the exact pinned BSP submodule revision `hugelton/felucca-bsp@9670b5d34082700d0a7413eb6264abe1756c0ece`.
+
+Confirmed:
+- `main.c::timer5_start()` attaches TIMER5 at priority 4; its comment and `timer5.c` confirm it outranks ALNK0 (priority 3).
+- BSP `chip/fm1_irq.h` defines `fm1_irq_off()` as `cli` with a compiler `memory` clobber and `fm1_irq_on()` as `csync; sti` with a compiler `memory` clobber.
+- BSP `chip/fm1_isr.S` wraps each C ISR and executes `csync` immediately before `rti`.
+- `timer5.c` documents that TIMER5 is the sole producer of the existing MIDI input ring and ALNK0 its sole consumer. TIMER5 performs input scanning/timestamped ring publication while nested; it does not call LXR DSP or sequencer state.
+- `audio.c::fm1_alnk0_irq()` renders each half in CTL-sized blocks through `audio_block()`; the LXR render currently runs inside that ALNK0 ISR. The safe command-consumption point remains immediately before `lxr_fm1_render_q15(out,n)` for each CTL block, not once per UI frame or after rendering.
+- `main.c` calls `lxr_fm1_seq_app_tick()` and `ui_input()` in the main task. The sequencer runtime dispatch currently invokes DSP callbacks directly from that task, while the same DSP state is read by ALNK0. UI sound-parameter and modulation-target dispatch also call DSP setters directly.
+- The BSP is a pinned submodule, not source files inside the Felucca tree; its exact source was read at the gitlink SHA above.
+
+Concurrency conclusion:
+- The current execution topology supports a single-producer (main/UI task), single-consumer (ALNK0) queue. TIMER5's higher-priority nesting does not make it a second producer, provided no command producer is added to TIMER5 or another ISR.
+- BSP provides compiler barriers around global IRQ disable/enable and a target `csync` instruction. This is useful target-specific evidence, but it does not by itself prove that a chosen queue index width/alignment is atomic or that compiler publication ordering is sufficient. The exact pi32v2 byte/word access atomicity and generated assembly for the queue primitive must still be checked before enabling runtime use.
+- Keep the producer payload write before the published write-index store, and consumer read-index publication after the command is fully applied. Do not use a multi-writer design or let the consumer access POOL pattern storage.
+- No queue source or runtime wiring was added in this audit. No tests, target build, linker map or physical-device test were run.
+
+Next exact task: implement the typed queue as an isolated host-tested module with explicit target publication barriers and a deliberately chosen index representation; inspect its pi32v2 disassembly in target CI; then route every main-task DSP mutation through it and drain a bounded number of commands at each CTL boundary before rendering.
