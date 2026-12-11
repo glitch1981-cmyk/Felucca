@@ -823,3 +823,19 @@ Validation boundary:
 - This is the initial four-card screen foundation only. Section-button routing, track selection, knob edits, OCT bank navigation, sequencer workspace, LED integration and direct held-note routing are still pending. The current screen intentionally does not claim those controls are operational yet.
 
 Next exact task: add a host-tested LXR panel controller that maps the FM-1's normalized panel events into LXR state changes without consuming note edges or scanning hardware twice; then connect it to the existing `ui_input()` path. Only after that should contextual section buttons and LED state be enabled.
+
+
+## 2026-12-11 — Panel-event routing audit after first screen integration
+
+Inspected the exact FM-1 panel and input flow to prepare the first controller adapter:
+
+- The physical panel is represented by normalized logical roles in `panel.c`: 14 labelled buttons (12 feature buttons plus OCT−/OCT+) and seven encoder roles (SELECT, ALGORITHM, PRESETS, KNOB 1–4). Calibration may remap the physical matrix, so LXR must use these logical roles, not raw matrix IDs.
+- `ui_input()` takes `pressed = fm1_input_edges(0)` and `notes = fm1_input_note_edges()` once at entry. Encoder deltas are consumed through `panel_enc(role)`; each role must be taken exactly once per frame.
+- Existing layer processing can intentionally suppress key edges while a layer button is held. LXR must not reuse that path blindly; the direct note route must be explicit before any LXR input early-return is introduced.
+- The current LXR UI state supports track selection through ALGORITHM, EDIT page selection through SELECT, and four parameter knobs, but has no explicit section enum or contextual button router yet. The source-derived page table contains per-voice OSC, AMP EG, MOD, FM, TRANSIENT, FILTER, LFO and MIX pages (voice layouts differ); the LFO page is the seventh voice subpage for the standard drum voice descriptor. Section routing must resolve pages by their names/descriptors per track rather than assume one universal page index.
+- The production LXR sequencer runtime currently dispatches sequencer step events through its injected note callbacks. This is distinct from a front-panel held-note route. No direct FM-1 key-grid-to-LXR-voice adapter is connected in the inspected production UI path.
+
+Validation boundary:
+- This entry is an input/voice-route audit only. It does not claim that any LXR panel controls or held-note playback are connected.
+- The next controller must accept the already-decoded button-edge mask and normalized encoder deltas, and return explicit consumption results; it must not call `fm1_input_edges()`, `fm1_input_note_edges()` or `panel_enc()` internally.
+- Direct key/note routing remains a prerequisite for safely consuming the LXR key grid.
