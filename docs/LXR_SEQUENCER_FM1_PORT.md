@@ -124,3 +124,24 @@ Sources:
 - Pinned upstream revision: `dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`.
 
 This whitelist gate prevents unsupported targets from reaching the later DSP bridge. It does not yet implement the original CC/CC2 parameter-specific DSP setters or baseline restore.
+
+
+## Live keyboard recording — integration boundary audited
+
+At the pinned Felucca branch source, the 27-key keyboard is sampled by `keyboard_block()` from the ALNK0 audio ISR (`firmware/src/seq.c`). The path is:
+
+`fm1_in.notes` → `kb_map()` → `key_on()` → `chord_build()` → `input_on()`.
+
+The key's originating Felucca track is retained in `kb_trk[k]`; note velocity is `kb_vel` (default 100, user-selectable). Key release follows `key_off()` → `input_off()`. These functions currently feed Felucca's native `song.rec` / `rec_note()` / `rec_release()` implementation, not the LXR pattern store or LXR recording helpers.
+
+The LXR application is serviced by `lxr_fm1_seq_app_tick(fm1_ms)` from the main/UI loop. REC taps are currently suppressed in LXR UI mode. Consequently live keyboard-to-LXR note triggering, LXR note recording, note release/hold semantics, and REC indication are not yet integrated.
+
+Upstream reference: `SonicPotions/LXR@dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`, `mainboard/LxrStm32/src/Sequencer/sequencer.c`:
+- `seq_recordAutomation()`: writes only to active main/substeps; the armed-step write is independent of record mode.
+- `seq_addNote()`: requires running+recording, uses the current per-track substep and original quantizer, handles pattern-wrap correction, removes the default first-substep trigger when recording elsewhere in an inactive main-step group, then activates the target substep and parent main step.
+
+The current FM-1 record helper covers that basic step mutation and pattern-wrap case. It does not yet model the full upstream live input lifecycle (chords, held notes/TIE, overdub behavior and count-in capture), and it is not yet called from the application input path.
+
+**Concurrency/timing gate:** sequencer voice callbacks currently run in the main task, while `audio_block()` / `lxr_fm1_render_q15()` render from the ALNK0 ISR. Keyboard events originate in that ISR. Before wiring them, the adapter must define safe DSP-trigger ownership and an ordered event handoff with timestamps/playhead reconstruction. Do not call LXR DSP callbacks or mutate the POOL-backed pattern set directly from `keyboard_block()`; do not accept a main-loop queue unless its latency and step-position accuracy are explicitly covered by tests.
+
+This audit is source inspection only. It does not claim that live recording is implemented, that tests/build pass, or that hardware has been verified.
