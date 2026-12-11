@@ -375,3 +375,35 @@ Validation boundary:
 - No new target firmware build or physical FM-1 test is claimed.
 
 Next: add a small UI parameter-dispatch adapter that resolves the original target-list index to its real parameter ID and routes `PAR_VEL_DEST_1..6`, `PAR_VOICE_LFO_1..6`, and `PAR_TARGET_LFO_1..6` through these dedicated helpers. Preserve the original LFO voice/gap selection behavior; standard sound parameters continue through the source-derived DSP setter. Then host-test the complete direct-parameter route before integrating screen/input events.
+
+
+## 2026-12-11 — LXR direct UI parameter dispatch backend added
+
+Added a backend adapter that mirrors the original LXR front-panel parameter path without importing the AVR menu or UART implementation:
+
+- `firmware/lxr_fm1/include/lxr_fm1_ui_parameter_dispatch.h`
+- `firmware/lxr_fm1/src/lxr_fm1_ui_parameter_dispatch.c`
+- `firmware/lxr_fm1/tests/test_ui_parameter_dispatch.c`
+- `firmware/lxr_fm1/test_ui_parameter_dispatch.sh`
+- Added the GCC/Clang workflow test step.
+
+The adapter handles the three original special selector families before falling through to the DSP setter:
+- `PAR_VEL_DEST_1..6`: clamp the selected `modTargets[]` index to that velocity modulator's own voice range, preserving the original encoder-direction rule for Off, translate the index to the real parameter ID, and call the dedicated velocity-modulator setter.
+- `PAR_VOICE_LFO1..6`: clamp the selected target voice to 1–6, use the saved logical gap index to select the equivalent target on the new voice, then call the dedicated LFO setter.
+- `PAR_TARGET_LFO1..6`: clamp the target-list index to the currently selected voice's range, translate to the real parameter ID, update the logical gap, and call the dedicated LFO setter.
+- All other sound parameters go through `lxr_fm1_dsp_apply_sound_parameter()`, which applies the source-derived setter and then calls `modNode_originalValueChanged()` to preserve modulation baseline updates.
+
+The adapter now reads the current actual destinations from the DSP during context initialization and maps them back to the original `modTargets[]` indices. It stores the per-LFO voice, target index and logical gap in the FM-1 UI context.
+
+A subtle original behavior was preserved: when changing an LFO's target voice to one that lacks the current logical target category, the destination becomes Off, but the previous gap index is retained. Switching back to a voice that supports that category restores the matching target. A host regression test covers this round trip.
+
+The front-panel and DSP parameter enums were parsed and compared at the pinned revision: key IDs such as `PAR_VEL_DEST_1..6`, `PAR_VOICE_LFO1..6`, `PAR_TARGET_LFO1..6`, `PAR_MIDI_NOTE1..7`, and `END_OF_SOUND_PARAMETERS` match numerically between the AVR `Parameters.h` and Cortex `ParameterArray.h`. This confirms that the target-list parameter IDs can be passed unchanged to the original Cortex modulation nodes.
+
+Validation boundary:
+- Source behavior was checked against original `front/LxrAvr/Menu/menu.c`, `Cc2Text.c`, and Cortex `frontPanelParser.c`.
+- Host tests now cover target range boundaries, encoder direction, Off, LFO voice switching, gap retention/restoration, target-list translation, and standard sound-parameter dispatch.
+- The test is added to CI, but the new commits still have no observed GitHub check run. Do not mark the host test as passed yet.
+- The adapter is not yet called from the live FM-1 input loop. The UI page descriptors and parameter-dispatch backend are data/logic modules, not a completed screen or controls integration.
+- No new target firmware build or physical FM-1 test is claimed.
+
+Next: bind the four FM-1 main knobs to the active page's four descriptor slots (bank 0/1 for all eight original slots), route encoder deltas through this parameter-dispatch adapter, and add host tests for knob-to-parameter selection and 0–127 value bounds. Then integrate the normalized panel/key events into the existing `ui_input()` path. Keep the original DSP build and physical audio validation gates separate.
