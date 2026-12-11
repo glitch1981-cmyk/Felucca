@@ -580,3 +580,25 @@ Validation boundary:
 - This is a source audit against the pinned upstream revision, not a new build or hardware test.
 - The latest branch head checked before this journal update was `6e12f5681d4851c0c3b6d063ddcfaf93ea5096e1`. No Actions run is associated with that exact head in the repository API; the most recent visible successful host workflow is older and does not validate the LIVE adapter.
 - No claim is made yet that the LIVE/EDIT adapter is connected to the screen or panel.
+
+
+## 2026-12-11 — original LXR card-label metadata added
+
+Added source-derived display metadata to the existing voice-page descriptor module:
+
+- `lxr_fm1_ui_track_name()` provides distinct labels for Voice 1–3, Snare, Cymbal, Closed HH and Open HH.
+- `lxr_fm1_ui_page_parameter_label()` resolves each visible parameter label by track, original page and original slot. It preserves the original differences: Snare OSC noise/mix/waveform slots, repeat controls on Snare/Cymbal amp envelopes, the blank Snare FM page, the different Cymbal/HH FM oscillator layout, and empty slots.
+- `lxr_fm1_ui_live_parameter_label()` provides the four LIVE card labels: Level, Decay, Filter and Resonance.
+- Extended `test_ui_pages.c` to cover voice names, LIVE labels, representative original slot labels, voice-specific differences and empty/invalid slots. The existing GCC/Clang workflow already runs `test_ui_pages.sh`, so no parallel test workflow was added.
+
+Upstream source checked at the pinned revision:
+- `front/LxrAvr/Menu/menuPages.h` — exact per-track/per-page eight-slot label and parameter order.
+- `front/LxrAvr/Menu/menu.h` — TEXT_* label identifiers.
+- `front/LxrAvr/Menu/MenuText.h` — original short/long text names and menu option strings.
+
+Important boundary:
+- This is the metadata layer needed by the FM-1 card renderer. It does not yet draw the LIVE/EDIT screen or connect panel events.
+- The generic Felucca renderer still describes Felucca-native parameter IDs and values; LXR parameters require a dedicated adapter/cache and original-format value rendering. Do not pass LXR parameter IDs into the native `track_desc()` table.
+- No host test pass is claimed until the current workflow run is observed. No full target image or physical FM-1 test is claimed.
+
+Next exact task: add the LXR display-value adapter (raw DSP values plus special selector values, original enum/menu names and parameter ranges) and a small host test for card formatting. Then integrate the adapter into the existing `ui_draw.c` card path and normalized `ui_input.c` event loop behind `FELUCCA_LXR`, without altering non-LXR behavior.
