@@ -1,15 +1,17 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Single-producer (main task) / single-consumer (ALNK0) DSP command queue.
  *
- * This module is deliberately isolated: runtime producers/consumer are not
- * connected until pi32v2 publication code has been reviewed in disassembly.
+ * The 128 slots cover the worst-case 14 sequencer events per tick, each with
+ * up to two automation restores, two applies and one voice trigger, plus UI
+ * parameter commands. Runtime producers/consumer are not connected until
+ * pi32v2 publication code has been reviewed in disassembly.
  */
 #ifndef LXR_FM1_DSP_COMMAND_QUEUE_H
 #define LXR_FM1_DSP_COMMAND_QUEUE_H
 
 #include <stdint.h>
 
-#define LXR_FM1_DSP_COMMAND_QUEUE_CAPACITY 8u
+#define LXR_FM1_DSP_COMMAND_QUEUE_CAPACITY 128u
 
 typedef enum {
     LXR_FM1_DSP_COMMAND_VOICE_TRIGGER = 1u,
