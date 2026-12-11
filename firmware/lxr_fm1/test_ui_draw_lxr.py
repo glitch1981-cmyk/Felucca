@@ -34,5 +34,5 @@ assert '"EDIT: AUTO"' in footer
 assert '"EDIT: STEP"' in footer
 assert "if (state && state->seq_workspace)" in page
 assert "draw_lxr_seq_graph(state);" in page
-assert "draw_lxr_seq_footer();" in page
+assert "draw_lxr_seq_footer(state);" in page
 print("LXR sequencer overview renderer contract: PASS")
