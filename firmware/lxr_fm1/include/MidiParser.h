@@ -1,9 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Minimal MIDI note-override storage contract used by original ParameterArray.c.
- * MIDI transport/parser implementation is intentionally outside this DSP host.
+ * Minimal MIDI state contract used by original ParameterArray.c and the
+ * FM-1 source-derived automation adapter. MIDI transport is not included.
  */
 #ifndef LXR_FM1_MIDI_PARSER_COMPAT_H
 #define LXR_FM1_MIDI_PARSER_COMPAT_H
 #include <stdint.h>
 extern uint8_t midi_NoteOverride[7];
+extern uint8_t midiParser_originalCcValues[227];
 #endif
