@@ -498,6 +498,9 @@ static void draw_lxr_seq_graph(const lxr_fm1_ui_state_t *state)
     for (i = 0; i < 16u; i++) {
         uint32_t sub;
         uint8_t active = 0u, peak = 0u;
+        uint8_t main_enabled =
+            lxr_fm1_seq_app_main_step_active(state->seq_pattern, state->track,
+                                             (uint8_t)i);
         int32_t x = 8 + (int32_t)i * 14;
         for (sub = 0; sub < LXR_SEQ_SUBSTEPS; sub++) {
             lxr_fm1_step_t step;
@@ -516,8 +519,9 @@ static void draw_lxr_seq_graph(const lxr_fm1_ui_state_t *state)
             if (bar_h < 3u)
                 bar_h = 3u;
             cv_rrect(x, (int32_t)(baseline - bar_h), 8, (int32_t)bar_h,
-                     2, i == (uint32_t)(state->seq_step / LXR_SEQ_SUBSTEPS) ?
-                     T_ACCENT : T_THEME, T_BG);
+                     2, !main_enabled ? T_RAISE :
+                     (i == (uint32_t)(state->seq_step / LXR_SEQ_SUBSTEPS) ?
+                      T_ACCENT : T_THEME), T_BG);
         } else {
             cv_rrect(x, (int32_t)(baseline - 3u), 8, 3, 1,
                      T_RAISE, T_BG);
