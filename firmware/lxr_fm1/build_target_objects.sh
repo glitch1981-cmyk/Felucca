@@ -46,6 +46,11 @@ TARGET="${LXR_TARGET:-pi32v2}"
 "$CC" -target "$TARGET" -std=c11 -Os -ffunction-sections -fdata-sections -Wall -Wextra \
     -I"$HERE/include" -c "$HERE/src/lxr_fm1_sequencer_runtime.c" \
     -o "$OUT/lxr_fm1_sequencer_runtime.o"
+LXR_SRC="$(cd "$HERE/../lxr/mainboard/LxrStm32/src" && pwd)"
+"$CC" -target "$TARGET" -std=c11 -Os -ffunction-sections -fdata-sections -Wall -Wextra \
+    -I"$HERE/include" -I"$LXR_SRC/DSPAudio" -I"$LXR_SRC/MIDI" -I"$LXR_SRC" \
+    -c "$HERE/src/lxr_fm1_seq_dsp_adapter.c" \
+    -o "$OUT/lxr_fm1_seq_dsp_adapter.o"
 
 "$LD" -r -o "$OUT/lxr_fm1_target.reloc.o" \
     "$HERE/build/dsp_link/lxr_dsp_host.reloc.o" \
@@ -57,7 +62,8 @@ TARGET="${LXR_TARGET:-pi32v2}"
     "$OUT/lxr_fm1_sequencer_record.o" \
     "$OUT/lxr_fm1_sequencer_automation.o" \
     "$OUT/lxr_fm1_sequencer_dispatch.o" \
-    "$OUT/lxr_fm1_sequencer_runtime.o"
+    "$OUT/lxr_fm1_sequencer_runtime.o" \
+    "$OUT/lxr_fm1_seq_dsp_adapter.o"
 "$NM" -u "$OUT/lxr_fm1_target.reloc.o" > "$OUT/undefined-symbols.txt"
 
 for required in lxr_fm1_rng_init lxr_fm1_rng32; do
