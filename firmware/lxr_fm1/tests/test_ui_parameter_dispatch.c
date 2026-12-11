@@ -88,6 +88,17 @@ int main(void)
     assert(context.lfo_target_index[0] == 37u);
     assert(lfo_destination[0] == PAR_FINE2);
 
+    assert(lxr_fm1_ui_apply_parameter(&context, PAR_TARGET_LFO1, 1u, 1));
+    assert(context.lfo_target_index[0] == 36u);
+    assert(lfo_destination[0] == PAR_COARSE2);
+    assert(lxr_fm1_ui_apply_parameter(&context, PAR_TARGET_LFO1, 0u, -1));
+    assert(context.lfo_target_index[0] == 0u);
+    assert(lfo_destination[0] == PAR_NONE);
+    assert(lxr_fm1_ui_apply_parameter(&context, PAR_VOICE_LFO1, 0u, -1));
+    assert(context.lfo_voice[0] == 1u);
+    assert(lxr_fm1_ui_apply_parameter(&context, PAR_VOICE_LFO1, 7u, 1));
+    assert(context.lfo_voice[0] == 6u);
+
     /* Velocity target selectors clamp to their own voice ranges; turning
      * down below the range permits Off, while turning up clamps to the start. */
     assert(lxr_fm1_ui_apply_parameter(&context, PAR_VEL_DEST_1, 1u, 1));
