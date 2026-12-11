@@ -723,3 +723,30 @@ Validation boundary:
 - No target build or physical FM-1 display/control/audio test is claimed.
 
 Next exact task: implement the LXR-specific header and four-card drawing branch using the existing renderer primitives, keeping the standard path unchanged when `FELUCCA_LXR=0`. Then build the normalized panel-event seam and direct note-input callback route as separately testable adapters before enabling it in the live input loop.
+
+
+## 2026-12-11 — FM-1 controls, screen and LED integration requirements confirmed
+
+The user confirmed that the port must preserve original LXR behavior while fully using FM-1's additional controls and visual feedback. This is a core integration requirement, not an optional polish task.
+
+Required UI behavior:
+- Preserve original LXR sound-engine behavior, parameter meanings, voice/page structure, sequencer semantics and mode-dependent actions wherever the FM-1 hardware permits.
+- Use the FM-1 display for contextual LXR status and editing: selected voice/track, LIVE or EDIT mode, original page/category, parameter labels and values, sequencer/step context, and relevant operation feedback. The current four-card adapter is only the first layer; it is not the complete UI.
+- Use all four encoder knobs and OCT−/OCT+ for the two-bank presentation of original eight-slot pages; do not truncate original page parameters.
+- Map all 12 labeled FM-1 buttons contextually to LXR actions. The mapping must be derived from original LXR mode behavior and FM-1 control capabilities, documented, and tested for conflicts. Do not assume a one-to-one physical mapping to the original LXR panel.
+- Use the FM-1 LED system as active state feedback, not merely static button illumination. Audit the actual LED APIs and available LED count/colors/brightness/update timing before assigning semantics. Where feasible, represent selected voice/track, current/selected sequencer step, active mode, play/stop, record, mute/solo, edit focus and contextual button actions. Avoid contradictory simultaneous states and define priority/blink behavior where hardware constraints require multiplexing.
+- Reuse the existing Felucca renderer, normalized panel scanner, LED update path and main loop. Do not create a second renderer, input scanner or LED service.
+- Preserve the normal non-LXR Felucca UI when `FELUCCA_LXR=0`.
+
+Implementation order:
+1. Finish the LXR header/card drawing branch in the existing renderer.
+2. Audit the physical FM-1 LED API and current Felucca LED update path; document exact hardware capabilities and timing constraints.
+3. Design and test a complete original-LXR-action → FM-1 button/encoder/key-grid mapping, including mode/context transitions.
+4. Add an LXR LED-state adapter that consumes the same UI/sequencer state as the screen and drives the existing LED service.
+5. Connect direct key/note input and contextual buttons without swallowing normalized note edges or consuming panel events twice.
+6. Run GCC/Clang host tests, fresh target-pi32v2 build and then physical FM-1 tests for display readability, LED correctness, input conflicts, audio stability and timing.
+
+Validation boundary:
+- This checkpoint records confirmed requirements and implementation order only.
+- No LED source audit, visible screen integration, button mapping, target build or physical-device test is claimed complete by this entry.
+- Branch HEAD before this journal update: `2e98b0a6839bb585e98dcb60c1b7f99ecd43ef2b`.
