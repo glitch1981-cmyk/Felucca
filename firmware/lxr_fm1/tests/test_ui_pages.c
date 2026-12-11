@@ -2,6 +2,7 @@
  * page mappings; see LICENSES/LXR.txt for the applicable upstream terms. */
 #include <assert.h>
 #include <stddef.h>
+#include <string.h>
 #include "lxr_fm1_ui_pages.h"
 
 int main(void)
@@ -68,6 +69,27 @@ int main(void)
     assert(lxr_fm1_ui_pattern_page.param[1] == PAR_PATTERN_NEXT);
     assert(lxr_fm1_ui_recording_page.param[0] == PAR_AUTOM_TRACK);
     assert(lxr_fm1_ui_som_page.param[3] == PAR_FLUX);
+
+    /* Display labels follow the original per-voice menuPages order, including
+     * the snare-only OSC controls, cymbal/hat FM layout and blank slots. */
+    assert(strcmp(lxr_fm1_ui_track_name(0u), "VOICE 1") == 0);
+    assert(strcmp(lxr_fm1_ui_track_name(5u), "CLOSED HH") == 0);
+    assert(strcmp(lxr_fm1_ui_track_name(6u), "OPEN HH") == 0);
+    assert(strcmp(lxr_fm1_ui_track_name(7u), "") == 0);
+    assert(strcmp(lxr_fm1_ui_live_parameter_label(0u), "LEVEL") == 0);
+    assert(strcmp(lxr_fm1_ui_live_parameter_label(3u), "RESONANCE") == 0);
+    assert(strcmp(lxr_fm1_ui_live_parameter_label(4u), "") == 0);
+    assert(strcmp(lxr_fm1_ui_page_parameter_label(0u, LXR_FM1_UI_OSC, 0u), "Coarse") == 0);
+    assert(strcmp(lxr_fm1_ui_page_parameter_label(3u, LXR_FM1_UI_OSC, 2u), "Noise") == 0);
+    assert(strcmp(lxr_fm1_ui_page_parameter_label(3u, LXR_FM1_UI_OSC, 4u), "Waveform") == 0);
+    assert(strcmp(lxr_fm1_ui_page_parameter_label(4u, LXR_FM1_UI_AMP_ENV, 2u), "Repeat") == 0);
+    assert(strcmp(lxr_fm1_ui_page_parameter_label(4u, LXR_FM1_UI_FM, 0u), "Freq 1") == 0);
+    assert(strcmp(lxr_fm1_ui_page_parameter_label(5u, LXR_FM1_UI_FM, 0u), "Freq 1") == 0);
+    assert(strcmp(lxr_fm1_ui_page_parameter_label(3u, LXR_FM1_UI_FM, 0u), "") == 0);
+    assert(strcmp(lxr_fm1_ui_page_parameter_label(0u, LXR_FM1_UI_MOD, 3u), "") == 0);
+    assert(strcmp(lxr_fm1_ui_page_parameter_label(6u, LXR_FM1_UI_AMP_ENV, 1u), "Decay") == 0);
+    assert(strcmp(lxr_fm1_ui_page_parameter_label(6u, LXR_FM1_UI_MIX, 6u), "MIDI Channel") == 0);
+    assert(strcmp(lxr_fm1_ui_page_parameter_label(7u, 0u, 0u), "") == 0);
 
     return 0;
 }
