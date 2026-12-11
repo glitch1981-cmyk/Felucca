@@ -78,6 +78,23 @@ static uint8_t apply_lxr_parameter(uint16_t parameter, uint8_t value)
     case PAR_MOD_OSC_GAIN2: hatVoice.fmModAmount2 = value / 127.0f; return 1u;
     case PAR_MIX1: snareVoice.mix = value / 127.0f; return 1u;
 
+    /* Original CC2 voice-mix and velocity-modulation assignments. */
+    case PAR_MIX_MOD_1: voiceArray[0].mixOscs = value; return 1u;
+    case PAR_MIX_MOD_2: voiceArray[1].mixOscs = value; return 1u;
+    case PAR_MIX_MOD_3: voiceArray[2].mixOscs = value; return 1u;
+    case PAR_VOLUME_MOD_ON_OFF1: voiceArray[0].volumeMod = value; return 1u;
+    case PAR_VOLUME_MOD_ON_OFF2: voiceArray[1].volumeMod = value; return 1u;
+    case PAR_VOLUME_MOD_ON_OFF3: voiceArray[2].volumeMod = value; return 1u;
+    case PAR_VOLUME_MOD_ON_OFF4: snareVoice.volumeMod = value; return 1u;
+    case PAR_VOLUME_MOD_ON_OFF5: cymbalVoice.volumeMod = value; return 1u;
+    case PAR_VOLUME_MOD_ON_OFF6: hatVoice.volumeMod = value; return 1u;
+    case PAR_VELO_MOD_AMT_1: velocityModulators[0].amount = value / 127.0f; return 1u;
+    case PAR_VELO_MOD_AMT_2: velocityModulators[1].amount = value / 127.0f; return 1u;
+    case PAR_VELO_MOD_AMT_3: velocityModulators[2].amount = value / 127.0f; return 1u;
+    case PAR_VELO_MOD_AMT_4: velocityModulators[3].amount = value / 127.0f; return 1u;
+    case PAR_VELO_MOD_AMT_5: velocityModulators[4].amount = value / 127.0f; return 1u;
+    case PAR_VELO_MOD_AMT_6: velocityModulators[5].amount = value / 127.0f; return 1u;
+
     /* Original transient CC2 conversions and waveform setter. */
     case PAR_TRANS1_VOL: voiceArray[0].transGen.volume = value / 127.0f; return 1u;
     case PAR_TRANS2_VOL: voiceArray[1].transGen.volume = value / 127.0f; return 1u;
@@ -138,6 +155,16 @@ static uint8_t apply_lxr_parameter(uint16_t parameter, uint8_t value)
     if (parameter >= PAR_SYNC_LFO1 && parameter <= PAR_SYNC_LFO6) {
         Lfo *lfo = lfo_for_voice((uint8_t)(parameter - PAR_SYNC_LFO1));
         if (lfo != 0) { lfo_setSync(lfo, value); return 1u; }
+    }
+    if (parameter >= PAR_OFFSET_LFO1 && parameter <= PAR_OFFSET_LFO6) {
+        Lfo *lfo = lfo_for_voice((uint8_t)(parameter - PAR_OFFSET_LFO1));
+        if (lfo != 0) {
+            /* Preserve the original 0..127 phase-span mapping while avoiding
+               an out-of-range float-to-uint conversion at the 127 endpoint. */
+            lfo->phaseOffset = value == 127u ? UINT32_MAX :
+                (uint32_t)(((float)value / 127.0f) * 4294967295.0f);
+            return 1u;
+        }
     }
     if (parameter >= PAR_TRANS1_WAVE && parameter <= PAR_TRANS6_WAVE) {
         TransientGenerator *transient =
