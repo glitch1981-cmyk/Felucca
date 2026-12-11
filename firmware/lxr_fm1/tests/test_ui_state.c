@@ -5,6 +5,7 @@
 #include <string.h>
 #include "lxr_fm1_automation_bridge.h"
 #include "lxr_fm1_ui_state.h"
+#include "lxr_fm1_seq_app.h"
 #include "lxr_fm1_ui_pages.h"
 #include "lxr_fm1_ui_mod_targets.h"
 
