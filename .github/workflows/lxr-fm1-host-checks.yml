@@ -232,6 +232,7 @@ jobs:
           name: lxr-fm1-pi32v2-dsp-queue-audit
           path: |
             firmware/lxr_fm1/build/target_link/lxr_fm1_dsp_command_queue.dis
+            firmware/lxr_fm1/build/target_link/lxr_fm1_dsp_command_queue.relocations.txt
             firmware/lxr_fm1/build/target_link/lxr_fm1_dsp_command_queue.o
             firmware/lxr_fm1/build/target_link/lxr_fm1_dsp_command_queue.undefined.txt
             firmware/lxr_fm1/build/target_link/undefined-symbols.txt
