@@ -11,6 +11,7 @@ OUT="${TMPDIR:-/tmp}/lxr-fm1-ui-state-test"
   "$ROOT/firmware/lxr_fm1/src/lxr_fm1_ui_parameter_dispatch.c" \
   "$ROOT/firmware/lxr_fm1/src/lxr_fm1_ui_pages.c" \
   "$ROOT/firmware/lxr_fm1/src/lxr_fm1_ui_state.c" \
+  "$ROOT/firmware/lxr_fm1/src/lxr_fm1_ui_value_format.c" \
   "$ROOT/firmware/lxr_fm1/tests/test_ui_state.c" \
   -o "$OUT"
 "$OUT"
