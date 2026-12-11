@@ -16,8 +16,8 @@ This file is the durable handoff point for continuing work without relying on ch
 ## Current project snapshot — 2026-12-11
 
 - Active repository/branch: `glitch1981-cmyk/Felucca` / `lxr-v1-fm1` only.
-- Verified branch HEAD: `36c0eb955e6995a588479f5326a49ab6d97d75bf` — `docs: record FM-1 UI foundation audit`.
-- Previous commit: `ebea8eb2d2b1a51f4fc34f43cebf0434db60035d` — added the FM-1 UI integration architecture document.
+- Verified branch HEAD: `5253e9b3da5f4d456ef44a3d1299053b48012e7b` — `docs: make LXR FM-1 worklog the single project journal`.
+- Previous commit: `36c0eb955e6995a588479f5326a49ab6d97d75bf` — recorded the FM-1 UI foundation audit; preceding commit `ebea8eb2d2b1a51f4fc34f43cebf0434db60035d` added the UI integration architecture document.
 - Pinned original LXR source: `SonicPotions/LXR@dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`.
 - Latest completed milestone: FM-1 panel/UI foundation source audit and architecture documentation. No LXR UI pages or event adapter have been implemented yet.
 - DSP automation: source-derived dispatcher and sequencer-runtime callback binding are present in the branch; fresh CI for the latest code has not been confirmed.
