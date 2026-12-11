@@ -14,6 +14,9 @@
 #include "lxr_fm1_dsp.h"
 #include "lxr_fm1_dsp_automation.h"
 
+_Static_assert(LXR_FM1_AUTOMATION_VALUE_COUNT == END_OF_SOUND_PARAMETERS,
+               "FM-1 original-value table must cover every LXR sound parameter");
+
 int lxr_fm1_dsp_init(void)
 {
     uint8_t i;
