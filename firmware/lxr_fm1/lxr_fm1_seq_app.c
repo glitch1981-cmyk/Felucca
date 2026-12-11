@@ -198,9 +198,42 @@ uint8_t lxr_fm1_seq_app_step_write(uint8_t pattern, uint8_t track,
 uint8_t lxr_fm1_seq_app_step_toggle(uint8_t pattern, uint8_t track,
                                     uint8_t substep)
 {
-    if (!lxr_ready)
+    uint8_t group;
+    uint8_t offset;
+    uint8_t active = 0u;
+    uint16_t group_mask;
+    if (!lxr_ready || pattern >= LXR_SEQ_NUM_PATTERNS ||
+        track >= LXR_SEQ_NUM_TRACKS || substep >= LXR_SEQ_NUM_STEPS)
         return 0u;
-    return lxr_fm1_seq_toggle_step(&lxr_patterns, pattern, track, substep);
+    if (!lxr_fm1_seq_toggle_step(&lxr_patterns, pattern, track, substep))
+        return 0u;
+
+    /* Playback gates each group of eight substeps through main_steps.
+       Keep that original LXR gate synchronized with direct panel editing. */
+    group = (uint8_t)(substep / LXR_SEQ_SUBSTEPS);
+    group_mask = (uint16_t)1u << group;
+    for (offset = 0u; offset < LXR_SEQ_SUBSTEPS; ++offset) {
+        uint8_t index = (uint8_t)(group * LXR_SEQ_SUBSTEPS + offset);
+        if (lxr_fm1_step_is_active(&lxr_patterns.steps[pattern][track][index])) {
+            active = 1u;
+            break;
+        }
+    }
+    if (active)
+        lxr_patterns.main_steps[pattern][track] |= group_mask;
+    else
+        lxr_patterns.main_steps[pattern][track] &= (uint16_t)~group_mask;
+    return 1u;
+}
+
+uint8_t lxr_fm1_seq_app_main_step_active(uint8_t pattern, uint8_t track,
+                                         uint8_t main_step)
+{
+    if (!lxr_ready || pattern >= LXR_SEQ_NUM_PATTERNS ||
+        track >= LXR_SEQ_NUM_TRACKS || main_step >= LXR_SEQ_MAIN_STEPS)
+        return 0u;
+    return (uint8_t)((lxr_patterns.main_steps[pattern][track] &
+                      ((uint16_t)1u << main_step)) != 0u);
 }
 
 uint8_t lxr_fm1_seq_app_running(void)
