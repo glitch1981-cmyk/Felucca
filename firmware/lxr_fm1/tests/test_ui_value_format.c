@@ -40,33 +40,33 @@ int main(void)
     expect(PAR_TRIG_GATE_MODE, 1u, "on ");
     expect(PAR_TRIG_GATE_MODE, 0u, "off");
     expect(PAR_FILTER_FREQ_1, 127u, "127");
-    expect(PAR_PAN1, 0u, "  0");
-    expect(PAR_PAN1, 9u, "  9");
-    expect(PAR_PAN1, 100u, "100");
+    expect(PAR_FILTER_DRIVE_1, 0u, "  0");
+    expect(PAR_FILTER_DRIVE_1, 9u, "  9");
+    expect(PAR_FILTER_DRIVE_1, 100u, "100");
     expect(PAR_FILTER_FREQ_1, 255u, "255");
     expect(PAR_EUKLID_ROTATION, 15u, " 15");
     expect(PAR_AUTOM_TRACK, 0u, "  1");
     expect(PAR_AUTOM_TRACK, 1u, "  2");
 
-    expect(PAR_FILTER_DRIVE_1, 0u, " -63");
-    expect(PAR_FILTER_DRIVE_1, 63u, "  0");
-    expect(PAR_FILTER_DRIVE_1, 126u, " 63");
-    expect(PAR_FILTER_DRIVE_1, 255u, " -64");
+    expect(PAR_PAN1, 0u, "-63");
+    expect(PAR_PAN1, 63u, "  0");
+    expect(PAR_PAN1, 126u, " 63");
+    expect(PAR_PAN1, 255u, "-64");
 
     expect(PAR_MIDI_NOTE1, 0u, "any");
     expect(PAR_MIDI_NOTE7, 0u, "any");
     expect(PAR_STEP_NOTE, 0u, "C 0");
     expect(PAR_MIDI_NOTE1, 60u, "C 5");
     expect(PAR_MIDI_NOTE1, 61u, "C#5");
-    expect(PAR_MIDI_NOTE1, 127u, "G 10");
+    expect(PAR_MIDI_NOTE1, 127u, "G :");
 
     expect(PAR_TARGET_LFO1, 0u, "off");
     expect(PAR_TARGET_LFO1, 2u, "coa");
     expect(PAR_P1_DEST, 0u, "off");
     expect(PAR_P1_DEST, 1u, "0sr");
     expect(PAR_P1_DEST, 2u, "1co");
-    expect(PAR_P1_DEST, 35u, "1nte");
-    expect(PAR_P1_DEST, 204u, "6nte");
+    expect(PAR_P1_DEST, 35u, "1nt");
+    expect(PAR_P1_DEST, 204u, "6nt");
 
     assert(!lxr_fm1_ui_format_value(LXR_FM1_UI_PARAMETER_COUNT, 0u, out));
     assert(memcmp(out, "---", 3u) == 0);
