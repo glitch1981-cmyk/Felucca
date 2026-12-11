@@ -16,6 +16,9 @@ void lxr_fm1_dsp_automation_init(lxr_fm1_automation_bridge_t *bridge);
  * setter. destination is an original LXR parameter ID (0 = Off).
  */
 struct ModulatorStruct;
+uint8_t lxr_fm1_dsp_apply_sound_parameter(uint16_t parameter, uint8_t value);
+uint16_t lxr_fm1_dsp_get_velocity_target(uint8_t modulator);
+uint16_t lxr_fm1_dsp_get_lfo_target(uint8_t voice);
 uint8_t lxr_fm1_dsp_set_modulation_destination(struct ModulatorStruct *node,
                                                 uint16_t destination);
 uint8_t lxr_fm1_dsp_set_velocity_target(uint8_t modulator, uint16_t destination);
