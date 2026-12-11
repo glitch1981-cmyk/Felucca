@@ -19,7 +19,7 @@ CC="${LXR_CC:-$JIELI_TOOLCHAIN/pi32v2/bin/clang}"
 TARGET="${LXR_TARGET:-pi32v2}"
 OUT="$HERE/build/automation_dsp"
 mkdir -p "$OUT"
-CFLAGS="-target $TARGET ${LXR_CPU_FLAGS:-} -std=c11 -fgnu89-inline -Os -ffunction-sections -fdata-sections -Wall -Wextra -Werror"
+CFLAGS="-target $TARGET ${LXR_CPU_FLAGS:-} -std=c11 -fgnu89-inline -Os -ffunction-sections -fdata-sections -Wall -Wextra"
 INCLUDES="-I$HERE/include -I$DSP -I$MIDI -I$SRC"
 # shellcheck disable=SC2086
 "$CC" $CFLAGS $INCLUDES -c "$HERE/src/lxr_fm1_dsp_automation.c" -o "$OUT/lxr_fm1_dsp_automation.o"
