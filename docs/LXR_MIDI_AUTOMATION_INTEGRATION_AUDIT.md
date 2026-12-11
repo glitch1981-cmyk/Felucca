@@ -205,3 +205,21 @@ Added `lxr_fm1_automation_bridge.c` as a narrow adapter between the existing two
 The new host contract test covers CC and CC2 encoding/indexes, saved-value restore, baseline preservation, notification ordering/count, and unsupported-target rejection. The test is added to the GCC and Clang CI matrix.
 
 **Boundary:** this is the tested bridge contract and callback plumbing, not yet the final DSP implementation. The injected dispatch callback still needs to be bound to the actual FM-1 LXR sound setters, and its modulation callback to the ported modulation node. The original monolithic `midiParser_ccHandler()` is deliberately not linked because it also pulls unrelated sequencer, front-panel, MIDI routing, and clock dependencies. No hardware test is claimed.
+
+
+## FM-1 source-derived DSP automation subset — 2026-12-11
+
+Added `lxr_fm1_dsp_automation.c` as a deliberately narrow dispatcher over the pinned original LXR voice state. It is compiled into the DSP relocatable-object closure and initialized from `lxr_fm1_dsp_init()`. The bridge now uses a status-returning DSP callback: an unsupported target is rejected before the original-value baseline is changed or modulation is notified.
+
+The implemented source-derived subset currently covers:
+- oscillator/modulator waveform assignments for the six LXR voices;
+- voice volume, FM depths, and snare mix;
+- the three drum voices' mix-osc switch;
+- all six volume-modulation enables and velocity-modulation amounts;
+- all six transient waveform, volume, and pitch parameters, including the original pitch formula;
+- all six LFO frequency, amount, waveform, retrigger, sync, and phase-offset parameters;
+- six MIDI note-override slots.
+
+The adapter calls original LXR setters where the source does (transient waveform and LFO frequency/sync), preserves normalized 0..127 conversions, and calls `modNode_originalValueChanged()` after a successful dispatch. Velocity target selectors 149–154 remain rejected. The monolithic MIDI parser remains excluded.
+
+**Important limits:** this is a supported-target subset, not full coverage of the 198 UI automation targets. Filter/envelope/pan/drive/decimation/audio-routing and other not-yet-implemented targets are rejected by the dispatcher even if the generic destination encoder recognizes them. The sequencer runtime exposes callback injection; an application still needs to assign `lxr_fm1_dsp_automation_apply_callback` and `lxr_fm1_dsp_automation_restore_callback` in its dispatch ops. The current diagnostic app does not yet instantiate the sequencer runtime. CI has not yet run against this newest commit, and no physical FM-1 test is claimed.
