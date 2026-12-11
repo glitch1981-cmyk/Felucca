@@ -184,3 +184,8 @@ uint8_t lxr_fm1_seq_app_step_toggle(uint8_t pattern, uint8_t track,
         return 0u;
     return lxr_fm1_seq_toggle_step(&lxr_patterns, pattern, track, substep);
 }
+
+uint8_t lxr_fm1_seq_app_running(void)
+{
+    return (uint8_t)(lxr_ready && lxr_runtime.playback.running);
+}
