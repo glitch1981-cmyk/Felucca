@@ -366,6 +366,13 @@ uint8_t lxr_fm1_dsp_apply_sound_parameter(uint16_t parameter, uint8_t value)
     return 1u;
 }
 
+uint8_t lxr_fm1_dsp_get_sound_parameter(uint16_t parameter)
+{
+    if (parameter >= LXR_FM1_AUTOMATION_VALUE_COUNT)
+        return 0u;
+    return midiParser_originalCcValues[parameter];
+}
+
 uint16_t lxr_fm1_dsp_get_velocity_target(uint8_t modulator)
 {
     if (modulator >= 6u)
