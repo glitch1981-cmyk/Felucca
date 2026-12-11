@@ -24,38 +24,37 @@ void modNode_setDestination(ModulationNode *node, uint16_t destination)
     calls++;
 }
 
-static void expect_target(ModulationNode *node, uint8_t ok, uint16_t destination)
-{
-    unsigned before = calls;
-    assert(ok);
-    assert(last_node == node);
-    assert(last_destination == destination);
-    assert(calls == before + 1u);
-}
+#define CHECK_TARGET(node_, expression_, destination_) do { \
+    unsigned before_ = calls; \
+    assert(expression_); \
+    assert(calls == before_ + 1u); \
+    assert(last_node == (node_)); \
+    assert(last_destination == (destination_)); \
+} while (0)
 
 int main(void)
 {
     ModulationNode standalone;
     unsigned before;
 
-    expect_target(&standalone,
+    CHECK_TARGET(&standalone,
         lxr_fm1_dsp_set_modulation_destination(&standalone, PAR_NONE), PAR_NONE);
-    expect_target(&standalone,
+    CHECK_TARGET(&standalone,
         lxr_fm1_dsp_set_modulation_destination(
             &standalone, (uint16_t)(END_OF_SOUND_PARAMETERS - 1u)),
         (uint16_t)(END_OF_SOUND_PARAMETERS - 1u));
 
-    expect_target(&velocityModulators[5],
+    CHECK_TARGET(&velocityModulators[5],
         lxr_fm1_dsp_set_velocity_target(5u, PAR_NONE), PAR_NONE);
     assert(!lxr_fm1_dsp_set_velocity_target(6u, PAR_NONE));
 
-    expect_target(&voiceArray[0].lfo.modTarget,
+    CHECK_TARGET(&voiceArray[0].lfo.modTarget,
         lxr_fm1_dsp_set_lfo_target(0u, PAR_NONE), PAR_NONE);
-    expect_target(&snareVoice.lfo.modTarget,
+    CHECK_TARGET(&snareVoice.lfo.modTarget,
         lxr_fm1_dsp_set_lfo_target(3u, PAR_NONE), PAR_NONE);
-    expect_target(&cymbalVoice.lfo.modTarget,
+    CHECK_TARGET(&cymbalVoice.lfo.modTarget,
         lxr_fm1_dsp_set_lfo_target(4u, PAR_NONE), PAR_NONE);
-    expect_target(&hatVoice.lfo.modTarget,
+    CHECK_TARGET(&hatVoice.lfo.modTarget,
         lxr_fm1_dsp_set_lfo_target(5u, PAR_NONE), PAR_NONE);
     assert(!lxr_fm1_dsp_set_lfo_target(6u, PAR_NONE));
 
