@@ -4,6 +4,7 @@
 
 typedef struct {
     uint8_t calls;
+    uint8_t accept;
     uint8_t status;
     uint8_t data1;
     uint8_t value;
@@ -11,15 +12,16 @@ typedef struct {
     uint16_t parameter_number;
 } mock_t;
 
-static void dispatch(void *context,
-                     const lxr_fm1_seq_automation_message_t *message,
-                     uint8_t value)
+static uint8_t dispatch(void *context,
+                        const lxr_fm1_seq_automation_message_t *message,
+                        uint8_t value)
 {
     mock_t *m = (mock_t *)context;
     ++m->calls;
     m->status = message->status;
     m->data1 = message->data1;
     m->value = value;
+    return m->accept;
 }
 static void notify(void *context, uint16_t parameter_number)
 {
@@ -34,6 +36,7 @@ int main(void)
     lxr_fm1_automation_bridge_t bridge;
     mock_t mock;
     memset(&mock, 0, sizeof(mock));
+    mock.accept = 1u;
     bridge.original_cc_values = originals;
     bridge.dispatch = dispatch;
     bridge.notify = notify;
@@ -46,7 +49,6 @@ int main(void)
     assert(mock.value == 73 && mock.parameter_number == 9);
 
     /* Restore dispatches saved value and does not overwrite the baseline. */
-    assert(originals[10] == 73);
     lxr_fm1_automation_bridge_restore(&bridge, 0, 0, 10);
     assert(mock.calls == 2 && mock.value == 73 && originals[10] == 73);
     assert(mock.parameter_number == 9);
@@ -57,13 +59,24 @@ int main(void)
     assert(mock.status == LXR_SEQ_AUTOMATION_MIDI_CC2 && mock.data1 == 72);
     assert(mock.parameter_number == 200 && mock.value == 41);
 
-    /* Special velocity target selectors must not reach DSP or notify. */
+    /* A target rejected by the real DSP setter must not update baseline or notify. */
+    {
+        const uint8_t calls = mock.calls;
+        const uint8_t notifications = mock.notifications;
+        originals[10] = 19u;
+        mock.accept = 0u;
+        assert(!lxr_fm1_automation_bridge_apply(&bridge, 0, 0, 10, 99));
+        assert(originals[10] == 19u);
+        assert(mock.calls == (uint8_t)(calls + 1u));
+        assert(mock.notifications == notifications);
+    }
+
+    /* Special velocity target selectors are rejected before dispatch. */
     {
         const uint8_t calls = mock.calls;
         const uint8_t notifications = mock.notifications;
         assert(!lxr_fm1_automation_bridge_apply(&bridge, 0, 0, 150, 99));
         assert(mock.calls == calls && mock.notifications == notifications);
     }
-    assert(mock.calls == mock.notifications);
     return 0;
 }
