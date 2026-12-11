@@ -18,10 +18,50 @@ void lxr_fm1_ui_state_init(lxr_fm1_ui_state_t *state)
 {
     if (state == 0)
         return;
+    state->mode = LXR_FM1_UI_MODE_LIVE;
     state->track = 0u;
     state->page = 0u;
     state->bank = 0u;
     lxr_fm1_ui_parameter_context_init(&state->parameters);
+}
+
+uint8_t lxr_fm1_ui_state_set_mode(lxr_fm1_ui_state_t *state,
+                                  lxr_fm1_ui_mode_t mode)
+{
+    if (state == 0 || (mode != LXR_FM1_UI_MODE_LIVE &&
+                       mode != LXR_FM1_UI_MODE_EDIT) ||
+        state->mode == (uint8_t)mode)
+        return 0u;
+    state->mode = (uint8_t)mode;
+    return 1u;
+}
+
+static uint16_t live_parameter(uint8_t track, uint8_t knob)
+{
+    static const uint16_t level[7] = {
+        PAR_VOL1, PAR_VOL2, PAR_VOL3, PAR_VOL4, PAR_VOL5, PAR_VOL6, PAR_VOL6
+    };
+    static const uint16_t decay[7] = {
+        PAR_VELOD1, PAR_VELOD2, PAR_VELOD3, PAR_VELOD4,
+        PAR_VELOD5, PAR_VELOD6_CLOSED, PAR_VELOD6_OPEN
+    };
+    static const uint16_t cutoff[7] = {
+        PAR_FILTER_FREQ_1, PAR_FILTER_FREQ_2, PAR_FILTER_FREQ_3,
+        PAR_FILTER_FREQ_4, PAR_FILTER_FREQ_5, PAR_FILTER_FREQ_6,
+        PAR_FILTER_FREQ_6
+    };
+    static const uint16_t resonance[7] = {
+        PAR_RESO_1, PAR_RESO_2, PAR_RESO_3, PAR_RESO_4,
+        PAR_RESO_5, PAR_RESO_6, PAR_RESO_6
+    };
+    if (track >= LXR_FM1_UI_TRACK_COUNT || knob >= 4u)
+        return PAR_NONE;
+    switch (knob) {
+    case 0u: return level[track];
+    case 1u: return decay[track];
+    case 2u: return cutoff[track];
+    default: return resonance[track];
+    }
 }
 
 uint8_t lxr_fm1_ui_state_turn_algorithm(lxr_fm1_ui_state_t *state, int32_t delta)
@@ -39,7 +79,7 @@ uint8_t lxr_fm1_ui_state_turn_algorithm(lxr_fm1_ui_state_t *state, int32_t delta
 uint8_t lxr_fm1_ui_state_turn_select(lxr_fm1_ui_state_t *state, int32_t delta)
 {
     uint8_t next;
-    if (state == 0 || delta == 0)
+    if (state == 0 || delta == 0 || state->mode != LXR_FM1_UI_MODE_EDIT)
         return 0u;
     next = step_clamped(state->page, delta, LXR_FM1_UI_VOICE_PAGE_COUNT - 1u);
     if (next == state->page)
@@ -50,7 +90,8 @@ uint8_t lxr_fm1_ui_state_turn_select(lxr_fm1_ui_state_t *state, int32_t delta)
 
 uint8_t lxr_fm1_ui_state_set_bank(lxr_fm1_ui_state_t *state, uint8_t bank)
 {
-    if (state == 0 || bank > 1u || state->bank == bank)
+    if (state == 0 || state->mode != LXR_FM1_UI_MODE_EDIT ||
+        bank > 1u || state->bank == bank)
         return 0u;
     state->bank = bank;
     return 1u;
@@ -60,7 +101,11 @@ uint16_t lxr_fm1_ui_state_knob_parameter(const lxr_fm1_ui_state_t *state,
                                          uint8_t knob)
 {
     const lxr_fm1_ui_page_desc_t *page;
-    if (state == 0 || state->track >= LXR_FM1_UI_TRACK_COUNT ||
+    if (state == 0 || state->track >= LXR_FM1_UI_TRACK_COUNT)
+        return PAR_NONE;
+    if (state->mode == LXR_FM1_UI_MODE_LIVE)
+        return live_parameter(state->track, knob);
+    if (state->mode != LXR_FM1_UI_MODE_EDIT ||
         state->page >= LXR_FM1_UI_VOICE_PAGE_COUNT)
         return PAR_NONE;
     page = lxr_fm1_ui_voice_page(state->track, state->page);
