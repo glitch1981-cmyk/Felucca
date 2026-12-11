@@ -534,10 +534,9 @@ static void draw_lxr_seq_graph(const lxr_fm1_ui_state_t *state)
     cv_blit(0, graph_y());
 }
 
-static void draw_lxr_seq_footer(void)
+static void draw_lxr_seq_footer(const lxr_fm1_ui_state_t *state)
 {
     cv_begin(240, H_FOOT, T_BG);
-    const lxr_fm1_ui_state_t *state = lxr_fm1_ui_get_state();
     cv_text(8, 2, &AF_S, "16 MAIN STEPS", T_MID);
     cv_text_r(232, 2, &AF_S, state && state->seq_bank ? "EDIT: AUTO" :
               "EDIT: STEP", T_THEME, T_BG);
@@ -1783,7 +1782,7 @@ static void ui_draw_page(uint32_t counting)
         lxr_fm1_ui_state_t *state = lxr_fm1_ui_get_state();
         if (state && state->seq_workspace) {
             draw_lxr_seq_graph(state);
-            draw_lxr_seq_footer();
+            draw_lxr_seq_footer(state);
         }
         ui.force = 0;
         return;
