@@ -483,6 +483,62 @@ static void draw_frame(void)
     draw_gaps(Y_LABEL, ch);
 }
 
+#if FELUCCA_LXR
+/* LXR's 128 substeps are shown as 16 main-step columns (8 substeps each).
+ * This reads the app-owned LXR pattern store; it never touches Felucca's
+ * native sequencer state. The selected main step follows the selected
+ * substep in the header. */
+static void draw_lxr_seq_graph(const lxr_fm1_ui_state_t *state)
+{
+    uint32_t gh = graph_h();
+    uint32_t baseline = gh > 16u ? gh - 16u : gh;
+    uint32_t usable = baseline > 12u ? baseline - 12u : 1u;
+    uint32_t i;
+    cv_begin(240, gh, T_BG);
+    for (i = 0; i < 16u; i++) {
+        uint32_t sub;
+        uint8_t active = 0u, peak = 0u;
+        int32_t x = 8 + (int32_t)i * 14;
+        for (sub = 0; sub < LXR_SEQ_SUBSTEPS; sub++) {
+            lxr_fm1_step_t step;
+            uint8_t index = (uint8_t)(i * LXR_SEQ_SUBSTEPS + sub);
+            if (lxr_fm1_seq_app_step_read(state->seq_pattern, state->track,
+                                          index, &step) &&
+                lxr_fm1_step_is_active(&step)) {
+                uint8_t volume = lxr_fm1_step_volume(&step);
+                active = 1u;
+                if (volume > peak)
+                    peak = volume;
+            }
+        }
+        if (active) {
+            uint32_t bar_h = (uint32_t)peak * usable / 127u;
+            if (bar_h < 3u)
+                bar_h = 3u;
+            cv_rrect(x, (int32_t)(baseline - bar_h), 8, (int32_t)bar_h,
+                     2, i == (uint32_t)(state->seq_step / LXR_SEQ_SUBSTEPS) ?
+                     T_ACCENT : T_THEME, T_BG);
+        } else {
+            cv_rrect(x, (int32_t)(baseline - 3u), 8, 3, 1,
+                     T_RAISE, T_BG);
+        }
+        if (i == (uint32_t)(state->seq_step / LXR_SEQ_SUBSTEPS))
+            cv_rect(x, (int32_t)baseline + 2, 8, 2, T_ACCENT);
+        if (i == 3u || i == 7u || i == 11u)
+            cv_rect(x + 11, 6, 1, (int32_t)baseline - 2, T_RAISE);
+    }
+    cv_blit(0, graph_y());
+}
+
+static void draw_lxr_seq_footer(void)
+{
+    cv_begin(240, H_FOOT, T_BG);
+    cv_text(8, 2, &AF_S, "16 MAIN STEPS", T_MID);
+    cv_text_r(232, 2, &AF_S, "SEL: TRIGGER", T_THEME, T_BG);
+    cv_blit(0, Y_FOOT);
+}
+#endif
+
 #ifndef CARD_HOOK
 #define CARD_HOOK(v, u) ((void)0)                       /* host: a card value set in S (M too wide with its unit) */
 #endif
@@ -1718,7 +1774,11 @@ static void ui_draw_page(uint32_t counting)
     draw_columns();
 #if FELUCCA_LXR
     if (lxr_fm1_ui_enabled()) {
-        /* First LXR UI milestone: source-derived four-card view; graph/SEQ workspace follows separately. */
+        lxr_fm1_ui_state_t *state = lxr_fm1_ui_get_state();
+        if (state && state->seq_workspace) {
+            draw_lxr_seq_graph(state);
+            draw_lxr_seq_footer();
+        }
         ui.force = 0;
         return;
     }
