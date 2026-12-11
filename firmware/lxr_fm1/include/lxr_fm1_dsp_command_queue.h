@@ -55,6 +55,13 @@ typedef struct {
     lxr_fm1_dsp_command_t slots[LXR_FM1_DSP_COMMAND_QUEUE_CAPACITY];
 } lxr_fm1_dsp_command_queue_t;
 
+#if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
+_Static_assert(sizeof(lxr_fm1_dsp_command_t) == 10u,
+               "pi32v2 DSP command layout changed");
+_Static_assert(sizeof(lxr_fm1_dsp_command_queue_t) == 1288u,
+               "DSP command queue RAM budget changed");
+#endif
+
 /* Initialize only while producer and consumer are both stopped. */
 void lxr_fm1_dsp_command_queue_init(lxr_fm1_dsp_command_queue_t *queue);
 
