@@ -16,7 +16,7 @@ This file is the durable handoff point for continuing work without relying on ch
 ## Current project snapshot — 2026-12-11
 
 - Active repository/branch: `glitch1981-cmyk/Felucca` / `lxr-v1-fm1` only.
-- Latest recorded implementation milestone before this update: `5a1e143f13ed6f554c04a95d5bc2e58e689935be` — added and tested the initial LIVE/EDIT control-state split and four-knob LIVE mapping.
+- Latest recorded implementation milestone before this update: `61e71eb0b33155c260f0e98aab0e89c84ccbd533` — completed the initial LIVE/EDIT control-state split, four-knob LIVE mapping, and corrected navigation boundary assertions.
 - Journal synchronization commit after that milestone: `6abd194024073a16b50f3d12526df532de30a373`. The live branch head is checked when resuming; this snapshot tracks the last substantive milestone rather than trying to record its own future commit.
 - Pinned original LXR source: `SonicPotions/LXR@dee49689f3f0cdf8f9b7b5e79628cfdca1b79394`.
 - Current UI milestone: source-derived voice pages, parameter datatype/range adjustment, four-knob page banks, normalized navigation state, and an initial LIVE performance-control mapping exist as host-testable modules. None is yet connected to the visible FM-1 renderer or live panel event loop.
@@ -553,3 +553,5 @@ Validation boundary:
 - No fresh target-pi32v2 build or physical FM-1 test is claimed.
 
 Next exact task: add a LIVE page descriptor/presentation adapter that uses the existing Felucca four-card renderer, supplies readable LXR labels/values and selected voice status, and then route the existing normalized panel events and contextual FM-1 buttons into LIVE/EDIT without adding a second input or render loop.
+
+Test-maintenance note: the EDIT navigation test was corrected after review so it asserts the actual page boundary state without expecting a second state change from an already-selected first page. The test remains unexecuted in this environment; the latest branch commit has no associated GitHub Actions run available through the connected repository API.
