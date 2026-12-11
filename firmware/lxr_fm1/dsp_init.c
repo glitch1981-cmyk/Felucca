@@ -12,6 +12,7 @@
 #include "CymbalVoice.h"
 #include "HiHat.h"
 #include "lxr_fm1_dsp.h"
+#include "lxr_fm1_dsp_automation.h"
 
 int lxr_fm1_dsp_init(void)
 {
@@ -32,6 +33,12 @@ int lxr_fm1_dsp_init(void)
     Snare_init();
     HiHat_init();
     Cymbal_init();
+
+    /* Bind only after all six voices, parameter pointers and modulation nodes exist. */
+    {
+        static lxr_fm1_automation_bridge_t automation_bridge;
+        lxr_fm1_dsp_automation_init(&automation_bridge);
+    }
 
     return 1;
 }
